@@ -77,8 +77,8 @@ for (const id of TOOL_IDS) {
         const info = page.locator('details.info');
         await expect(info).toHaveCount(1);
         await info.locator('summary').click();
-        expect(await info.locator('.info__list li').count()).toBeGreaterThanOrEqual(3);
         await expect(info.locator('.info__private')).toHaveText(`${PRIVATE} ${TOOLS[id].privacy}`);
+        expect(await info.locator('.info__list li').count()).toBeGreaterThanOrEqual(3);
         await expect(page.locator('.share-bar button')).toHaveCount(2);
         await expect(page.locator('.share-bar [data-share-post]')).toHaveCount(1);
         for (const button of await page.locator('.share-bar button').all()) {
