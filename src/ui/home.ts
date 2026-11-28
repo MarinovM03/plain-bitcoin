@@ -132,6 +132,7 @@ export function renderHome(): SafeHtml {
     const head = HOME.headline.slice(0, -HOME.headlineAccent.length);
     return html`<div class="home">
     <section class="intro" aria-labelledby="home-heading">
+        <div class="intro__field" aria-hidden="true"></div>
         <h1 id="home-heading" class="intro__title" tabindex="-1">${head}<span class="intro__accent">${HOME.headlineAccent}</span></h1>
         <p class="intro__lead">${HOME.lead}</p>
     </section>
