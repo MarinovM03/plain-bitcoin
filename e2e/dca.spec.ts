@@ -1,16 +1,21 @@
 import { expect, type Page, test } from '@playwright/test';
 import { DCA } from '../src/ui/copy.ts';
 import { realProblems } from './console.ts';
+import { fakeHeightApi, isStatusFeed } from './height-api.ts';
+import { fakePriceApi } from './price-api.ts';
 
 async function openDca(page: Page) {
     const problems: string[] = [];
     const external: string[] = [];
+    await fakeHeightApi(page);
+    await fakePriceApi(page);
     page.on('console', (message) => {
         if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text());
     });
     page.on('pageerror', (error) => problems.push(error.message));
     page.on('request', (request) => {
-        if (new URL(request.url()).hostname !== 'localhost') external.push(request.url());
+        const url = request.url();
+        if (new URL(url).hostname !== 'localhost' && !isStatusFeed(url)) external.push(url);
     });
     await page.goto('/dca');
     await expect(page.locator('#dca-detail')).toBeVisible();
