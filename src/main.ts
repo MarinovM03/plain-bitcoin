@@ -23,7 +23,7 @@ const main = byId('main');
 const announcer = byId('announcer');
 trackChrome(find(document, '.topbar'));
 startStage(afterFirstPaint);
-const status = mountStatus(byId('status'));
+mountStatus(byId('status'));
 const announce = (message: string) => {
     announcer.textContent = message;
 };
@@ -82,7 +82,6 @@ function show({ route, initial, notFound }: RouteChange, view: number): void {
     document.documentElement.dataset.route = route;
     markCurrent(route);
     closeMenu();
-    status.setRoute(route);
     bindFields(main);
 
     if (route === 'home') cleanups.push(mountHome(main, SITE));

@@ -6,17 +6,6 @@ import { formatMinutes, formatMoney, formatShortDay, formatUtcClock, formatWhole
 import { FOOTER, STATUS } from './copy.ts';
 import { html, type SafeHtml } from './html.ts';
 
-export const LIVE_ROUTES: ReadonlySet<string> = new Set([
-    'home',
-    'miner',
-    'left',
-    'halving',
-    'tx',
-    'fees',
-    'convert',
-    'stack',
-]);
-
 const AGE_TICK_MS = 15_000;
 const SOURCE_URLS: Record<PriceQuote['source'], string> = {
     'mempool.space': 'https://mempool.space/',
@@ -84,11 +73,7 @@ export function renderStatus(now = Date.now()): SafeHtml {
 </div>`;
 }
 
-export interface StatusLine {
-    setRoute(route: string): void;
-}
-
-export function mountStatus(root: HTMLElement): StatusLine {
+export function mountStatus(root: HTMLElement): void {
     const prices = priceFeed();
     const heights = heightFeed();
     const owner = {};
@@ -98,7 +83,6 @@ export function mountStatus(root: HTMLElement): StatusLine {
     const source = find<HTMLAnchorElement>(root, '#status-source');
     const timer = document.getElementById('block-timer');
     let receivedAt = Number.NEGATIVE_INFINITY;
-    let route = '';
     let started = false;
     let ticks = 0;
     let ticker = 0;
@@ -140,7 +124,7 @@ export function mountStatus(root: HTMLElement): StatusLine {
 
     function sync(): void {
         const visible = !document.hidden;
-        const active = started && LIVE_ROUTES.has(route) && visible;
+        const active = started && visible;
         prices.setActive(owner, active);
         heights.setActive(owner, active);
         window.clearInterval(ticker);
@@ -162,11 +146,4 @@ export function mountStatus(root: HTMLElement): StatusLine {
         sync();
     });
     render();
-
-    return {
-        setRoute(next) {
-            route = next;
-            sync();
-        },
-    };
 }
