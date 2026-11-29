@@ -1,7 +1,7 @@
 import { barScale } from '../model/scale.ts';
 import { issuedBeforeEra, MAX_SUPPLY, SATS_PER_BTC } from '../model/supply.ts';
 import { TOKENS } from '../styles/tokens.ts';
-import { DCA } from '../ui/copy.ts';
+import { DCA_TEXT } from '../ui/copy-dca.ts';
 import { formatWhole } from '../util/format.ts';
 import { GRID_DOTS, satsScale } from '../util/sats-scale.ts';
 import { type Box, EXPORT_SCALE, font, layoutPostcard, type PostcardLayout, type TextBox } from './layout.ts';
@@ -176,8 +176,8 @@ function drawLines(context: Context, box: Box, signature: Extract<Signature, { k
         ['lump', TOKENS.inkCool],
     ] as const;
     for (const [key, colour] of lumped ? keys : keys.slice(0, 2)) {
-        small(context, DCA.cardKey[key], keyX, box.y + 14, colour);
-        keyX += context.measureText(DCA.cardKey[key]).width + 28;
+        small(context, DCA_TEXT.cardKey[key], keyX, box.y + 14, colour);
+        keyX += context.measureText(DCA_TEXT.cardKey[key]).width + 28;
     }
 }
 

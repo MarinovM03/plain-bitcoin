@@ -18,8 +18,10 @@ import {
 import type { PowerResult } from '../model/power.ts';
 import { MAX_SUPPLY, SATS_PER_BTC, type Supply, supplyAt } from '../model/supply.ts';
 import { maskTxid } from '../model/tx.ts';
-import { ADDRESS, CONVERT, DCA, FEES, POWER, SHARE, STACK } from '../ui/copy.ts';
+import { ADDRESS, CONVERT, type DCA, FEES, SHARE, STACK } from '../ui/copy.ts';
+import { DCA_TEXT } from '../ui/copy-dca.ts';
 import { POSTCARD } from '../ui/copy-postcard.ts';
+import { POWER_TEXT } from '../ui/copy-power.ts';
 import {
     type Fiat,
     formatAmount,
@@ -82,13 +84,13 @@ export interface PowerText {
 }
 
 function pathLine(result: PowerResult, currency: Fiat, amount: string): string {
-    if (result.worst === null) return POWER.noPath;
+    if (result.worst === null) return POWER_TEXT.noPath;
     const money = (value: number) => formatMoney(value, currency);
     const { fall, worst } = result;
     const fallLine =
         fall === null || formatPercent(result.maxDrawdown) === '0%'
-            ? POWER.pathNoFall
-            : POWER.pathFall(
+            ? POWER_TEXT.pathNoFall
+            : POWER_TEXT.pathFall(
                   formatPercent(result.maxDrawdown),
                   money(fall.peak.value),
                   monthKeyLabel(fall.peak.month),
@@ -97,24 +99,24 @@ function pathLine(result: PowerResult, currency: Fiat, amount: string): string {
               );
     const belowLine =
         result.monthsBelow === 0
-            ? POWER.pathNeverBelow(amount)
-            : POWER.pathBelow(result.monthsBelow, amount, money(worst.value), monthKeyLabel(worst.month));
+            ? POWER_TEXT.pathNeverBelow(amount)
+            : POWER_TEXT.pathBelow(result.monthsBelow, amount, money(worst.value), monthKeyLabel(worst.month));
     return `${fallLine} ${belowLine}`;
 }
 
 export function powerText(result: PowerResult, currency: Fiat): PowerText {
     const amount = formatAmount(result.amount, currency);
     const worth = formatMoney(result.equivalentNow, currency);
-    const headline = POWER.headline(amount, monthKeyLabel(result.start), worth);
+    const headline = POWER_TEXT.headline(amount, monthKeyLabel(result.start), worth);
     const bitcoinValue = formatMoney(result.btcValueNow, currency);
     return {
         headline,
-        bitcoin: POWER.bitcoin(bitcoinValue, formatBtcAmount(result.btc)),
-        asOf: POWER.asOf(monthKeyLabel(result.priceMonth)),
+        bitcoin: POWER_TEXT.bitcoin(bitcoinValue, formatBtcAmount(result.btc)),
+        asOf: POWER_TEXT.asOf(monthKeyLabel(result.priceMonth)),
         cashValue: amount,
-        cashNote: POWER.buysThen(formatMoney(result.cashBuysNow, currency)),
+        cashNote: POWER_TEXT.buysThen(formatMoney(result.cashBuysNow, currency)),
         bitcoinValue,
-        bitcoinNote: POWER.buysThen(formatMoney(result.btcRealNow, currency)),
+        bitcoinNote: POWER_TEXT.buysThen(formatMoney(result.btcRealNow, currency)),
         path: pathLine(result, currency, amount),
         postcard: card({
             tool: 'power',
@@ -123,7 +125,7 @@ export function powerText(result: PowerResult, currency: Fiat): PowerText {
             number: worth,
             line: POSTCARD.power.line(headline, bitcoinValue),
             source: POSTCARD.power.source(
-                POWER.cpiShort[currency],
+                POWER_TEXT.cpiShort[currency],
                 monthKeyLabel(result.cpiMonth, 'short'),
                 monthKeyLabel(result.priceMonth, 'short'),
             ),
@@ -205,43 +207,43 @@ export function dcaText(result: DcaResult, currency: Fiat, marks: DcaMarks): Dca
     const invested = money(result.invested);
     const worth = money(result.valueNow);
     const lump = money(result.lumpSum.valueNow);
-    const buys = DCA.buys(result.buys);
+    const buys = DCA_TEXT.buys(result.buys);
     const since = monthKeyLabel(result.start.slice(0, 7), 'short');
-    const headline = DCA.headline(amount, DCA.every[result.frequency], since, worth);
+    const headline = DCA_TEXT.headline(amount, DCA_TEXT.every[result.frequency], since, worth);
     const fall = fallPercent(result);
     const percent = `${result.feePercent}%`;
-    const fees = result.feePercent > 0 ? DCA.feesPaid(percent, money(result.fees)) : DCA.feesNone;
-    const notes = [fees, ...(result.clamped ? [DCA.clamped(day(result.start))] : []), DCA.lumpNote];
+    const fees = result.feePercent > 0 ? DCA_TEXT.feesPaid(percent, money(result.fees)) : DCA_TEXT.feesNone;
+    const notes = [fees, ...(result.clamped ? [DCA_TEXT.clamped(day(result.start))] : []), DCA_TEXT.lumpNote];
     return {
         headline,
-        detail: DCA.detail(invested, buys, formatBtcExact(result.sats)),
-        asOf: DCA.asOf(day(result.end)),
+        detail: DCA_TEXT.detail(invested, buys, formatBtcExact(result.sats)),
+        asOf: DCA_TEXT.asOf(day(result.end)),
         rows: {
             invested,
             bought: formatBtcExact(result.sats),
             worth,
-            average: DCA.perBtc(money(result.averageCost)),
-            buys: DCA.buysRange(buys, shortDay(result.start), shortDay(result.lastBuy)),
+            average: DCA_TEXT.perBtc(money(result.averageCost)),
+            buys: DCA_TEXT.buysRange(buys, shortDay(result.start), shortDay(result.lastBuy)),
             fall:
                 fall === null || result.fall === null
-                    ? DCA.noFall
-                    : DCA.fall(
+                    ? DCA_TEXT.noFall
+                    : DCA_TEXT.fall(
                           fall,
                           money(result.fall.peak.value),
                           shortDay(result.fall.peak.day),
                           money(result.fall.trough.value),
                           shortDay(result.fall.trough.day),
                       ),
-            lump: DCA.lump(lump, formatBtcExact(result.lumpSum.sats), shortDay(result.start)),
+            lump: DCA_TEXT.lump(lump, formatBtcExact(result.lumpSum.sats), shortDay(result.start)),
         },
         notes,
-        chartAlt: `${DCA.chartAlt(worth, invested)}${marks.lump.length > 0 ? DCA.chartAltLump(lump) : ''}`,
+        chartAlt: `${DCA_TEXT.chartAlt(worth, invested)}${marks.lump.length > 0 ? DCA_TEXT.chartAltLump(lump) : ''}`,
         postcard: card({
             tool: 'dca',
             route: 'dca',
             kicker: POSTCARD.dca.kicker(shortDay(result.end)),
             number: worth,
-            line: POSTCARD.dca.line(amount, DCA.every[result.frequency], since, worth),
+            line: POSTCARD.dca.line(amount, DCA_TEXT.every[result.frequency], since, worth),
             source: POSTCARD.dca.source(
                 shortDay(result.end),
                 result.feePercent > 0 ? POSTCARD.dca.fees(percent) : POSTCARD.dca.noFees,

@@ -5,7 +5,8 @@ import { type DailyCloses, type DcaOutcome, dca, FREQUENCIES, type Frequency } f
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { type DcaText, dcaText } from '../../postcard/words.ts';
-import { DCA, PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
+import { PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
+import { DCA_TEXT } from '../../ui/copy-dca.ts';
 import { DCA_DEFAULT_START, DCA_ROWS, type DcaPreset } from '../../ui/dca-view.ts';
 import { readMonthField, setMonthField } from '../../ui/field-behaviour.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
@@ -121,9 +122,9 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
     }
 
     function messageFor(outcome: Exclude<DcaOutcome, { ok: true }>, series: DailyCloses): string {
-        if (outcome.reason === 'fee') return DCA.badFee;
-        if (outcome.reason === 'after-data') return DCA.afterData(formatDay(lastDayMs(series)));
-        return DCA.empty;
+        if (outcome.reason === 'fee') return DCA_TEXT.badFee;
+        if (outcome.reason === 'after-data') return DCA_TEXT.afterData(formatDay(lastDayMs(series)));
+        return DCA_TEXT.empty;
     }
 
     // The chart, the answer and the postcard read the same marks: the last one is the figure above.
@@ -144,11 +145,11 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
 
     function renderSource(series: DailySeries, fiat: Fiat): void {
         const parts: (string | Node)[] = [
-            DCA.sourceLabel,
-            link(DCA.source, series.url),
-            DCA.sourceTo(formatDay(lastDayMs(series))),
+            DCA_TEXT.sourceLabel,
+            link(DCA_TEXT.source, series.url),
+            DCA_TEXT.sourceTo(formatDay(lastDayMs(series))),
         ];
-        if (fiat === 'GBP') parts.push(` ${DCA.fxNote}`);
+        if (fiat === 'GBP') parts.push(` ${DCA_TEXT.fxNote}`);
         source.replaceChildren(...parts);
     }
 
@@ -172,7 +173,7 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
         }
         // More sats than can ever exist cannot be written down honestly, and would not fit a safe integer.
         if (outcome.result.sats > MAX_SATS || outcome.result.lumpSum.sats > MAX_SATS) {
-            showMessage(DCA.tooBig);
+            showMessage(DCA_TEXT.tooBig);
             return;
         }
         const lumpOn = lumpToggle.checked;
@@ -221,7 +222,7 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
                 if (!disposed && mine === request) render(series, fiat);
             })
             .catch(() => {
-                if (!disposed && mine === request) showMessage(DCA.loadFailed);
+                if (!disposed && mine === request) showMessage(DCA_TEXT.loadFailed);
             });
     }
 

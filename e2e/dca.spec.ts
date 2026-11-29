@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { DCA } from '../src/ui/copy.ts';
+import { DCA_TEXT } from '../src/ui/copy-dca.ts';
 import { realProblems } from './console.ts';
 import { fakeHeightApi, isStatusFeed } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
@@ -37,7 +38,7 @@ test('answers $50 a week since January 2020 from bundled closes only, the lump s
     await expect(page.locator('#dca-lump')).toHaveText(
         new RegExp(`^Worth ${money} today: [\\d.]+ BTC bought on 1 Jan 2020$`),
     );
-    await expect(page.locator('#dca-notes')).toContainText(DCA.feesNone);
+    await expect(page.locator('#dca-notes')).toContainText(DCA_TEXT.feesNone);
     await expect(page.locator('#picture-plot .dca-chart__line--lump')).toHaveAttribute('points', '');
     await expect(page.locator('.picture__key-item--lump')).toBeHidden();
     await page.locator('#dca-compare').check();
@@ -76,7 +77,7 @@ test('a fee comes off every buy, and an impossible fee says so', async ({ page }
     await expect(page.locator('#dca-notes')).toContainText(/^Includes a 1\.5% fee on each buy, \$[\d,]+ in total\./);
     expect(await page.locator('#dca-bought').textContent()).not.toBe(before);
     await page.getByLabel(DCA.fee).fill('100');
-    await expect(page.locator('#tool-result')).toHaveText(DCA.badFee);
+    await expect(page.locator('#tool-result')).toHaveText(DCA_TEXT.badFee);
     await expect(page.locator('#dca-detail')).toBeHidden();
     await expect(page.locator('[data-share="print"]')).toBeDisabled();
 });
@@ -86,7 +87,7 @@ test('an amount that would buy more bitcoin than exists says so, and clears the 
 }) => {
     const { problems } = await openDca(page);
     await page.locator('#dca-amount').fill('9,999,999,999');
-    await expect(page.locator('#tool-result')).toHaveText(DCA.tooBig);
+    await expect(page.locator('#tool-result')).toHaveText(DCA_TEXT.tooBig);
     await expect(page.locator('#tool-result-figure')).toHaveText('—');
     await expect(page.locator('#picture-plot .dca-chart')).toHaveClass(/dca-chart--empty/);
     await page.locator('#dca-amount').fill('50');

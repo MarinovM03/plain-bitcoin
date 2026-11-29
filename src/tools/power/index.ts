@@ -5,7 +5,8 @@ import { barScale, sparkline } from '../../model/scale.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { type PowerText, powerText } from '../../postcard/words.ts';
-import { GAUGE, PICTURE, POWER, TOOL_PAGE } from '../../ui/copy.ts';
+import { GAUGE, PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
+import { POWER_TEXT } from '../../ui/copy-power.ts';
 import { readMonthField, setMonthField } from '../../ui/field-behaviour.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { POWER_DEFAULT_START, type PowerPreset } from '../../ui/power-view.ts';
@@ -120,7 +121,7 @@ export function mountPower(root: HTMLElement, siteUrl: string): () => void {
         });
         panel.classList.toggle('power-detail--log', scale.log);
         scaleNote.hidden = !scale.log;
-        scaleNote.textContent = scale.log ? POWER.logScale(formatWhole(scale.ratio)) : '';
+        scaleNote.textContent = scale.log ? POWER_TEXT.logScale(formatWhole(scale.ratio)) : '';
     }
 
     function renderPath(result: PowerResult, words: PowerText): void {
@@ -136,22 +137,22 @@ export function mountPower(root: HTMLElement, siteUrl: string): () => void {
     function renderSources(result: PowerResult, fiat: Fiat): void {
         const { cpi, prices } = POWER_SERIES[fiat];
         const parts: (string | Node)[] = [
-            POWER.cpiLabel,
-            link(POWER.cpiSource[fiat], cpi.url),
-            POWER.cpiTo(monthKeyLabel(result.cpiMonth)),
-            POWER.priceLabel,
-            link(POWER.priceSource, prices.url),
-            POWER.priceTo(monthKeyLabel(result.priceMonth)),
+            POWER_TEXT.cpiLabel,
+            link(POWER_TEXT.cpiSource[fiat], cpi.url),
+            POWER_TEXT.cpiTo(monthKeyLabel(result.cpiMonth)),
+            POWER_TEXT.priceLabel,
+            link(POWER_TEXT.priceSource, prices.url),
+            POWER_TEXT.priceTo(monthKeyLabel(result.priceMonth)),
         ];
-        if (fiat === 'GBP') parts.push(` ${POWER.fxNote}`);
+        if (fiat === 'GBP') parts.push(` ${POWER_TEXT.fxNote}`);
         source.replaceChildren(...parts);
     }
 
     function messageFor(outcome: Exclude<PowerOutcome, { ok: true }>, fiat: Fiat): string {
         const month = monthKeyLabel(outcome.month);
-        if (outcome.reason === 'no-cpi') return POWER.noCpi(month, fiat);
-        if (outcome.reason === 'no-price') return POWER.noPrice(month);
-        return POWER.empty;
+        if (outcome.reason === 'no-cpi') return POWER_TEXT.noCpi(month, fiat);
+        if (outcome.reason === 'no-price') return POWER_TEXT.noPrice(month);
+        return POWER_TEXT.empty;
     }
 
     function update(): void {
