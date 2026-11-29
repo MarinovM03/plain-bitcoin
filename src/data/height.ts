@@ -57,7 +57,7 @@ interface LiveTip extends BlockAt {
     blocks: readonly ChainBlock[];
 }
 
-type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 export function estimateTip(nowMs: number, anchor: BlockAt & { time: number } = HEIGHT_ANCHOR): BlockAt {
     const blocks = Math.max(0, Math.floor((nowMs / 1000 - anchor.time) / TARGET_BLOCK_SECONDS));
@@ -113,7 +113,7 @@ export function parseBlocks(json: unknown, tip: number, length = CHAIN_LENGTH): 
     return blocks;
 }
 
-async function getText(fetchImpl: Fetch, url: string, timeoutMs: number): Promise<string> {
+export async function getText(fetchImpl: Fetch, url: string, timeoutMs: number): Promise<string> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {

@@ -12,6 +12,8 @@ function load(id: SceneId): Promise<GaugeLayout> {
             return import('./address.ts').then((module) => module.addressLayout);
         case 'fees':
             return import('./fees.ts').then((module) => module.feesLayout);
+        case 'block':
+            return import('./block.ts').then((module) => module.blockLayout);
     }
 }
 
