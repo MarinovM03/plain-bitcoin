@@ -349,7 +349,7 @@ export const STACK = {
         'Kept only if you tap Keep, and only in this browser. The site never sees it: no account, no server, no tracking.',
     kept: (day: string) => `Kept on this device since ${day}. Changes save as you type.`,
     keepFailed: "This browser won't let the site keep it. Private windows often block it.",
-    forgotten: 'Forgotten. Nothing is kept on this device now.',
+    forgotten: 'Forgotten. Your stack is no longer kept on this device.',
     empty: 'Type how much bitcoin you hold.',
     headline: (amount: string, worth: string) => `${amount} is worth ${worth} now.`,
     up: (money: string, percent: string) => `up ${money} (${percent})`,

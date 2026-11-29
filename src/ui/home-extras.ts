@@ -4,12 +4,14 @@ import type { PriceQuote } from '../data/price.ts';
 import type { SceneData } from '../gauges/types.ts';
 import { blockFacts } from '../model/block.ts';
 import { baseline, change, priceIn, visited, worth } from '../model/holding.ts';
+import { recordVisit, sinceVisit } from '../model/visit.ts';
 import { bindShareBar } from '../postcard/bar.ts';
 import { siteAddress } from '../postcard/site.ts';
 import { blockText, todayPostcard } from '../postcard/words.ts';
 import { formatBtcExact, formatMoney, formatSats } from '../util/format.ts';
-import { readHolding, writeHolding } from '../util/store.ts';
+import { clearVisits, readHolding, readVisits, writeHolding, writeVisits } from '../util/store.ts';
 import { HOME } from './copy.ts';
+import { VISIT } from './copy-visit.ts';
 
 export interface HomeReadings {
     tip(): Tip;
@@ -32,8 +34,8 @@ type SetFact = (id: 'stack', figure: string) => void;
 const live = (quote: PriceQuote) => quote.source !== 'last close' && !quote.stale;
 
 /**
- * The parts of home that wait for first paint: the visitor's own stack, read from this browser only, and today's
- * card, printed only from live readings.
+ * The parts of home that wait for first paint: the visitor's own stack and their last visit, read from this browser
+ * only, and today's card, printed only from live readings.
  */
 export function mountHomeExtras(
     root: HTMLElement,
@@ -83,6 +85,73 @@ export function mountHomeExtras(
         );
     }
 
+    const sinceLine = root.querySelector<HTMLElement>('#now-since');
+    let visits = readVisits();
+    let recorded = false;
+    let notice = false;
+
+    function sinceButton(text: string, label: string | null, onClick: () => void): HTMLButtonElement {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'now__since-button';
+        button.textContent = text;
+        if (label) button.setAttribute('aria-label', label);
+        button.addEventListener('click', onClick);
+        return button;
+    }
+
+    function say(message: string): void {
+        if (status) status.textContent = message;
+    }
+
+    function setLine(text: string, button?: HTMLButtonElement): void {
+        if (!sinceLine) return;
+        const words = document.createElement('span');
+        words.className = 'now__since-text';
+        words.textContent = text;
+        sinceLine.replaceChildren(words, ...(button ? [button] : []));
+    }
+
+    function forget(): void {
+        writeVisits('off');
+        visits = 'off';
+        notice = true;
+        if (!sinceLine) return;
+        const undo = sinceButton(VISIT.undo, null, () => {
+            clearVisits();
+            visits = null;
+            recorded = false;
+            setLine(VISIT.kept);
+            say(VISIT.kept);
+            showSince();
+        });
+        setLine(VISIT.forgotten, undo);
+        undo.focus();
+        say(VISIT.forgotten);
+    }
+
+    /** Since your last visit: one mark per page view from live readings, compared with the visit before. */
+    function showSince(): void {
+        const tip = read.tip();
+        const quote = read.quote();
+        if (!sinceLine || visits === 'off' || tip.source !== 'live' || !live(quote)) return;
+        const mark = { at: Date.now(), height: tip.height, usd: quote.value.usd };
+        if (!recorded) {
+            const next = recordVisit(visits, mark);
+            if (next !== visits) writeVisits(next);
+            visits = next;
+            recorded = true;
+        }
+        if (notice) return;
+        const since = sinceVisit(visits, mark);
+        sinceLine.hidden = since === null;
+        if (!since) return;
+        setLine(
+            VISIT.line(since.elapsedMs, since.blocks, since.priceChange),
+            sinceButton(VISIT.forget, VISIT.forgetLabel, forget),
+        );
+    }
+
     let blockHash: string | null = null;
     let blockExtras: BlockExtras | null = null;
     let disposed = false;
@@ -116,11 +185,13 @@ export function mountHomeExtras(
     bar.setEnabled(true);
     showStack();
     drawBlock();
+    showSince();
     read.held(holding?.sats ?? null);
     return {
         update() {
             showStack();
             drawBlock();
+            showSince();
             bar.refresh();
         },
         dispose() {

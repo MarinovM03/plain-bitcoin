@@ -128,6 +128,7 @@ function renderNow(): SafeHtml {
         </div>
     </div>
     <ul class="now__list">${items}</ul>
+    <p id="now-since" class="now__since" hidden></p>
     <p id="now-status" class="visually-hidden" aria-live="polite"></p>
 </section>`;
 }
