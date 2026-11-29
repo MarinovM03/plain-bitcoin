@@ -8,20 +8,21 @@ The home page opens with five live numbers, each a link into the machine it come
 
 ## The machines
 
-| Machine              | What it answers                                                             | Address    |
-| -------------------- | --------------------------------------------------------------------------- | ---------- |
-| Be a miner           | Hash a real block header on your own device and see how close you get       | `/miner`   |
-| Bitcoin left         | How much is mined, how much is still to come, zoomed from 21M to one coin   | `/left`    |
-| Halving clock        | When the block reward halves next, and every era before and after           | `/halving` |
-| Follow a transaction | Where one transaction waits in line for a block, by its fee rate            | `/tx`      |
-| Send now?            | What a payment costs to send right now, for every wait, in sats and dollars | `/fees`    |
-| Inflation melt       | What old dollars or pounds buy today, next to the same money in bitcoin     | `/power`   |
-| Sats converter       | Sats, bitcoin, dollars, euros and pounds, both ways                         | `/convert` |
-| Steady stacking      | What buying a little every week or month since a date would be worth today  | `/dca`     |
-| My stack             | What the bitcoin you hold is worth now, and since your last visit           | `/stack`   |
-| Address check        | What kind of address it is, whether it is typed right, and its balance      | `/address` |
+| Machine              | What it answers                                                                              | Address    |
+| -------------------- | -------------------------------------------------------------------------------------------- | ---------- |
+| Be a miner           | Hash a real block header on your own device and see how close you get                        | `/miner`   |
+| Bitcoin left         | How much is mined, how much is still to come, zoomed from 21M to one coin                    | `/left`    |
+| Halving clock        | When the block reward halves next, and every era before and after                            | `/halving` |
+| Follow a transaction | Where one transaction waits in line for a block, by its fee rate                             | `/tx`      |
+| Send now?            | What a payment costs to send right now, for every wait, in sats and dollars                  | `/fees`    |
+| The last block       | What the newest block holds, who found it, and how its reward splits into new coins and fees | `/block`   |
+| Inflation melt       | What old dollars or pounds buy today, next to the same money in bitcoin                      | `/power`   |
+| Sats converter       | Sats, bitcoin, dollars, euros and pounds, both ways                                          | `/convert` |
+| Steady stacking      | What buying a little every week or month since a date would be worth today                   | `/dca`     |
+| My stack             | What the bitcoin you hold is worth now, and since your last visit                            | `/stack`   |
+| Address check        | What kind of address it is, whether it is typed right, and its balance                       | `/address` |
 
-The machines you play with are drawn in 3D from real data: the miner's well fills with your own hashes, the 21M block is lit up to the coins issued so far, the halving rings count down, the waiting line shows the next blocks and the ones just mined, and the converter rolls its drums as you type. The machines you read have a large flat chart instead: what each wait costs, cash next to bitcoin, the plan's worth day by day, the address in cells. Every page has its plain name, the inputs, a big answer that updates as you type, a short How this works panel that also says what stays private, and its source and as-of time. Old `#/` links still open their page.
+The machines you play with are drawn in 3D from real data: the miner's well fills with your own hashes, the 21M block is lit up to the coins issued so far, the halving rings count down, the waiting line shows the next blocks and the ones just mined, and the converter rolls its drums as you type. The machines you read have a large flat chart instead: what each wait costs, the newest block's reward and fee rates, cash next to bitcoin, the plan's worth day by day, the address in cells. Every page has its plain name, the inputs, a big answer that updates as you type, a short How this works panel that also says what stays private, and its source and as-of time. Old `#/` links still open their page.
 
 One static site. No backend, no accounts, no cookies. The one thing it can keep is My stack, in this browser's local storage, and only after you tap Keep on this device. The site never asks for keys, seeds or signatures.
 
@@ -43,6 +44,7 @@ Postcards are drawn in your browser on a canvas with the site's own fonts. Nothi
 | Bitcoin price                  | On every page while the tab is visible, at most once a minute                                                                                 | mempool.space, or CoinGecko if it fails        |
 | Newest block header            | On Be a miner, to hash a real block                                                                                                           | mempool.space                                  |
 | Recommended fee rates          | On the home page and Send now?: on load, every 30 s on Send now? while visible, and with each new block                                       | mempool.space                                  |
+| One block's pool and fees      | On the home page and The last block: once for each new block, by its hash                                                                     | mempool.space                                  |
 | The waiting line               | On the home page and Follow a transaction, every 30 s on that page while visible                                                              | mempool.space                                  |
 | One transaction                | Only when you tap Follow or Pick a live one                                                                                                   | mempool.space                                  |
 | One address balance            | Only when you tap Look up on the address page, after a note that names the service                                                            | mempool.space                                  |

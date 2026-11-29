@@ -1,9 +1,12 @@
+import { type BlockExtras, fetchBlockExtras } from '../data/block.ts';
 import type { Tip } from '../data/height.ts';
 import type { PriceQuote } from '../data/price.ts';
+import type { SceneData } from '../gauges/types.ts';
+import { blockFacts } from '../model/block.ts';
 import { baseline, change, priceIn, visited, worth } from '../model/holding.ts';
 import { bindShareBar } from '../postcard/bar.ts';
 import { siteAddress } from '../postcard/site.ts';
-import { todayPostcard } from '../postcard/words.ts';
+import { blockText, todayPostcard } from '../postcard/words.ts';
 import { formatBtcExact, formatMoney, formatSats } from '../util/format.ts';
 import { readHolding, writeHolding } from '../util/store.ts';
 import { HOME } from './copy.ts';
@@ -15,6 +18,7 @@ export interface HomeReadings {
     fee(): string | null;
     /** The kept stack in sats, or null when nothing is kept, so its tile can draw it. */
     held(sats: number | null): void;
+    chart(data: SceneData): void;
 }
 
 export interface HomeExtras {
@@ -79,14 +83,49 @@ export function mountHomeExtras(
         );
     }
 
+    let blockHash: string | null = null;
+    let blockExtras: BlockExtras | null = null;
+    let disposed = false;
+
+    /** The last block's tile: drawn from the feed's newest block at once, its fee split once mempool.space answers. */
+    function drawBlock(): void {
+        const tip = read.tip();
+        const newest = tip.blocks[0];
+        if (tip.source !== 'live' || newest?.height !== tip.height) return;
+        const quote = read.quote();
+        const text = blockText({
+            facts: blockFacts(newest, blockExtras),
+            api: tip.api ?? 'mempool.space',
+            readAt: tip.blocksAt ?? tip.checkedAt,
+            now: Date.now(),
+            usd: live(quote) ? quote.value.usd : null,
+        });
+        read.chart(text.gauge);
+        const hash = newest.hash;
+        if (!hash || tip.api !== 'mempool.space' || hash === blockHash) return;
+        blockHash = hash;
+        fetchBlockExtras((url, init) => window.fetch(url, init), hash)
+            .then((next) => {
+                if (disposed || blockHash !== hash) return;
+                blockExtras = next;
+                drawBlock();
+            })
+            .catch(() => {});
+    }
+
     bar.setEnabled(true);
     showStack();
+    drawBlock();
     read.held(holding?.sats ?? null);
     return {
         update() {
             showStack();
+            drawBlock();
             bar.refresh();
         },
-        dispose: bar.dispose,
+        dispose() {
+            disposed = true;
+            bar.dispose();
+        },
     };
 }

@@ -49,6 +49,11 @@ export const OG_PAGES: Record<ToolId, { number: string; line: string; alt: strin
         line: 'What it costs to send bitcoin right now, in sats and dollars, for every wait.',
         alt: 'Plain Bitcoin postcard: Send now? The cost of one payment for each wait.',
     },
+    block: {
+        number: 'The last block',
+        line: 'What went into the newest Bitcoin block, who found it, and what it paid.',
+        alt: 'Plain Bitcoin postcard: The last block.',
+    },
     power: {
         number: 'Inflation melt',
         line: 'Watch old cash shrink to inflation, and see what bitcoin did instead.',
@@ -91,6 +96,7 @@ export const HOME = {
         halving: { unit: 'blocks to the next halving' },
         tx: { unit: 'sat/vB gets you into the next block' },
         fees: { unit: 'to send a payment in the next block' },
+        block: { unit: 'transactions in the newest block' },
         power: { amount: 100, year: 2010, unit: (amount: string, year: string) => `of ${amount} from ${year} is left` },
         convert: { unit: 'sats for one dollar' },
         dca: { amount: 50, unit: (amount: string) => `sats for ${amount} this week` },
@@ -169,6 +175,11 @@ export const TOOLS: Record<ToolId, { name: string; description: string; privacy:
         description: 'What it costs to send bitcoin right now',
         privacy: 'Reads fee rates and the price from mempool.space, a public API. Nothing you type is sent.',
     },
+    block: {
+        name: 'The last block',
+        description: 'What the newest block holds, and who found it',
+        privacy: 'Reads the newest block, its fees and its pool from mempool.space, a public API. No tracking.',
+    },
     left: {
         name: 'Bitcoin left',
         description: 'How much is still to be mined',
@@ -220,6 +231,8 @@ export const PICTURE = {
     feesFlat: 'Each bar is the same payment at a different wait. Right now they cost the same: waiting saves nothing.',
     feesEmpty: 'The cost of each wait draws here once the fee rates load.',
     feesTitle: 'What each wait costs',
+    blockTitle: 'Where the reward came from',
+    blockEmpty: 'The reward and the fee rates draw here once the newest block loads.',
     stack: 'The orange line is what these coins were worth at each daily close, ending at the price now.',
     stackEmpty: 'The last year draws here once there is an amount.',
     stackTitle: 'Your stack over the last year',
@@ -292,6 +305,11 @@ export const FIELDS = {
     year: 'Year',
     more: 'More options',
     examples: { power: '1,000', dca: '50' },
+} as const;
+
+export const BLOCK = {
+    loading: 'Reading the newest block from mempool.space…',
+    numbersHeading: 'The numbers',
 } as const;
 
 export const FEES = {

@@ -276,6 +276,20 @@ function drawFees(context: Context, box: Box, signature: Extract<Signature, { ki
     });
 }
 
+function drawReward(context: Context, box: Box, signature: Extract<Signature, { kind: 'reward' }>): void {
+    const total = signature.newCoins + signature.fees;
+    if (total <= 0) return;
+    const bar = Math.min(44, box.h * 0.3);
+    const top = box.y + (box.h - bar) / 2;
+    const fees = signature.fees > 0 ? Math.max(4, (signature.fees / total) * box.w) : 0;
+    context.fillStyle = TOKENS.btc;
+    context.fillRect(box.x, top, box.w - fees, bar);
+    context.fillStyle = TOKENS.inkCool;
+    context.fillRect(box.x + box.w - fees, top, fees, bar);
+    small(context, signature.newLabel, box.x, top + bar + 26, TOKENS.btc);
+    small(context, signature.feesLabel, box.x + box.w, top + bar + 26, TOKENS.inkCool, 'right');
+}
+
 function drawSignature(context: Context, box: Box, signature: Signature): void {
     context.save();
     context.beginPath();
@@ -305,6 +319,9 @@ function drawSignature(context: Context, box: Box, signature: Signature): void {
             break;
         case 'fees':
             drawFees(context, box, signature);
+            break;
+        case 'reward':
+            drawReward(context, box, signature);
             break;
         case 'blank':
             break;

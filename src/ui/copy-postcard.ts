@@ -55,6 +55,12 @@ export const POSTCARD = {
             `Sending bitcoin right now: a ${type} payment costs about ${sats} sats (${money}) to make the next block.`,
         source: (stamp: string) => `Fee rates and price: mempool.space · ${stamp} · estimates, not promises`,
     },
+    block: {
+        kicker: (height: string) => `${TOOLS.block.name} · block ${height}`,
+        line: (headline: string, share: string | null) =>
+            share ? `${headline} Fees were ${share} of what the miner was paid.` : headline,
+        source: (api: string, stamp: string) => `Block: ${api} · ${stamp}`,
+    },
     power: {
         kicker: (month: string) => `${TOOLS.power.name} · close ${month}`,
         line: (headline: string, bitcoin: string) => `${headline} As bitcoin, ${bitcoin}.`,

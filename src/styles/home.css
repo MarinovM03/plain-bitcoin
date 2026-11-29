@@ -299,11 +299,13 @@
         grid-column: 1 / -1;
     }
 
-    .tile--wide {
+    .tile--wide,
+    .tile--end {
         grid-column: 1 / -1;
     }
 
-    .tile--wide .tile__scene {
+    .tile--wide .tile__scene,
+    .tile--end .tile__scene {
         aspect-ratio: 21 / 9;
     }
 
@@ -325,6 +327,14 @@
     .tile--wide,
     .tile--pair {
         grid-column: span 2;
+    }
+
+    .tile--end {
+        grid-column: auto;
+    }
+
+    .tile--end .tile__scene {
+        aspect-ratio: 16 / 10;
     }
 
     .tile--pair .tile__scene {
