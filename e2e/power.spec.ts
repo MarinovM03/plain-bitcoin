@@ -1,12 +1,17 @@
 import { expect, type Page, test } from '@playwright/test';
 import { POWER, SHARE } from '../src/ui/copy.ts';
 import { realProblems } from './console.ts';
+import { fakeHeightApi, isStatusFeed } from './height-api.ts';
 import { postcardName, readPng } from './png.ts';
+import { fakePriceApi } from './price-api.ts';
 
 async function openPower(page: Page) {
     const requests: string[] = [];
     const problems: string[] = [];
+    await fakeHeightApi(page);
+    await fakePriceApi(page);
     page.on('request', (request) => {
+        if (isStatusFeed(request.url())) return;
         if (new URL(request.url()).hostname !== 'localhost') requests.push(request.url());
         if (request.resourceType() === 'fetch' || request.resourceType() === 'xhr') requests.push(request.url());
     });

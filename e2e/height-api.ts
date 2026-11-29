@@ -91,6 +91,14 @@ export function isApiRequest(url: string): boolean {
     return API_HOSTS.includes(new URL(url).hostname);
 }
 
+const STATUS_FEED_URL =
+    /^https:\/\/((mempool\.space|blockstream\.info)\/api\/blocks\/|mempool\.space\/api\/v1\/prices$|api\.coingecko\.com\/)/;
+
+/** The status line's height and price requests, which every page makes while it is visible. */
+export function isStatusFeed(url: string): boolean {
+    return STATUS_FEED_URL.test(url);
+}
+
 /** Every header request gets the saved real header, so the miner checks a real block whatever the fake tip says. */
 export async function fakeHeaderApi(page: Page): Promise<string[]> {
     const calls: string[] = [];

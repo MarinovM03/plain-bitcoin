@@ -199,7 +199,7 @@ export const TOOLS: Record<ToolId, { name: string; description: string; privacy:
     address: {
         name: 'Address check',
         description: 'Is this Bitcoin address typed right?',
-        privacy: 'Checked in your browser. Nothing is sent unless you tap Look up. Never asks for keys or seeds.',
+        privacy: 'Checked in your browser. Your address is only sent if you tap Look up. Never asks for keys or seeds.',
     },
 };
 

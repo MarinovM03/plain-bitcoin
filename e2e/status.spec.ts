@@ -1,11 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
+import { TOOL_IDS } from '../src/tools/index.ts';
 import { STATUS, TOOLS } from '../src/ui/copy.ts';
 import { formatWhole } from '../src/util/format.ts';
 import { FAKE_HEIGHT, fakeHeightApi, isApiRequest } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
 
-const LIVE_ROUTES = ['', 'miner', 'left', 'halving', 'tx', 'fees', 'convert', 'stack'] as const;
-const QUIET_ROUTES = ['power', 'dca', 'address'] as const;
+const ROUTES = ['', ...TOOL_IDS] as const;
 
 function apiCalls(page: Page): string[] {
     const calls: string[] = [];
@@ -18,7 +18,7 @@ function apiCalls(page: Page): string[] {
 const tipCalls = (calls: string[]) => calls.filter((url) => url.endsWith('/blocks/tip/height'));
 const priceCalls = (calls: string[]) => calls.filter((url) => /\/v1\/prices$|coingecko/.test(url));
 
-for (const route of LIVE_ROUTES) {
+for (const route of ROUTES) {
     test(`#/${route} shows the live block and price with a source`, async ({ page }) => {
         await fakeHeightApi(page);
         await fakePriceApi(page);
@@ -34,7 +34,7 @@ for (const route of LIVE_ROUTES) {
     });
 }
 
-for (const route of ['left', 'convert'] as const) {
+for (const route of ['left', 'convert', 'power', 'dca', 'address'] as const) {
     test(`#/${route} runs one price poller and one height poller`, async ({ page }) => {
         await fakeHeightApi(page);
         await fakePriceApi(page);
@@ -47,20 +47,9 @@ for (const route of ['left', 'convert'] as const) {
     });
 }
 
-for (const route of QUIET_ROUTES) {
-    test(`#/${route} fetches nothing and labels the status as an estimate`, async ({ page }) => {
-        const calls = apiCalls(page);
-        await page.goto(`/${route}`);
-        await expect(page.locator('#status-block')).toHaveText(new RegExp(`${STATUS.estimated.trim()}$`));
-        await expect(page.locator('#status-source')).toHaveText(/^last close /);
-        await expect(page.locator('#status')).toHaveAttribute('data-state', 'estimate');
-        await expect(page.locator('#status-age')).toHaveText(/^est\. (<1|\d+) min since last block$/);
-        await page.waitForTimeout(3000);
-        expect(calls).toEqual([]);
-    });
-}
-
-test('leaving the live routes stops polling and keeps the last value with its time', async ({ page }) => {
+test('moving between pages keeps the one poller each, with no fresh requests and the line still live', async ({
+    page,
+}) => {
     await fakeHeightApi(page);
     await fakePriceApi(page);
     const calls = apiCalls(page);
@@ -71,8 +60,8 @@ test('leaving the live routes stops polling and keeps the last value with its ti
     const before = calls.length;
     await page.waitForTimeout(3000);
     expect(calls).toHaveLength(before);
-    await expect(page.locator('#status-usd')).toHaveText('$76,777');
-    await expect(page.locator('#status-source')).toHaveText(/^mempool\.space \d\d:\d\d UTC$/);
+    await expect(page.locator('#status')).toHaveAttribute('data-state', 'live');
+    await expect(page.locator('#block-timer')).toHaveClass(/is-running/);
 });
 
 test('offline, the status falls back to the labelled estimate and last close', async ({ page }) => {

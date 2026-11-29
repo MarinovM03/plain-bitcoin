@@ -2,6 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 import { ADDRESS_SAMPLES } from '../src/ui/address-view.ts';
 import { ADDRESS } from '../src/ui/copy.ts';
 import { realProblems } from './console.ts';
+import { fakeHeightApi, isStatusFeed } from './height-api.ts';
+import { fakePriceApi } from './price-api.ts';
 
 const TAPROOT = 'bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0';
 const SEGWIT = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
@@ -26,7 +28,8 @@ function watch(page: Page) {
     const external: string[] = [];
     const problems: string[] = [];
     page.on('request', (request) => {
-        if (new URL(request.url()).hostname !== 'localhost') external.push(request.url());
+        const url = request.url();
+        if (new URL(url).hostname !== 'localhost' && !isStatusFeed(url)) external.push(url);
     });
     page.on('console', (message) => {
         if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text());
@@ -37,7 +40,7 @@ function watch(page: Page) {
 
 async function fakeAddressApi(page: Page) {
     const calls: string[] = [];
-    await page.route(/^https:\/\/mempool\.space\//, (route) => {
+    await page.route(/^https:\/\/mempool\.space\/api\/address\//, (route) => {
         calls.push(route.request().url());
         return route.fulfill({ json: STATS, headers: { 'access-control-allow-origin': '*' } });
     });
@@ -49,6 +52,8 @@ async function horizontalOverflow(page: Page): Promise<number> {
 }
 
 test.beforeEach(async ({ page }) => {
+    await fakeHeightApi(page);
+    await fakePriceApi(page);
     await page.goto('/address');
     await expect(page.locator('main')).toHaveAttribute('data-ready', 'address');
     await expect(page.locator('#tool-result')).toHaveText(ADDRESS.empty);

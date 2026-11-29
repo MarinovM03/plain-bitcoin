@@ -3,7 +3,7 @@ import { SATS_PER_BTC, supplyAt } from '../src/model/supply.ts';
 import { LEFT_PAGE } from '../src/ui/copy.ts';
 import { formatBtc, formatPpm, formatWhole } from '../src/util/format.ts';
 import { realProblems } from './console.ts';
-import { FAKE_HEIGHT, fakeHeightApi, isApiRequest, leftFigure } from './height-api.ts';
+import { FAKE_HEIGHT, fakeHeightApi, isApiRequest, isStatusFeed, leftFigure } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
 
 const SUPPLY = supplyAt(FAKE_HEIGHT);
@@ -117,7 +117,7 @@ test('a new block is picked up on the next poll and announced once', async ({ pa
     expect(blockCalls).toHaveLength(2);
 });
 
-test('no route loads three.js, and only the converter asks for price and height', async ({ page }) => {
+test('no route loads three.js, and the calculators ask only for the status price and height', async ({ page }) => {
     const chain = await fakeHeightApi(page);
     const prices = await fakePriceApi(page);
     const { scripts, external, problems } = watch(page);
@@ -127,18 +127,21 @@ test('no route loads three.js, and only the converter asks for price and height'
     const converter = [...external];
     await page.goto('/dca');
     await expect(page.locator('#dca-detail')).toBeVisible();
+    await expect(page.locator('#status')).toHaveAttribute('data-state', 'live');
     await page.goto('/power');
     await expect(page.locator('#power-detail')).toBeVisible();
+    await expect(page.locator('#status')).toHaveAttribute('data-state', 'live');
     await page.goto('/address');
+    await expect(page.locator('#status')).toHaveAttribute('data-state', 'live');
     await page.getByLabel('Bitcoin address').fill('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
     await expect(page.locator('#address-parts')).toBeVisible();
     await page.waitForTimeout(1500);
 
     expect(scripts.filter((path) => /\/three-/.test(path))).toEqual([]);
-    expect(external).toEqual(converter);
-    expect(prices.calls).toEqual(['https://mempool.space/api/v1/prices']);
-    expect(chain.calls.filter((url) => url.endsWith('/tip/height'))).toEqual([
-        'https://mempool.space/api/blocks/tip/height',
-    ]);
+    expect(external.filter((url) => !isStatusFeed(url))).toEqual(converter.filter((url) => !isStatusFeed(url)));
+    expect(prices.calls).toEqual(Array(4).fill('https://mempool.space/api/v1/prices'));
+    expect(chain.calls.filter((url) => url.endsWith('/tip/height'))).toEqual(
+        Array(4).fill('https://mempool.space/api/blocks/tip/height'),
+    );
     expect(realProblems(problems)).toEqual([]);
 });

@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { TOKENS } from '../src/styles/tokens.ts';
 import { SHARE } from '../src/ui/copy.ts';
-import { fakeHeaderApi, fakeHeightApi } from './height-api.ts';
+import { fakeHeaderApi, fakeHeightApi, isStatusFeed } from './height-api.ts';
 import { hex, near, pixel, postcardName, readPng } from './png.ts';
 import { fakePriceApi } from './price-api.ts';
 
@@ -117,7 +117,7 @@ for (const { tool, route, figure, prepare } of CASES) {
         expect(compose).toContain('@PlainBTC');
         expect(compose).not.toContain('#bitcoin');
         if (tool === 'address') expect(compose).not.toContain(TAPROOT);
-        expect(sent.filter((url) => !url.startsWith('http://localhost'))).toEqual([]);
+        expect(sent.filter((url) => !url.startsWith('http://localhost') && !isStatusFeed(url))).toEqual([]);
     });
 }
 
