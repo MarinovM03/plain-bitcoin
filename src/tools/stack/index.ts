@@ -226,6 +226,10 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
         setUnit('btc', holding.sats);
         const radio = more.querySelector<HTMLInputElement>(`input[name="stack-currency"][value="${holding.fiat}"]`);
         if (radio) radio.checked = true;
+    } else if (unit() === 'sats' && amount.value === amount.defaultValue) {
+        // Sats was picked before this code loaded, so the untouched default is still written in BTC.
+        const before = parseBtc(amount.value);
+        setUnit('sats', before.ok ? before.value : null);
     }
     showKeep();
     const stopPrices = prices.subscribe(onPrice);
