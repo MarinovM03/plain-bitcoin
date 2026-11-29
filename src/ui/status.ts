@@ -65,7 +65,7 @@ export function renderStatus(now = Date.now()): SafeHtml {
     const view = statusView({ ...estimateTip(now), source: 'checking' }, LAST_CLOSE, true, now);
     return html`<div id="status" class="status" role="group" aria-label="${STATUS.label}" aria-live="off" data-state="estimate">
     <p class="status__line">
-        <span id="status-block" class="status__item status__figure status__block">${view.block}</span>
+        <a id="status-block" class="status__item status__figure status__block" href="/block">${view.block}</a>
         <span class="status__item status__price"><span class="visually-hidden">${STATUS.price}</span><span id="status-usd" class="status__figure">${view.usd}</span></span>
         <span id="status-age" class="status__item status__age" title="${FOOTER.timer}">${view.age}</span>
         <a id="status-source" class="status__item status__source" href="${view.sourceUrl}" rel="noopener noreferrer">${view.source}</a>
