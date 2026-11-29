@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { ADDRESS_SAMPLES } from '../src/ui/address-view.ts';
 import { ADDRESS } from '../src/ui/copy.ts';
+import { COMPARE } from '../src/ui/copy-compare.ts';
 import { realProblems } from './console.ts';
 import { fakeHeightApi, isStatusFeed } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
@@ -186,6 +187,82 @@ test('a huge paste is answered at once and never looked up', async ({ page }) =>
     expect(external).toEqual([]);
 });
 
+function swap(text: string, at: number, char: string): string {
+    return `${text.slice(0, at)}${char}${text.slice(at + 1)}`;
+}
+
+test('compare finds the same address, ignoring case in bc1 and a bitcoin: link', async ({ page }) => {
+    const { external, problems } = watch(page);
+    const result = page.locator('#compare-result');
+    await page.getByLabel(COMPARE.field).fill(SEGWIT);
+    await expect(page.locator('#compare-verdict')).toHaveText(COMPARE.needsFirst);
+    await expect(result).toHaveAttribute('data-state', 'note');
+    await expect(page.locator('#compare-rows')).toBeHidden();
+
+    await page.getByLabel(ADDRESS.field).fill(SEGWIT);
+    await expect(result).toHaveAttribute('data-state', 'same');
+    await expect(page.locator('#compare-verdict')).toHaveText(COMPARE.same);
+    await expect(page.locator('#compare-why')).toHaveText(COMPARE.sameWhy);
+
+    await page.getByLabel(COMPARE.field).fill(` bitcoin:${SEGWIT.toUpperCase()}?amount=1 `);
+    await expect(page.locator('#compare-why')).toHaveText(COMPARE.sameCase);
+    await expect(page.locator('#compare-rows mark')).toHaveCount(0);
+    await expect(page.locator('#compare-first')).toHaveText(SEGWIT);
+    await expect(page.locator('#compare-second')).toHaveText(SEGWIT.toUpperCase());
+    expect(external).toEqual([]);
+    expect(realProblems(problems)).toEqual([]);
+});
+
+test('compare marks a lookalike character by character and warns that the ends match', async ({ page }) => {
+    const { external } = watch(page);
+    const lookalike = swap(swap(swap(TAPROOT, 14, 'x'), 22, 'y'), 33, 'z');
+    await page.getByLabel(ADDRESS.field).fill(TAPROOT);
+    await page.getByLabel(COMPARE.field).fill(lookalike);
+
+    await expect(page.locator('#compare-result')).toHaveAttribute('data-state', 'differ');
+    await expect(page.locator('#compare-verdict')).toHaveText(COMPARE.differ);
+    await expect(page.locator('#compare-why')).toHaveText(`${COMPARE.at([15, 23, 34])} ${COMPARE.lookalike}`);
+    await expect(page.locator('#compare-first mark')).toHaveText([TAPROOT[14], TAPROOT[22], TAPROOT[33]] as string[]);
+    await expect(page.locator('#compare-second mark')).toHaveText(['x', 'y', 'z']);
+    await expect(page.locator('#compare-second')).toHaveText(lookalike);
+    expect(await horizontalOverflow(page)).toBe(0);
+    expect(external).toEqual([]);
+});
+
+test('compare marks only an inserted character, and a case change in a legacy address is real', async ({ page }) => {
+    const longer = `${SEGWIT.slice(0, 10)}m${SEGWIT.slice(10)}`;
+    await page.getByLabel(ADDRESS.field).fill(SEGWIT);
+    await page.getByLabel(COMPARE.field).fill(longer);
+    await expect(page.locator('#compare-why')).toHaveText(
+        `${COMPARE.lengths(SEGWIT.length, longer.length)} ${COMPARE.lookalike}`,
+    );
+    await expect(page.locator('#compare-first mark')).toHaveCount(0);
+    await expect(page.locator('#compare-second mark')).toHaveText(['m']);
+
+    const legacy = ADDRESS_SAMPLES.p2pkh;
+    await page.getByLabel(ADDRESS.field).fill(legacy);
+    await page.getByLabel(COMPARE.field).fill(swap(legacy, 3, 'Z'));
+    await expect(page.locator('#compare-verdict')).toHaveText(COMPARE.differ);
+    await expect(page.locator('#compare-second mark')).toHaveText(['Z']);
+});
+
+test('compare clears a seed in its field and refuses a huge paste', async ({ page }) => {
+    const { external } = watch(page);
+    const field = page.getByLabel(COMPARE.field);
+    await page.getByLabel(ADDRESS.field).fill(SEGWIT);
+    await field.fill(MADE_UP_SEED);
+    await expect(page.locator('#compare-guard')).toHaveText(ADDRESS.secret);
+    await expect(field).toHaveValue('');
+    await expect(page.locator('#compare-result')).toBeHidden();
+
+    await field.fill('2'.repeat(100_000));
+    await expect(page.locator('#compare-guard')).toBeHidden();
+    await expect(page.locator('#compare-verdict')).toHaveText(COMPARE.long);
+    await page.getByLabel(ADDRESS.field).fill('');
+    await expect(page.locator('#compare-verdict')).toHaveText(COMPARE.needsFirst);
+    expect(external).toEqual([]);
+});
+
 test('an extended public key is not looked up', async ({ page }) => {
     await page.getByLabel(ADDRESS.field).fill(madeUpExtended('zpub'));
     await expect(page.locator('#address-guard')).toHaveText(ADDRESS.extendedPublic);
@@ -201,9 +278,12 @@ test('paste fills the field from the clipboard, and the postcard prints the type
     test.skip(browserName !== 'chromium', 'Clipboard permission is Chromium only');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.evaluate((text) => navigator.clipboard.writeText(text), TAPROOT);
-    await page.getByRole('button', { name: ADDRESS.paste }).click();
+    await page.locator('#address-paste').click();
     await expect(page.getByLabel(ADDRESS.field)).toHaveValue(TAPROOT);
     await expect(page.locator('#tool-result')).toHaveText(ADDRESS.headline(ADDRESS.types.p2tr));
+    await page.locator('#compare-paste').click();
+    await expect(page.getByLabel(COMPARE.field)).toHaveValue(TAPROOT);
+    await expect(page.locator('#compare-verdict')).toHaveText(COMPARE.same);
 
     const post = new URL((await page.locator('[data-share-post]').getAttribute('href')) ?? '');
     const text = post.searchParams.get('text') ?? '';
