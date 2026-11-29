@@ -1,6 +1,6 @@
 import type { Fiat } from '../util/format.ts';
 
-export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees';
+export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block';
 
 export type CharRole = 'hrp' | 'separator' | 'version' | 'program' | 'checksum' | 'prefix' | 'body' | 'unknown';
 
@@ -28,6 +28,24 @@ export type SceneData =
       }
     | ({ id: 'dca' | 'stack'; fiat: Fiat; worth: string; alt: string } & DcaMarks)
     | { id: 'fees'; rows: readonly { name: string; value: string; sats: number }[] }
+    | {
+          id: 'block';
+          /** In sats. Fees are null when the source did not report them. */
+          newCoins: number;
+          fees: number | null;
+          /** Fee rates paid, sat/vB, lowest to highest. */
+          range: readonly number[] | null;
+          labels: {
+              reward: string;
+              rewardValue: string;
+              newCoins: string;
+              fees: string;
+              range: string;
+              low: string;
+              median: string;
+              high: string;
+          };
+      }
     | {
           id: 'address';
           text: string;

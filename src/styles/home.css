@@ -115,6 +115,43 @@
     }
 }
 
+/* A flex row, so the Forget button's full tap height never stretches the lines of the sentence beside it. */
+.now__since {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.5rem;
+    margin-top: -0.5rem;
+    color: var(--ink-dim);
+    font-size: var(--step-small);
+    line-height: 1.5;
+}
+
+.now__since[hidden] {
+    display: none;
+}
+
+.now__since-button {
+    min-height: var(--tap);
+    margin-left: -0.25rem;
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .now__since-button:hover {
+        color: var(--btc);
+    }
+}
+
 @media (min-width: 48rem) {
     .now__list {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -299,11 +336,13 @@
         grid-column: 1 / -1;
     }
 
-    .tile--wide {
+    .tile--wide,
+    .tile--end {
         grid-column: 1 / -1;
     }
 
-    .tile--wide .tile__scene {
+    .tile--wide .tile__scene,
+    .tile--end .tile__scene {
         aspect-ratio: 21 / 9;
     }
 
@@ -325,6 +364,14 @@
     .tile--wide,
     .tile--pair {
         grid-column: span 2;
+    }
+
+    .tile--end {
+        grid-column: auto;
+    }
+
+    .tile--end .tile__scene {
+        aspect-ratio: 16 / 10;
     }
 
     .tile--pair .tile__scene {

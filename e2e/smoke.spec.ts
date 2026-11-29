@@ -86,7 +86,7 @@ for (const id of TOOL_IDS) {
             else await expect(button).toBeDisabled();
         }
         await expect(page.locator('#picture-plot')).toHaveCount(
-            ['power', 'dca', 'address', 'fees', 'stack'].includes(id) ? 1 : 0,
+            ['power', 'dca', 'address', 'fees', 'stack', 'block'].includes(id) ? 1 : 0,
         );
         const answer = id === 'miner' || id === 'halving' || id === 'tx' ? '.miner-answer__figure' : '.result__figure';
         await expect(page.locator(answer)).toBeVisible();

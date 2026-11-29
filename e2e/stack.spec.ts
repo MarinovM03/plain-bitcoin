@@ -104,6 +104,25 @@ test('switching to sats keeps the same coins', async ({ page }) => {
     await expect(page.locator('#stack-keep')).toBeDisabled();
 });
 
+test('picking sats before the page code has loaded still converts the default amount', async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    await page.route(/\/assets\/tool-stack-[\w-]+\.js$/, async (route) => {
+        await held;
+        await route.continue();
+    });
+    // WebKit holds the load event for the held chunk, so this waits for the page markup only.
+    await page.goto('/stack?hero=still', { waitUntil: 'domcontentloaded' });
+    await page.locator('label', { hasText: STACK.units.sats }).click();
+    expect(await page.locator('main').getAttribute('data-ready')).toBeNull();
+    release();
+    await expect(page.locator('main')).toHaveAttribute('data-ready', 'stack');
+    await expect(page.locator('#stack-amount')).toHaveValue('1,000,000');
+    await expect(page.locator('#tool-result')).toHaveText('1,000,000 sats is worth $767.77 now.');
+});
+
 test("today's card prints the live strip from home", async ({ page }) => {
     await page.goto('/?hero=still');
     const button = page.locator('.now__print');

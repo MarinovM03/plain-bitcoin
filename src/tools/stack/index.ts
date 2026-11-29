@@ -7,7 +7,8 @@ import { type Holding, type HoldingFiat, keep, type PriceMark, valueSeries, visi
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { priceLabel, type StackText, stackText } from '../../postcard/words.ts';
-import { CONVERT, DCA, PICTURE, STACK, TOOL_PAGE } from '../../ui/copy.ts';
+import { CONVERT, PICTURE, STACK, TOOL_PAGE } from '../../ui/copy.ts';
+import { DCA_TEXT } from '../../ui/copy-dca.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { STACK_ROWS } from '../../ui/stack-view.ts';
 import { find } from '../../util/dom.ts';
@@ -160,7 +161,7 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
                 PICTURE.stack,
             );
         }
-        const fx = currency === 'GBP' ? ` ${DCA.fxNote}` : '';
+        const fx = currency === 'GBP' ? ` ${DCA_TEXT.fxNote}` : '';
         source.textContent = `${STACK.source(priceLabel(quote), closesTo ?? HOME_PENDING)}${fx}`;
         share.setEnabled(true);
         share.refresh();
@@ -176,7 +177,7 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
                 render();
             })
             .catch(() => {
-                if (!disposed) source.textContent = DCA.loadFailed;
+                if (!disposed) source.textContent = DCA_TEXT.loadFailed;
             });
     }
 
@@ -225,6 +226,10 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
         setUnit('btc', holding.sats);
         const radio = more.querySelector<HTMLInputElement>(`input[name="stack-currency"][value="${holding.fiat}"]`);
         if (radio) radio.checked = true;
+    } else if (unit() === 'sats' && amount.value === amount.defaultValue) {
+        // Sats was picked before this code loaded, so the untouched default is still written in BTC.
+        const before = parseBtc(amount.value);
+        setUnit('sats', before.ok ? before.value : null);
     }
     showKeep();
     const stopPrices = prices.subscribe(onPrice);

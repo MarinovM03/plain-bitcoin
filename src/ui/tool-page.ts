@@ -2,7 +2,7 @@ import type { ToolId } from '../tools/index.ts';
 import type { Month } from '../util/month.ts';
 import { renderAddressDetail, renderAddressInputs, renderAddressMore } from './address-view.ts';
 import { renderConvert } from './convert-view.ts';
-import { ADDRESS, FIELDS, PICTURE, POWER, TOOL_PAGE, TOOLS } from './copy.ts';
+import { ADDRESS, BLOCK, FIELDS, PICTURE, POWER, TOOL_PAGE, TOOLS } from './copy.ts';
 import { renderDcaDetail, renderDcaInputs, renderDcaKey, renderDcaMore } from './dca-view.ts';
 import { renderFeesDetail, renderFeesInputs, renderFeesMore } from './fees-view.ts';
 import { html, type SafeHtml } from './html.ts';
@@ -11,7 +11,7 @@ import { infoPanel, moreOptions, pictureFrame, resultBlock, shareSection, source
 import { renderPowerDetail, renderPowerInputs, renderPowerMore, renderPowerYears } from './power-view.ts';
 import { renderStackDetail, renderStackInputs, renderStackKeep, renderStackMore } from './stack-view.ts';
 
-type CalculatorId = Exclude<ToolId, 'miner' | 'halving' | 'tx' | 'left' | 'convert'>;
+type CalculatorId = Exclude<ToolId, 'miner' | 'halving' | 'tx' | 'left' | 'convert' | 'block'>;
 
 interface Calculator {
     inputs: SafeHtml;
@@ -120,7 +120,31 @@ function renderCalculator(id: CalculatorId): SafeHtml {
     );
 }
 
+/** The last block: nothing to type, so the answer comes straight under the name. */
+function renderBlock(): SafeHtml {
+    return html`<article class="tool tool--block machine">
+    <div class="machine__body">
+        <div class="tool__screen">${toolHead('block')}
+            ${resultBlock({ id: 'tool-result', label: TOOL_PAGE.resultLabel, empty: BLOCK.loading })}
+            ${infoPanel('block')}
+            ${pictureFrame(PICTURE.blockEmpty, { title: PICTURE.blockTitle })}
+            ${shareSection()}
+        </div>
+        <div class="tool__below">
+            <div id="block-detail" class="tool__more" hidden>
+                <section class="details" aria-labelledby="block-numbers-heading">
+                    <h2 id="block-numbers-heading" class="details__title">${BLOCK.numbersHeading}</h2>
+                    <dl id="block-numbers" class="stats"></dl>
+                </section>
+            </div>
+            ${sourceLine(TOOLS.block.privacy)}
+        </div>
+    </div>
+</article>`;
+}
+
 export function renderToolPage(id: Exclude<ToolId, 'miner' | 'halving' | 'tx'>): SafeHtml {
+    if (id === 'block') return renderBlock();
     if (id === 'convert') return renderConvert(toolHead(id));
     return id === 'left' ? renderLeft() : renderCalculator(id);
 }

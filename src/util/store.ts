@@ -1,7 +1,12 @@
 import { type Holding, parseHolding } from '../model/holding.ts';
+import { parseVisits, type Visits } from '../model/visit.ts';
 
-/** The one thing the site keeps: My stack, and only after a tap. Nothing else is ever written. */
+/**
+ * The only things the site keeps, in this browser and never sent: My stack, only after a tap, and two home readings
+ * for Since your last visit, until Forget turns them off. Nothing else is ever written.
+ */
 const KEY = 'plain-bitcoin:my-stack';
+const VISITS_KEY = 'plain-bitcoin:visits';
 
 function storage(): Storage | null {
     try {
@@ -32,5 +37,30 @@ export function writeHolding(holding: Holding): boolean {
 export function forgetHolding(): void {
     try {
         storage()?.removeItem(KEY);
+    } catch {}
+}
+
+/** The kept visits, 'off' once Forget was tapped, or null when there are none. */
+export function readVisits(): Visits | 'off' | null {
+    try {
+        const text = storage()?.getItem(VISITS_KEY);
+        if (!text) return null;
+        const value: unknown = JSON.parse(text);
+        if (typeof value === 'object' && value !== null && (value as { off?: unknown }).off === true) return 'off';
+        return parseVisits(value);
+    } catch {
+        return null;
+    }
+}
+
+export function writeVisits(visits: Visits | 'off'): void {
+    try {
+        storage()?.setItem(VISITS_KEY, JSON.stringify(visits === 'off' ? { off: true } : visits));
+    } catch {}
+}
+
+export function clearVisits(): void {
+    try {
+        storage()?.removeItem(VISITS_KEY);
     } catch {}
 }

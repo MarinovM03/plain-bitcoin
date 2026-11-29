@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { SAVED_HEADER } from '../src/data/header.ts';
 import { HEIGHT_ANCHOR } from '../src/data/height.ts';
-import { supplyAt } from '../src/model/supply.ts';
+import { subsidy, supplyAt } from '../src/model/supply.ts';
 import { formatBtcExact } from '../src/util/format.ts';
 
 export const API_HOSTS = ['mempool.space', 'blockstream.info', 'api.coingecko.com'];
@@ -9,7 +9,13 @@ export const API_HOSTS = ['mempool.space', 'blockstream.info', 'api.coingecko.co
 export interface FakeChain {
     height: number;
     calls: string[];
+    /** Requests for one block's pool and fees, by hash. */
+    details: string[];
 }
+
+export const FAKE_POOL = 'Example Pool';
+export const FAKE_BLOCK_FEES = 3_636_310;
+export const FAKE_FEE_RANGE = [1.52, 2, 2.08, 3, 4, 5.03, 140.73];
 
 export const FAKE_HEIGHT = HEIGHT_ANCHOR.height;
 export const FAKE_AGE_SECONDS = 252;
@@ -73,9 +79,31 @@ export async function fakeMempoolApi(page: Page): Promise<string[]> {
 }
 
 export async function fakeHeightApi(page: Page, height = FAKE_HEIGHT): Promise<FakeChain> {
-    const chain: FakeChain = { height, calls: [] };
+    const chain: FakeChain = { height, calls: [], details: [] };
     await fakeMempoolApi(page);
     await fakeHeaderApi(page);
+    await page.route(/^https:\/\/mempool\.space\/api\/v1\/block\/[0-9a-f]{64}$/, (route) => {
+        const url = route.request().url();
+        chain.details.push(url);
+        const hash = url.split('/').at(-1) ?? '';
+        const at = Array.from({ length: 20 }, (_, back) => chain.height - back).find((h) => fakeHash(h) === hash);
+        const headers = { 'access-control-allow-origin': '*' };
+        if (at === undefined) return route.fulfill({ status: 404, body: 'Block not found', headers });
+        return route.fulfill({
+            json: {
+                id: hash,
+                height: at,
+                extras: {
+                    reward: subsidy(at) + FAKE_BLOCK_FEES,
+                    totalFees: FAKE_BLOCK_FEES,
+                    medianFee: 3,
+                    feeRange: FAKE_FEE_RANGE,
+                    pool: { id: 1, name: FAKE_POOL, slug: 'example' },
+                },
+            },
+            headers,
+        });
+    });
     await page.route(/^https:\/\/(mempool\.space|blockstream\.info)\/api\/blocks\//, (route) => {
         const url = route.request().url();
         chain.calls.push(url);

@@ -1,7 +1,7 @@
 import { barScale } from '../model/scale.ts';
 import { issuedBeforeEra, MAX_SUPPLY, SATS_PER_BTC } from '../model/supply.ts';
 import { TOKENS } from '../styles/tokens.ts';
-import { DCA } from '../ui/copy.ts';
+import { DCA_TEXT } from '../ui/copy-dca.ts';
 import { formatWhole } from '../util/format.ts';
 import { GRID_DOTS, satsScale } from '../util/sats-scale.ts';
 import { type Box, EXPORT_SCALE, font, layoutPostcard, type PostcardLayout, type TextBox } from './layout.ts';
@@ -176,8 +176,8 @@ function drawLines(context: Context, box: Box, signature: Extract<Signature, { k
         ['lump', TOKENS.inkCool],
     ] as const;
     for (const [key, colour] of lumped ? keys : keys.slice(0, 2)) {
-        small(context, DCA.cardKey[key], keyX, box.y + 14, colour);
-        keyX += context.measureText(DCA.cardKey[key]).width + 28;
+        small(context, DCA_TEXT.cardKey[key], keyX, box.y + 14, colour);
+        keyX += context.measureText(DCA_TEXT.cardKey[key]).width + 28;
     }
 }
 
@@ -276,6 +276,20 @@ function drawFees(context: Context, box: Box, signature: Extract<Signature, { ki
     });
 }
 
+function drawReward(context: Context, box: Box, signature: Extract<Signature, { kind: 'reward' }>): void {
+    const total = signature.newCoins + signature.fees;
+    if (total <= 0) return;
+    const bar = Math.min(44, box.h * 0.3);
+    const top = box.y + (box.h - bar) / 2;
+    const fees = signature.fees > 0 ? Math.max(4, (signature.fees / total) * box.w) : 0;
+    context.fillStyle = TOKENS.btc;
+    context.fillRect(box.x, top, box.w - fees, bar);
+    context.fillStyle = TOKENS.inkCool;
+    context.fillRect(box.x + box.w - fees, top, fees, bar);
+    small(context, signature.newLabel, box.x, top + bar + 26, TOKENS.btc);
+    small(context, signature.feesLabel, box.x + box.w, top + bar + 26, TOKENS.inkCool, 'right');
+}
+
 function drawSignature(context: Context, box: Box, signature: Signature): void {
     context.save();
     context.beginPath();
@@ -305,6 +319,9 @@ function drawSignature(context: Context, box: Box, signature: Signature): void {
             break;
         case 'fees':
             drawFees(context, box, signature);
+            break;
+        case 'reward':
+            drawReward(context, box, signature);
             break;
         case 'blank':
             break;

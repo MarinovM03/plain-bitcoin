@@ -29,6 +29,12 @@ export const INFO: Record<ToolId, readonly string[]> = {
         'The orange line under the top bar is the same clock: it fills over the ten minutes a block takes on average and empties when one is found.',
         'A transaction id is public on the chain. Nothing else about you is sent.',
     ],
+    block: [
+        'Every block pays the miner who found it: new coins, set by the protocol, plus the fees of every transaction inside.',
+        'The new coins halve every 210,000 blocks. Since April 2024 they are 3.125 BTC a block; the fees rise and fall with how busy the network is.',
+        'When a new block lands, this page reads it once from mempool.space: its transactions, size, pool and fees. The new coins are worked out from the height.',
+        'A pool is many miners sharing the work and the reward. mempool.space names it from the tag the miner writes into the block.',
+    ],
     fees: [
         'Miners pick the transactions that pay the most per byte, so what you need to pay depends on how busy the network is right now.',
         "This page reads mempool.space's recommended fee rates, in sats per virtual byte, every 30 seconds and on every new block.",
@@ -61,6 +67,7 @@ export const INFO: Record<ToolId, readonly string[]> = {
     address: [
         'Every Bitcoin address carries a checksum, so most typos are caught before any money moves.',
         'This page checks the address in your browser: its type, its network and its checksum.',
+        'Compare two addresses catches a lookalike: scammers send tiny amounts from an address that starts and ends like yours, hoping you copy it later.',
         'Your address is only sent if you tap Look up, which asks mempool.space for its balance.',
         'It never asks for keys or seeds. No honest tool does.',
     ],

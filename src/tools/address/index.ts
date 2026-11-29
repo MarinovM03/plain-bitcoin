@@ -17,6 +17,7 @@ import { ADDRESS, PICTURE } from '../../ui/copy.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { find } from '../../util/dom.ts';
 import { formatBtcExact, formatSats, formatUtcStamp } from '../../util/format.ts';
+import { mountCompare } from './compare.ts';
 
 const SETTLE_MS = 700;
 const MULTISIG_TYPES = new Set(['p2sh', 'p2wsh', 'p2tr']);
@@ -111,6 +112,7 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
     const explorer = find<HTMLAnchorElement>(root, '#address-explorer');
 
     const picture = mountPicture(root);
+    const compare = mountCompare(root, input);
     const site = siteAddress(siteUrl);
     const samples = new Set<string>(Object.values(ADDRESS_SAMPLES));
     let address: Address | null = null;
@@ -334,6 +336,7 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
                 showResult(ADDRESS.invalid[analysis.reason], whyInvalid(analysis));
                 break;
         }
+        compare.update();
     }
 
     async function analyse(): Promise<void> {

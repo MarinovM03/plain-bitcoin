@@ -1,5 +1,4 @@
 import type { ToolId } from '../tools/index.ts';
-import type { Fiat } from '../util/format.ts';
 
 export const SITE_NAME = 'Plain Bitcoin';
 
@@ -50,6 +49,11 @@ export const OG_PAGES: Record<ToolId, { number: string; line: string; alt: strin
         line: 'What it costs to send bitcoin right now, in sats and dollars, for every wait.',
         alt: 'Plain Bitcoin postcard: Send now? The cost of one payment for each wait.',
     },
+    block: {
+        number: 'The last block',
+        line: 'What went into the newest Bitcoin block, who found it, and what it paid.',
+        alt: 'Plain Bitcoin postcard: The last block.',
+    },
     power: {
         number: 'Inflation melt',
         line: 'Watch old cash shrink to inflation, and see what bitcoin did instead.',
@@ -92,6 +96,7 @@ export const HOME = {
         halving: { unit: 'blocks to the next halving' },
         tx: { unit: 'sat/vB gets you into the next block' },
         fees: { unit: 'to send a payment in the next block' },
+        block: { unit: 'transactions in the newest block' },
         power: { amount: 100, year: 2010, unit: (amount: string, year: string) => `of ${amount} from ${year} is left` },
         convert: { unit: 'sats for one dollar' },
         dca: { amount: 50, unit: (amount: string) => `sats for ${amount} this week` },
@@ -170,6 +175,11 @@ export const TOOLS: Record<ToolId, { name: string; description: string; privacy:
         description: 'What it costs to send bitcoin right now',
         privacy: 'Reads fee rates and the price from mempool.space, a public API. Nothing you type is sent.',
     },
+    block: {
+        name: 'The last block',
+        description: 'What the newest block holds, and who found it',
+        privacy: 'Reads the newest block, its fees and its pool from mempool.space, a public API. No tracking.',
+    },
     left: {
         name: 'Bitcoin left',
         description: 'How much is still to be mined',
@@ -221,6 +231,8 @@ export const PICTURE = {
     feesFlat: 'Each bar is the same payment at a different wait. Right now they cost the same: waiting saves nothing.',
     feesEmpty: 'The cost of each wait draws here once the fee rates load.',
     feesTitle: 'What each wait costs',
+    blockTitle: 'Where the reward came from',
+    blockEmpty: 'The reward and the fee rates draw here once the newest block loads.',
     stack: 'The orange line is what these coins were worth at each daily close, ending at the price now.',
     stackEmpty: 'The last year draws here once there is an amount.',
     stackTitle: 'Your stack over the last year',
@@ -295,11 +307,10 @@ export const FIELDS = {
     examples: { power: '1,000', dca: '50' },
 } as const;
 
-const CPI_PLACE: Record<Fiat, string> = { GBP: 'UK', USD: 'US' };
-
-function months(count: number): string {
-    return `${count} ${count === 1 ? 'month' : 'months'}`;
-}
+export const BLOCK = {
+    loading: 'Reading the newest block from mempool.space…',
+    numbersHeading: 'The numbers',
+} as const;
 
 export const FEES = {
     type: 'Your wallet type',
@@ -338,7 +349,7 @@ export const STACK = {
         'Kept only if you tap Keep, and only in this browser. The site never sees it: no account, no server, no tracking.',
     kept: (day: string) => `Kept on this device since ${day}. Changes save as you type.`,
     keepFailed: "This browser won't let the site keep it. Private windows often block it.",
-    forgotten: 'Forgotten. Nothing is kept on this device now.',
+    forgotten: 'Forgotten. Your stack is no longer kept on this device.',
     empty: 'Type how much bitcoin you hold.',
     headline: (amount: string, worth: string) => `${amount} is worth ${worth} now.`,
     up: (money: string, percent: string) => `up ${money} (${percent})`,
@@ -357,42 +368,14 @@ export const POWER = {
     drag: 'Drag back through the years',
     presetsLabel: 'Try a start',
     presets: { y2015: '2015', fiveYears: 'Five years ago', oneYear: 'A year ago', worst: 'The worst month to start' },
-    empty: 'Type an amount to see the answer.',
-    noPrice: (month: string) => `There is no bitcoin close for ${month}. Pick another month.`,
-    noCpi: (month: string, currency: Fiat) =>
-        `No ${CPI_PLACE[currency]} CPI was published for ${month}, so that month is a gap. Pick another month.`,
-    headline: (amount: string, when: string, worth: string) => `${amount} in ${when} is worth ${worth} today.`,
-    bitcoin: (value: string, btc: string) => `As bitcoin, it would be ${value} today (${btc}).`,
-    asOf: (close: string) => `today = close, ${close}`,
     barsLabel: "In today's money",
     pathHeading: 'On the way, as bitcoin',
     howHeading: 'How it is worked out',
     cash: 'Kept as cash',
     asBitcoin: 'As bitcoin',
-    buysThen: (value: string) => `Buys what ${value} bought then.`,
-    logScale: (times: string) =>
-        `One bar is ${times} times the other, so the bars use a log scale: each tick is ten times more.`,
-    pathFall: (fall: string, peak: string, peakMonth: string, trough: string, troughMonth: string) =>
-        `Its worst fall on the way was ${fall}, from ${peak} in ${peakMonth} to ${trough} in ${troughMonth}.`,
-    pathNoFall: 'It closed every month after the start at a new high.',
-    pathNeverBelow: (amount: string) => `It never closed a month below ${amount}.`,
-    pathBelow: (count: number, amount: string, low: string, month: string) =>
-        `It spent ${months(count)} below ${amount}, the lowest ${low} in ${month}.`,
-    noPath: 'No month has closed since the start yet, so there is no path to show.',
     pathLabel: 'Month-end value as bitcoin, with a dashed line at the starting amount.',
     formula: 'Worth today = amount × CPI now ÷ CPI then. As bitcoin = amount ÷ close then × close now.',
     caution: "Past results don't tell you what happens next.",
-    cpiSource: {
-        GBP: 'Office for National Statistics, CPI index D7BT',
-        USD: 'US Bureau of Labor Statistics, CPI-U, via FRED',
-    } satisfies Record<Fiat, string>,
-    cpiShort: { GBP: 'ONS', USD: 'BLS' } satisfies Record<Fiat, string>,
-    cpiLabel: 'CPI: ',
-    cpiTo: (month: string) => `, to ${month}. `,
-    priceLabel: 'Bitcoin: ',
-    priceSource: 'Coin Metrics reference price',
-    priceTo: (month: string) => `, month-end closes to ${month}.`,
-    fxNote: "Pounds use the Federal Reserve's last USD/GBP rate of each month.",
 } as const;
 
 export const CONVERT = {
@@ -431,19 +414,9 @@ export const CONVERT = {
 
 export const DCA = {
     frequencies: { weekly: 'Weekly', fortnightly: 'Every two weeks', monthly: 'Monthly' },
-    every: { weekly: 'a week', fortnightly: 'every two weeks', monthly: 'a month' },
     fee: 'Fee per buy, optional (%)',
     presetsLabel: 'Try a start',
     presets: { y2020: 'January 2020', fiveYears: 'Five years ago', oneYear: 'A year ago' },
-    empty: 'Type an amount for each buy to see the answer.',
-    badFee: 'The fee must be less than 100%.',
-    tooBig: 'That would buy more bitcoin than will ever exist. Try a smaller amount.',
-    loadFailed: 'The price history did not load. Check the connection and try again.',
-    afterData: (day: string) => `The prices end on ${day}. Pick an earlier start.`,
-    headline: (amount: string, every: string, since: string, worth: string) =>
-        `${amount} ${every} since ${since} is worth ${worth} today.`,
-    detail: (invested: string, buys: string, btc: string) => `${invested} put in over ${buys}, buying ${btc}.`,
-    asOf: (day: string) => `today = close, ${day}`,
     numbersHeading: 'The numbers',
     rows: {
         invested: 'Put in',
@@ -454,33 +427,13 @@ export const DCA = {
         fall: 'Worst fall on the way',
         lump: 'One lump sum',
     },
-    buys: (count: number) => `${count.toLocaleString('en-GB')} ${count === 1 ? 'buy' : 'buys'}`,
-    buysRange: (buys: string, first: string, last: string) => `${buys}, ${first} to ${last}`,
-    perBtc: (value: string) => `${value} per bitcoin`,
-    fall: (fall: string, peak: string, peakDay: string, trough: string, troughDay: string) =>
-        `${fall}, from ${peak} on ${peakDay} to ${trough} on ${troughDay}`,
-    noFall: 'None: it closed every day at a new high',
-    lump: (worth: string, btc: string, day: string) => `Worth ${worth} today: ${btc} bought on ${day}`,
-    feesNone: 'Fees not included.',
-    feesPaid: (percent: string, fees: string) => `Includes a ${percent} fee on each buy, ${fees} in total.`,
-    clamped: (day: string) => `Prices start on ${day}, so the first buy is that day.`,
-    lumpNote: 'One lump sum puts the same total in at once, on the first buy day.',
-    chartLabel: 'Worth over time',
-    chartAlt: (worth: string, invested: string) =>
-        `Line chart. Buying a little at a time ends worth ${worth} for ${invested} put in.`,
-    chartAltLump: (lump: string) => ` One lump sum ends worth ${lump}.`,
     compareLump: 'Compare with one lump sum',
     key: {
         value: 'What your bitcoin is worth',
         invested: 'Cash you put in',
         lump: 'The same cash, all on day one',
     },
-    cardKey: { value: 'your bitcoin', invested: 'cash put in', lump: 'all on day one' },
     formula: "Each buy = amount ÷ that day's close. Worth = bitcoin held × close.",
-    sourceLabel: 'Bitcoin: ',
-    source: 'Coin Metrics reference price',
-    sourceTo: (day: string) => `, daily closes to ${day}. All dates UTC.`,
-    fxNote: "Pounds use the Federal Reserve's USD/GBP rate for each day.",
 } as const;
 
 export const ADDRESS = {

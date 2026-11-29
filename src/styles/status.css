@@ -7,7 +7,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 0.875rem;
+    gap: 0.5rem 0.875rem;
     padding-bottom: 0.4375rem;
     color: var(--ink-dim);
     font-size: var(--step-tiny);
@@ -41,6 +41,19 @@
     background: var(--btc);
 }
 
+/* Each link's box grows to a 24px target and the margin gives the room back; the row gap keeps stacked links apart. */
+.status__block,
+.status__source {
+    padding-bottom: 0.4375rem;
+    margin-bottom: -0.4375rem;
+}
+
+@media (hover: hover) {
+    .status__block:hover {
+        color: var(--btc);
+    }
+}
+
 .status__block.is-tick {
     animation: status-tick 1.4s var(--ease);
 }
@@ -61,7 +74,7 @@
 .status__source::after {
     content: "";
     position: absolute;
-    inset: -0.875rem 0;
+    inset: 0 0 -0.875rem;
 }
 
 @media (hover: hover) {

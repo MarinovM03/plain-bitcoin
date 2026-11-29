@@ -7,6 +7,7 @@ export type PostcardTool =
     | 'halving'
     | 'tx'
     | 'fees'
+    | 'block'
     | 'power'
     | 'convert'
     | 'dca'
@@ -27,6 +28,8 @@ export type Signature =
     | { kind: 'queue'; floors: number[]; slab: number | null }
     /** The same payment at every wait, nearest first. */
     | { kind: 'fees'; rows: { name: string; value: string; sats: number }[] }
+    /** One block's reward in sats, new coins and fees, with the words the page puts under its bar. */
+    | { kind: 'reward'; newCoins: number; fees: number; newLabel: string; feesLabel: string }
     | { kind: 'blank' };
 
 /** One printed answer. Every field is text the page already shows, or data it already drew. */

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { POWER, SHARE } from '../src/ui/copy.ts';
+import { POWER_TEXT } from '../src/ui/copy-power.ts';
 import { realProblems } from './console.ts';
 import { fakeHeightApi, isStatusFeed } from './height-api.ts';
 import { postcardName, readPng } from './png.ts';
@@ -62,13 +63,13 @@ test('the worst month to start shows bitcoin worth less than the cash put in', a
 test('an empty amount or a CPI gap clears the answer and disables sharing', async ({ page }) => {
     await openPower(page);
     await page.getByLabel('Amount', { exact: true }).fill('');
-    await expect(page.locator('#tool-result')).toHaveText(POWER.empty);
+    await expect(page.locator('#tool-result')).toHaveText(POWER_TEXT.empty);
     await expect(page.locator('[data-share="print"]')).toBeDisabled();
     await page.getByLabel('Amount', { exact: true }).fill('1000');
     await page.locator('label', { hasText: '$ USD' }).click();
     await page.locator('#power-when-year').selectOption('2025');
     await page.locator('#power-when-month').selectOption('10');
-    await expect(page.locator('#tool-result')).toHaveText(POWER.noCpi('October 2025', 'USD'));
+    await expect(page.locator('#tool-result')).toHaveText(POWER_TEXT.noCpi('October 2025', 'USD'));
     await expect(page.locator('#power-detail')).toBeHidden();
 });
 

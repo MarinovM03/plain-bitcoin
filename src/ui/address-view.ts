@@ -59,6 +59,7 @@ export function renderAddressDetail(): SafeHtml {
         <p id="address-about" class="note-line" hidden></p>
         <p id="address-multisig" class="note-line" hidden>${ADDRESS.multisig}</p>
     </section>
+    <section id="address-compare" class="details compare" aria-labelledby="compare-heading" hidden></section>
     <section class="details lookup" aria-labelledby="lookup-heading">
         <h2 id="lookup-heading" class="details__title">${ADDRESS.lookupHeading}</h2>
         <p class="lookup__note">${ADDRESS.apiNote}</p>

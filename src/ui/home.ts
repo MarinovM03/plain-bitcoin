@@ -22,8 +22,11 @@ import { html, type SafeHtml } from './html.ts';
 import { rollText } from './roll.ts';
 
 /** A machine shows its live scene; a calculator shows its own chart, drawn from the same model as its page. */
-/** `pair` spans two columns only on the widest grid, where it closes the row. */
-type Tile = { id: ToolId; size: 'hero' | 'wide' | 'pair' | 'small' } & ({ machine: MachineId } | { chart: SceneId });
+/** `pair` spans two columns only on the widest grid, where it closes the row; `end` spans the row only on two columns. */
+type Tile = { id: ToolId; size: 'hero' | 'wide' | 'pair' | 'end' | 'small' } & (
+    | { machine: MachineId }
+    | { chart: SceneId }
+);
 
 /** Each group fills its grid evenly at one, two and three columns. */
 const GALLERY: readonly { group: GroupId; tiles: readonly Tile[] }[] = [
@@ -34,7 +37,8 @@ const GALLERY: readonly { group: GroupId; tiles: readonly Tile[] }[] = [
             { id: 'fees', chart: 'fees', size: 'small' },
             { id: 'tx', machine: 'queue', size: 'small' },
             { id: 'halving', machine: 'halving', size: 'small' },
-            { id: 'left', machine: 'wall', size: 'pair' },
+            { id: 'block', chart: 'block', size: 'small' },
+            { id: 'left', machine: 'wall', size: 'end' },
         ],
     },
     {
@@ -55,6 +59,7 @@ const FACT_UNITS: Record<ToolId, string> = {
     halving: HOME.facts.halving.unit,
     tx: HOME.facts.tx.unit,
     fees: HOME.facts.fees.unit,
+    block: HOME.facts.block.unit,
     power: HOME.facts.power.unit(formatAmount(HOME.facts.power.amount, 'USD'), String(HOME.facts.power.year)),
     convert: HOME.facts.convert.unit,
     dca: HOME.facts.dca.unit(formatAmount(HOME.facts.dca.amount, 'USD')),
@@ -97,7 +102,7 @@ function renderCautions(): SafeHtml {
 
 /** The strip of live numbers under the headline, each one a door into the machine it comes from. */
 const NOW: readonly { key: keyof typeof HOME.now; tool: ToolId; unit: string }[] = [
-    { key: 'block', tool: 'miner', unit: HOME.now.block.unitUnknown },
+    { key: 'block', tool: 'block', unit: HOME.now.block.unitUnknown },
     { key: 'price', tool: 'convert', unit: HOME.now.price.unit },
     { key: 'fees', tool: 'fees', unit: HOME.now.fees.unit },
     { key: 'halving', tool: 'halving', unit: HOME.now.halving.unit },
@@ -123,6 +128,7 @@ function renderNow(): SafeHtml {
         </div>
     </div>
     <ul class="now__list">${items}</ul>
+    <p id="now-since" class="now__since" hidden></p>
     <p id="now-status" class="visually-hidden" aria-live="polite"></p>
 </section>`;
 }
@@ -376,6 +382,9 @@ export function mountHome(root: HTMLElement, site: string): () => void {
         if (started) readFees();
         extras?.update();
         setFact('left', formatWhole(Math.floor(supply.left / SATS_PER_BTC)));
+        const newest = tip.blocks[0];
+        if (tip.source === 'live' && newest?.height === tip.height && newest.txCount !== null)
+            setFact('block', formatWhole(newest.txCount));
         wall?.set({ issued: supply.issued / MAX_SUPPLY });
         halving?.set({ height: tip.height });
         queue?.set(queueInput());
@@ -411,6 +420,7 @@ export function mountHome(root: HTMLElement, site: string): () => void {
                             stackSats = sats ?? HOME.facts.stack.sats;
                             drawStack();
                         },
+                        chart: (data) => charts.set(data),
                     },
                     setNow,
                     setFact,

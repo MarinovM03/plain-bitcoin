@@ -1,6 +1,7 @@
 import type { PriceQuote } from '../data/price.ts';
-import type { DcaMarks } from '../gauges/types.ts';
+import type { DcaMarks, SceneData } from '../gauges/types.ts';
 import type { Address } from '../model/address.ts';
+import type { BlockFacts } from '../model/block.ts';
 import { btcText, type Conversion, type FiatUnit, type Unit } from '../model/convert.ts';
 import type { DcaResult } from '../model/dca.ts';
 import type { FeeCost, PaymentType } from '../model/fees.ts';
@@ -18,8 +19,11 @@ import {
 import type { PowerResult } from '../model/power.ts';
 import { MAX_SUPPLY, SATS_PER_BTC, type Supply, supplyAt } from '../model/supply.ts';
 import { maskTxid } from '../model/tx.ts';
-import { ADDRESS, CONVERT, DCA, FEES, POWER, SHARE, STACK } from '../ui/copy.ts';
+import { ADDRESS, CONVERT, type DCA, FEES, SHARE, STACK } from '../ui/copy.ts';
+import { BLOCK_TEXT } from '../ui/copy-block.ts';
+import { DCA_TEXT } from '../ui/copy-dca.ts';
 import { POSTCARD } from '../ui/copy-postcard.ts';
+import { POWER_TEXT } from '../ui/copy-power.ts';
 import {
     type Fiat,
     formatAmount,
@@ -27,6 +31,7 @@ import {
     formatBtcExact,
     formatDay,
     formatFiatPrecise,
+    formatMinutes,
     formatMoney,
     formatPercent,
     formatSats,
@@ -82,13 +87,13 @@ export interface PowerText {
 }
 
 function pathLine(result: PowerResult, currency: Fiat, amount: string): string {
-    if (result.worst === null) return POWER.noPath;
+    if (result.worst === null) return POWER_TEXT.noPath;
     const money = (value: number) => formatMoney(value, currency);
     const { fall, worst } = result;
     const fallLine =
         fall === null || formatPercent(result.maxDrawdown) === '0%'
-            ? POWER.pathNoFall
-            : POWER.pathFall(
+            ? POWER_TEXT.pathNoFall
+            : POWER_TEXT.pathFall(
                   formatPercent(result.maxDrawdown),
                   money(fall.peak.value),
                   monthKeyLabel(fall.peak.month),
@@ -97,24 +102,24 @@ function pathLine(result: PowerResult, currency: Fiat, amount: string): string {
               );
     const belowLine =
         result.monthsBelow === 0
-            ? POWER.pathNeverBelow(amount)
-            : POWER.pathBelow(result.monthsBelow, amount, money(worst.value), monthKeyLabel(worst.month));
+            ? POWER_TEXT.pathNeverBelow(amount)
+            : POWER_TEXT.pathBelow(result.monthsBelow, amount, money(worst.value), monthKeyLabel(worst.month));
     return `${fallLine} ${belowLine}`;
 }
 
 export function powerText(result: PowerResult, currency: Fiat): PowerText {
     const amount = formatAmount(result.amount, currency);
     const worth = formatMoney(result.equivalentNow, currency);
-    const headline = POWER.headline(amount, monthKeyLabel(result.start), worth);
+    const headline = POWER_TEXT.headline(amount, monthKeyLabel(result.start), worth);
     const bitcoinValue = formatMoney(result.btcValueNow, currency);
     return {
         headline,
-        bitcoin: POWER.bitcoin(bitcoinValue, formatBtcAmount(result.btc)),
-        asOf: POWER.asOf(monthKeyLabel(result.priceMonth)),
+        bitcoin: POWER_TEXT.bitcoin(bitcoinValue, formatBtcAmount(result.btc)),
+        asOf: POWER_TEXT.asOf(monthKeyLabel(result.priceMonth)),
         cashValue: amount,
-        cashNote: POWER.buysThen(formatMoney(result.cashBuysNow, currency)),
+        cashNote: POWER_TEXT.buysThen(formatMoney(result.cashBuysNow, currency)),
         bitcoinValue,
-        bitcoinNote: POWER.buysThen(formatMoney(result.btcRealNow, currency)),
+        bitcoinNote: POWER_TEXT.buysThen(formatMoney(result.btcRealNow, currency)),
         path: pathLine(result, currency, amount),
         postcard: card({
             tool: 'power',
@@ -123,7 +128,7 @@ export function powerText(result: PowerResult, currency: Fiat): PowerText {
             number: worth,
             line: POSTCARD.power.line(headline, bitcoinValue),
             source: POSTCARD.power.source(
-                POWER.cpiShort[currency],
+                POWER_TEXT.cpiShort[currency],
                 monthKeyLabel(result.cpiMonth, 'short'),
                 monthKeyLabel(result.priceMonth, 'short'),
             ),
@@ -205,43 +210,43 @@ export function dcaText(result: DcaResult, currency: Fiat, marks: DcaMarks): Dca
     const invested = money(result.invested);
     const worth = money(result.valueNow);
     const lump = money(result.lumpSum.valueNow);
-    const buys = DCA.buys(result.buys);
+    const buys = DCA_TEXT.buys(result.buys);
     const since = monthKeyLabel(result.start.slice(0, 7), 'short');
-    const headline = DCA.headline(amount, DCA.every[result.frequency], since, worth);
+    const headline = DCA_TEXT.headline(amount, DCA_TEXT.every[result.frequency], since, worth);
     const fall = fallPercent(result);
     const percent = `${result.feePercent}%`;
-    const fees = result.feePercent > 0 ? DCA.feesPaid(percent, money(result.fees)) : DCA.feesNone;
-    const notes = [fees, ...(result.clamped ? [DCA.clamped(day(result.start))] : []), DCA.lumpNote];
+    const fees = result.feePercent > 0 ? DCA_TEXT.feesPaid(percent, money(result.fees)) : DCA_TEXT.feesNone;
+    const notes = [fees, ...(result.clamped ? [DCA_TEXT.clamped(day(result.start))] : []), DCA_TEXT.lumpNote];
     return {
         headline,
-        detail: DCA.detail(invested, buys, formatBtcExact(result.sats)),
-        asOf: DCA.asOf(day(result.end)),
+        detail: DCA_TEXT.detail(invested, buys, formatBtcExact(result.sats)),
+        asOf: DCA_TEXT.asOf(day(result.end)),
         rows: {
             invested,
             bought: formatBtcExact(result.sats),
             worth,
-            average: DCA.perBtc(money(result.averageCost)),
-            buys: DCA.buysRange(buys, shortDay(result.start), shortDay(result.lastBuy)),
+            average: DCA_TEXT.perBtc(money(result.averageCost)),
+            buys: DCA_TEXT.buysRange(buys, shortDay(result.start), shortDay(result.lastBuy)),
             fall:
                 fall === null || result.fall === null
-                    ? DCA.noFall
-                    : DCA.fall(
+                    ? DCA_TEXT.noFall
+                    : DCA_TEXT.fall(
                           fall,
                           money(result.fall.peak.value),
                           shortDay(result.fall.peak.day),
                           money(result.fall.trough.value),
                           shortDay(result.fall.trough.day),
                       ),
-            lump: DCA.lump(lump, formatBtcExact(result.lumpSum.sats), shortDay(result.start)),
+            lump: DCA_TEXT.lump(lump, formatBtcExact(result.lumpSum.sats), shortDay(result.start)),
         },
         notes,
-        chartAlt: `${DCA.chartAlt(worth, invested)}${marks.lump.length > 0 ? DCA.chartAltLump(lump) : ''}`,
+        chartAlt: `${DCA_TEXT.chartAlt(worth, invested)}${marks.lump.length > 0 ? DCA_TEXT.chartAltLump(lump) : ''}`,
         postcard: card({
             tool: 'dca',
             route: 'dca',
             kicker: POSTCARD.dca.kicker(shortDay(result.end)),
             number: worth,
-            line: POSTCARD.dca.line(amount, DCA.every[result.frequency], since, worth),
+            line: POSTCARD.dca.line(amount, DCA_TEXT.every[result.frequency], since, worth),
             source: POSTCARD.dca.source(
                 shortDay(result.end),
                 result.feePercent > 0 ? POSTCARD.dca.fees(percent) : POSTCARD.dca.noFees,
@@ -556,6 +561,120 @@ export function addressText(address: Address, sample: boolean): AddressText {
                 encoding: ADDRESS.encodings[address.encoding],
                 shown: sample ? address.text : maskAddress(address.text),
             },
+        }),
+    };
+}
+
+export interface BlockReading {
+    facts: BlockFacts;
+    api: string;
+    readAt: number;
+    now: number;
+    usd: number | null;
+}
+
+export interface BlockText {
+    figure: string;
+    unit: string;
+    headline: string;
+    detail: string;
+    rows: { label: string; value: string }[];
+    gauge: Extract<SceneData, { id: 'block' }>;
+    caption: string;
+    postcard: Postcard;
+}
+
+export function blockText(reading: BlockReading): BlockText {
+    const facts = reading.facts;
+    const height = formatWhole(facts.height);
+    const age = facts.time === null ? null : BLOCK_TEXT.ago(formatMinutes(reading.now / 1000 - facts.time));
+    const figure = facts.txCount === null ? '—' : formatWhole(facts.txCount);
+    const unit = BLOCK_TEXT.unit(facts.txCount ?? 0);
+    const headline = BLOCK_TEXT.headline(height, facts.txCount === null ? null : `${figure} ${unit}`, facts.pool, age);
+    const newCoins = formatBtcExact(facts.newCoins);
+    const fees = facts.fees === null ? null : formatBtcExact(facts.fees);
+    const share = facts.feeShare === null ? null : percentText(facts.feeShare);
+    const feesMoney =
+        facts.fees === null || reading.usd === null
+            ? null
+            : formatFiatPrecise((facts.fees / SATS_PER_BTC) * reading.usd, 'USD');
+    const rate = (value: number) => BLOCK_TEXT.rate(rateText(value));
+    const range = facts.feeRange;
+    const low = range?.[0];
+    const high = range?.at(-1);
+    const unknown = BLOCK_TEXT.unknown;
+    const rows = [
+        { label: BLOCK_TEXT.rows.height, value: height },
+        {
+            label: BLOCK_TEXT.rows.found,
+            value: facts.time === null ? unknown : formatUtcStamp(facts.time * 1000),
+        },
+        { label: BLOCK_TEXT.rows.pool, value: facts.pool ?? (facts.fees === null ? unknown : BLOCK_TEXT.poolUnknown) },
+        { label: BLOCK_TEXT.rows.txs, value: facts.txCount === null ? unknown : formatWhole(facts.txCount) },
+        {
+            label: BLOCK_TEXT.rows.size,
+            value: facts.size === null ? unknown : BLOCK_TEXT.size((facts.size / 1_000_000).toFixed(2)),
+        },
+        {
+            label: BLOCK_TEXT.rows.full,
+            value: facts.fullness === null ? unknown : BLOCK_TEXT.full(percentText(facts.fullness)),
+        },
+        { label: BLOCK_TEXT.rows.reward, value: facts.reward === null ? unknown : formatBtcExact(facts.reward) },
+        { label: BLOCK_TEXT.rows.newCoins, value: newCoins },
+        {
+            label: BLOCK_TEXT.rows.fees,
+            value: fees === null || share === null ? unknown : `${fees} · ${BLOCK_TEXT.share(share)}`,
+        },
+        { label: BLOCK_TEXT.rows.median, value: facts.medianFee === null ? unknown : rate(facts.medianFee) },
+        {
+            label: BLOCK_TEXT.rows.range,
+            value: low === undefined || high === undefined ? unknown : BLOCK_TEXT.range(rateText(low), rateText(high)),
+        },
+    ];
+    const median = range?.[Math.floor((range.length - 1) / 2)];
+    return {
+        figure,
+        unit,
+        headline,
+        detail:
+            facts.reward === null || fees === null
+                ? BLOCK_TEXT.detailNoFees(newCoins)
+                : BLOCK_TEXT.detail(formatBtcExact(facts.reward), newCoins, fees, feesMoney),
+        rows,
+        gauge: {
+            id: 'block',
+            newCoins: facts.newCoins,
+            fees: facts.fees,
+            range,
+            labels: {
+                reward: BLOCK_TEXT.labels.reward,
+                rewardValue: facts.reward === null ? newCoins : formatBtcExact(facts.reward),
+                newCoins: BLOCK_TEXT.labels.newCoins(newCoins),
+                fees: fees === null ? BLOCK_TEXT.labels.feesUnknown : BLOCK_TEXT.labels.fees(fees),
+                range: BLOCK_TEXT.labels.range,
+                low: low === undefined ? '' : rateText(low),
+                median: median === undefined ? '' : BLOCK_TEXT.labels.median(rateText(median)),
+                high: high === undefined ? '' : rateText(high),
+            },
+        },
+        caption: share === null ? BLOCK_TEXT.captionNoFees : BLOCK_TEXT.caption(share),
+        postcard: card({
+            tool: 'block',
+            route: 'block',
+            kicker: POSTCARD.block.kicker(height),
+            number: `${figure} ${unit}`,
+            line: POSTCARD.block.line(headline, share),
+            source: POSTCARD.block.source(reading.api, formatUtcStamp(reading.readAt)),
+            signature:
+                facts.fees === null || fees === null
+                    ? { kind: 'blank' }
+                    : {
+                          kind: 'reward',
+                          newCoins: facts.newCoins,
+                          fees: facts.fees,
+                          newLabel: BLOCK_TEXT.labels.newCoins(newCoins),
+                          feesLabel: BLOCK_TEXT.labels.fees(fees),
+                      },
         }),
     };
 }

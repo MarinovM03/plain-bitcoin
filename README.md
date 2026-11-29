@@ -4,26 +4,27 @@ Plain Bitcoin is a set of small Bitcoin machines that run on the real chain, rig
 
 ## Bitcoin right now
 
-The home page opens with five live numbers, each a link into the machine it comes from: the newest block and how long ago it was found, the price, what a usual payment costs to send in the next block, the blocks to the next halving and the bitcoin still to be mined. A sixth cell is your own stack, if you chose to keep it on this device, with how far it moved since your last visit. Share today's card prints the strip as one postcard, from live readings only. Below the strip every machine has a tile, in two groups: Right now (what the chain is doing) and Your bitcoin. The Machines button in the top bar opens the same two groups from any page.
+The home page opens with five live numbers, each a link into the machine it comes from: the newest block and how long ago it was found, the price, what a usual payment costs to send in the next block, the blocks to the next halving and the bitcoin still to be mined. A sixth cell is your own stack, if you chose to keep it on this device, with how far it moved since your last visit. Under the strip, from your second visit on, one line says what changed since then: the blocks found and the price move. Share today's card prints the strip as one postcard, from live readings only. Below the strip every machine has a tile, in two groups: Right now (what the chain is doing) and Your bitcoin. The Machines button in the top bar opens the same two groups from any page.
 
 ## The machines
 
-| Machine              | What it answers                                                             | Address    |
-| -------------------- | --------------------------------------------------------------------------- | ---------- |
-| Be a miner           | Hash a real block header on your own device and see how close you get       | `/miner`   |
-| Bitcoin left         | How much is mined, how much is still to come, zoomed from 21M to one coin   | `/left`    |
-| Halving clock        | When the block reward halves next, and every era before and after           | `/halving` |
-| Follow a transaction | Where one transaction waits in line for a block, by its fee rate            | `/tx`      |
-| Send now?            | What a payment costs to send right now, for every wait, in sats and dollars | `/fees`    |
-| Inflation melt       | What old dollars or pounds buy today, next to the same money in bitcoin     | `/power`   |
-| Sats converter       | Sats, bitcoin, dollars, euros and pounds, both ways                         | `/convert` |
-| Steady stacking      | What buying a little every week or month since a date would be worth today  | `/dca`     |
-| My stack             | What the bitcoin you hold is worth now, and since your last visit           | `/stack`   |
-| Address check        | What kind of address it is, whether it is typed right, and its balance      | `/address` |
+| Machine              | What it answers                                                                              | Address    |
+| -------------------- | -------------------------------------------------------------------------------------------- | ---------- |
+| Be a miner           | Hash a real block header on your own device and see how close you get                        | `/miner`   |
+| Bitcoin left         | How much is mined, how much is still to come, zoomed from 21M to one coin                    | `/left`    |
+| Halving clock        | When the block reward halves next, and every era before and after                            | `/halving` |
+| Follow a transaction | Where one transaction waits in line for a block, by its fee rate                             | `/tx`      |
+| Send now?            | What a payment costs to send right now, for every wait, in sats and dollars                  | `/fees`    |
+| The last block       | What the newest block holds, who found it, and how its reward splits into new coins and fees | `/block`   |
+| Inflation melt       | What old dollars or pounds buy today, next to the same money in bitcoin                      | `/power`   |
+| Sats converter       | Sats, bitcoin, dollars, euros and pounds, both ways                                          | `/convert` |
+| Steady stacking      | What buying a little every week or month since a date would be worth today                   | `/dca`     |
+| My stack             | What the bitcoin you hold is worth now, and since your last visit                            | `/stack`   |
+| Address check        | What kind of address it is, whether it is typed right, and its balance                       | `/address` |
 
-The machines you play with are drawn in 3D from real data: the miner's well fills with your own hashes, the 21M block is lit up to the coins issued so far, the halving rings count down, the waiting line shows the next blocks and the ones just mined, and the converter rolls its drums as you type. The machines you read have a large flat chart instead: what each wait costs, cash next to bitcoin, the plan's worth day by day, the address in cells. Every page has its plain name, the inputs, a big answer that updates as you type, a short How this works panel that also says what stays private, and its source and as-of time. Old `#/` links still open their page.
+The machines you play with are drawn in 3D from real data: the miner's well fills with your own hashes, the 21M block is lit up to the coins issued so far, the halving rings count down, the waiting line shows the next blocks and the ones just mined, and the converter rolls its drums as you type. The machines you read have a large flat chart instead: what each wait costs, the newest block's reward and fee rates, cash next to bitcoin, the plan's worth day by day, the address in cells. Every page has its plain name, the inputs, a big answer that updates as you type, a short How this works panel that also says what stays private, and its source and as-of time. Old `#/` links still open their page.
 
-One static site. No backend, no accounts, no cookies. The one thing it can keep is My stack, in this browser's local storage, and only after you tap Keep on this device. The site never asks for keys, seeds or signatures.
+One static site. No backend, no accounts, no cookies. It keeps two things, both in this browser's local storage and never sent: My stack, only after you tap Keep on this device, and the time, block height and price of your last two visits to home, until you tap Forget. The site never asks for keys, seeds or signatures.
 
 The scenes draw into one canvas with one WebGL context, each into its own box, and only while the tab is visible. Nothing in a scene is a link or a button, and nothing in it is invented: no fake transactions, fees or activity. With reduced motion each scene is one still frame; without WebGL2 or a real GPU the page shows its flat fallback and the 3D library is never downloaded.
 
@@ -43,11 +44,12 @@ Postcards are drawn in your browser on a canvas with the site's own fonts. Nothi
 | Bitcoin price                  | On every page while the tab is visible, at most once a minute                                                                                 | mempool.space, or CoinGecko if it fails        |
 | Newest block header            | On Be a miner, to hash a real block                                                                                                           | mempool.space                                  |
 | Recommended fee rates          | On the home page and Send now?: on load, every 30 s on Send now? while visible, and with each new block                                       | mempool.space                                  |
+| One block's pool and fees      | On the home page and The last block: once for each new block, by its hash                                                                     | mempool.space                                  |
 | The waiting line               | On the home page and Follow a transaction, every 30 s on that page while visible                                                              | mempool.space                                  |
 | One transaction                | Only when you tap Follow or Pick a live one                                                                                                   | mempool.space                                  |
 | One address balance            | Only when you tap Look up on the address page, after a note that names the service                                                            | mempool.space                                  |
 
-The status line shares the height and price requests with the page; there is one of each, never two. Until the first answer, or when offline, it shows the estimated height and the bundled last close, labelled as such. Nothing else is sent. Inflation melt and Steady stacking work their answers out from bundled files; the only requests on those pages are the status line's height and price. Nothing you type is logged or put in the URL, and nothing is stored except the amount on My stack after you tap Keep on this device: it stays in local storage in this browser, is never sent, and Forget it removes it. No analytics, trackers, third-party scripts, fonts or CDNs. The Content Security Policy allows connections to exactly those three origins.
+The status line shares the height and price requests with the page; there is one of each, never two. Until the first answer, or when offline, it shows the estimated height and the bundled last close, labelled as such. Nothing else is sent. Inflation melt and Steady stacking work their answers out from bundled files; the only requests on those pages are the status line's height and price. Nothing you type is logged or put in the URL, and only two things are stored, both in local storage in this browser and never sent: the amount on My stack after you tap Keep on this device (Forget it removes it), and the time, block height and dollar price at the start of your last two visits to home, for Since your last visit (Forget removes them and keeps nothing from then on). No analytics, trackers, third-party scripts, fonts or CDNs. The Content Security Policy allows connections to exactly those three origins.
 
 If a seed phrase, private key (WIF), extended private key or a descriptor holding one is pasted into the address field, the page clears the field at once and says why. It looks through numbering, labels, punctuation, other wordlists and invisible characters, and nothing about it is sent or kept. Extended public keys are refused too, because they reveal a whole wallet.
 
