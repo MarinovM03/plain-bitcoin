@@ -79,7 +79,11 @@ test('the status figures never wrap mid-number on a 360px phone', async ({ page 
     await page.goto('/?hero=still#/');
     await expect(page.locator('#status')).toHaveAttribute('data-state', 'live');
     for (const id of ['#status-block', '#status-usd']) {
-        const box = await page.locator(id).boundingBox();
-        expect(box?.height ?? 0, id).toBeLessThan(24);
+        const lines = await page.locator(id).evaluate((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+        });
+        expect(lines, id).toBe(1);
     }
 });

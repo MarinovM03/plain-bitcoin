@@ -36,7 +36,7 @@ async function ready(page: Page, id: ToolId): Promise<void> {
     if (id === 'address') await page.locator('#address-input').fill('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
     const answer = id === 'left' ? '#left-figure' : '#tool-result-figure';
     await expect(page.locator(answer)).toHaveText(/\d|[A-Z][a-z]/);
-    if (id === 'power' || id === 'dca' || id === 'address' || id === 'fees' || id === 'stack')
+    if (id === 'power' || id === 'dca' || id === 'address' || id === 'fees' || id === 'stack' || id === 'block')
         await expect(page.locator('#picture-plot > svg.gauge-svg')).toHaveCount(1);
 }
 
@@ -49,7 +49,7 @@ const PARTS: Partial<Record<ToolId, { input: string; figure: string; answer: str
 
 async function boxes(page: Page, id: ToolId) {
     return page.evaluate(
-        ({ input, left, dca, own }) => {
+        ({ input, left, block, dca, own }) => {
             const box = (selector: string) => {
                 const element = document.querySelector(selector);
                 if (!element) return null;
@@ -62,14 +62,14 @@ async function boxes(page: Page, id: ToolId) {
                 width: window.innerWidth,
                 parts: {
                     title: box('h1'),
-                    ...(left ? {} : { input: box(own?.input ?? input) }),
+                    ...(left || block ? {} : { input: box(own?.input ?? input) }),
                     figure: box(own?.figure ?? (left ? '#left-figure' : '#tool-result-figure')),
                     answer: box(own?.answer ?? (left ? '#left-supply' : '#tool-result')),
                     ...(dca ? { graph: box('#picture-plot .dca-chart') } : {}),
                 },
             };
         },
-        { input: INPUT, left: id === 'left', dca: id === 'dca', own: PARTS[id] ?? null },
+        { input: INPUT, left: id === 'left', block: id === 'block', dca: id === 'dca', own: PARTS[id] ?? null },
     );
 }
 

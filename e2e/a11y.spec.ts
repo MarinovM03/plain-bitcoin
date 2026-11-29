@@ -1,12 +1,25 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { TOOL_IDS } from '../src/tools/index.ts';
-import { FOOTER, HOME, NAV, SITE_NAME, TOOLS } from '../src/ui/copy.ts';
-import { fakeHeaderApi, fakeHeightApi } from './height-api.ts';
+import { FOOTER, HOME, NAV, SITE_NAME, STATUS, TOOLS } from '../src/ui/copy.ts';
+import { formatWhole } from '../src/util/format.ts';
+import { FAKE_HEIGHT, fakeHeaderApi, fakeHeightApi } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
 
 const ROUTES = ['', ...TOOL_IDS] as const;
-const TILE_ORDER = ['miner', 'fees', 'tx', 'halving', 'left', 'stack', 'convert', 'dca', 'power', 'address'] as const;
+const TILE_ORDER = [
+    'miner',
+    'fees',
+    'tx',
+    'halving',
+    'block',
+    'left',
+    'stack',
+    'convert',
+    'dca',
+    'power',
+    'address',
+] as const;
 const NOW_ORDER = ['block', 'price', 'fees', 'halving', 'left', 'stack'] as const;
 const TAPROOT = 'bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0';
 const SIZES = [
@@ -88,6 +101,7 @@ test('the keyboard reaches every tool from home in reading order and lands on it
     const expected = [
         SITE_NAME,
         NAV.menu,
+        STATUS.block(formatWhole(FAKE_HEIGHT)),
         'mempool.space',
         `${FOOTER.handle} ↗`,
         HOME.today,
