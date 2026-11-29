@@ -61,6 +61,7 @@ export const INFO: Record<ToolId, readonly string[]> = {
     address: [
         'Every Bitcoin address carries a checksum, so most typos are caught before any money moves.',
         'This page checks the address in your browser: its type, its network and its checksum.',
+        'Compare two addresses catches a lookalike: scammers send tiny amounts from an address that starts and ends like yours, hoping you copy it later.',
         'Your address is only sent if you tap Look up, which asks mempool.space for its balance.',
         'It never asks for keys or seeds. No honest tool does.',
     ],
