@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BLOCK_API, fetchBlockExtras, parseBlockExtras } from './block.ts';
+import {
+    BLOCK_API,
+    BLOCKS_API,
+    fetchBlockExtras,
+    fetchRecentExtras,
+    parseBlockExtras,
+    parseRecentExtras,
+} from './block.ts';
 
 const HASH = '000000000000000000014dafb2e415b03a91b8d814f84fc876cf8ec164bc25fd';
 
@@ -68,5 +75,39 @@ describe('fetchBlockExtras', () => {
     it('fails on an error status or an answer it cannot read', async () => {
         await expect(fetchBlockExtras(async () => new Response('', { status: 503 }), HASH)).rejects.toThrow();
         await expect(fetchBlockExtras(async () => new Response('{}'), HASH)).rejects.toThrow();
+    });
+});
+
+describe('fetchRecentExtras', () => {
+    const OLDER = {
+        ...ANSWER,
+        id: `1${HASH.slice(1)}`,
+        height: 978_113,
+        extras: { ...ANSWER.extras, pool: { name: 'ViaBTC' } },
+    };
+
+    it('reads every block in the list, each by its own hash, and skips the ones it cannot trust', () => {
+        const blocks = parseRecentExtras([ANSWER, OLDER, { ...ANSWER, id: 'nope' }, { id: HASH }, null]);
+        expect(blocks.map((block) => [block.height, block.pool])).toEqual([
+            [978_114, 'F2Pool'],
+            [978_113, 'ViaBTC'],
+        ]);
+        expect(parseRecentExtras({ blocks: [] })).toEqual([]);
+    });
+
+    it('asks mempool.space once for the blocks up to a height, without cookies or referrer', async () => {
+        const fetch = vi.fn(async () => new Response(JSON.stringify([ANSWER, OLDER])));
+        await expect(fetchRecentExtras(fetch, 978_114)).resolves.toHaveLength(2);
+        expect(fetch).toHaveBeenCalledWith(
+            `${BLOCKS_API}/978114`,
+            expect.objectContaining({ credentials: 'omit', referrerPolicy: 'no-referrer' }),
+        );
+    });
+
+    it('never sends anything that is not a height', async () => {
+        const fetch = vi.fn();
+        await expect(fetchRecentExtras(fetch, Number.NaN)).rejects.toThrow();
+        await expect(fetchRecentExtras(fetch, -1)).rejects.toThrow();
+        expect(fetch).not.toHaveBeenCalled();
     });
 });
