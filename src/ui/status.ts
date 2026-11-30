@@ -68,7 +68,7 @@ export function renderStatus(now = Date.now()): SafeHtml {
         <a id="status-block" class="status__item status__figure status__block" href="/block">${view.block}</a>
         <span class="status__item status__price"><span class="visually-hidden">${STATUS.price}</span><span id="status-usd" class="status__figure">${view.usd}</span></span>
         <span id="status-age" class="status__item status__age" title="${FOOTER.timer}">${view.age}</span>
-        <a id="status-source" class="status__item status__source" href="${view.sourceUrl}" rel="noopener noreferrer">${view.source}</a>
+        <a id="status-source" class="status__item status__source" href="${view.sourceUrl}" target="_blank" rel="noopener noreferrer">${view.source}</a>
     </p>
 </div>`;
 }

@@ -260,6 +260,7 @@
 .lookup__link {
     display: inline-flex;
     align-items: center;
+    gap: 0.3em;
     justify-self: start;
     min-height: var(--tap);
     text-decoration: underline;

@@ -6,7 +6,7 @@ import { html, type SafeHtml } from './html.ts';
 import { renderStatus } from './status.ts';
 
 function followLink(className: string, text: string): SafeHtml {
-    return html`<a class="${className}" href="${FOOTER.followUrl}" rel="noopener noreferrer">${text} <span aria-hidden="true">↗</span></a>`;
+    return html`<a class="${className}" href="${FOOTER.followUrl}" target="_blank" rel="noopener noreferrer">${text} <span aria-hidden="true">↗</span></a>`;
 }
 
 const MENU_ICON = html`<svg class="menu-button__icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><rect width="5" height="5" rx="1"/><rect x="7" width="5" height="5" rx="1"/><rect y="7" width="5" height="5" rx="1"/><rect x="7" y="7" width="5" height="5" rx="1"/></svg>`;
