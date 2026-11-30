@@ -3,6 +3,7 @@ export const TOOL_IDS = [
     'block',
     'tx',
     'halving',
+    'difficulty',
     'left',
     'miner',
     'stack',
@@ -18,7 +19,7 @@ export type GroupId = 'now' | 'yours';
 
 /** The two ways in, used by the menu and the home gallery alike: what the chain is doing, and your own bitcoin. */
 export const TOOL_GROUPS: readonly { id: GroupId; tools: readonly ToolId[] }[] = [
-    { id: 'now', tools: ['fees', 'block', 'tx', 'halving', 'left', 'miner'] },
+    { id: 'now', tools: ['fees', 'block', 'tx', 'halving', 'difficulty', 'left', 'miner'] },
     { id: 'yours', tools: ['stack', 'convert', 'dca', 'power', 'address'] },
 ];
 

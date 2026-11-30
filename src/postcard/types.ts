@@ -5,6 +5,7 @@ export type PostcardTool =
     | 'miner'
     | 'left'
     | 'halving'
+    | 'difficulty'
     | 'tx'
     | 'fees'
     | 'block'
@@ -38,6 +39,8 @@ export type Signature =
           newLabel: string;
           feesLabel: string;
       }
+    /** One difficulty period block by block: found so far, and how many a 10-minute pace would have found. */
+    | { kind: 'epoch'; found: number; expected: number | null }
     | { kind: 'blank' };
 
 /** One printed answer. Every field is text the page already shows, or data it already drew. */

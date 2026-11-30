@@ -1,6 +1,6 @@
 import type { Fiat } from '../util/format.ts';
 
-export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block';
+export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block' | 'difficulty';
 
 export type CharRole = 'hrp' | 'separator' | 'version' | 'program' | 'checksum' | 'prefix' | 'body' | 'unknown';
 
@@ -46,6 +46,14 @@ export type SceneData =
               newCoins: string;
               fees: string;
           };
+      }
+    | {
+          id: 'difficulty';
+          /** Blocks found this period, and how many a 10-minute pace would have found; null without an estimate. */
+          found: number;
+          expected: number | null;
+          averageSeconds: number | null;
+          labels: { found: string; gap: string; left: string; pace: string; average: string; target: string };
       }
     | {
           id: 'address';

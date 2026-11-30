@@ -5,6 +5,7 @@ import { fetchFees, fetchLine, minedFills } from '../data/mempool.ts';
 import { priceFeed } from '../data/price.ts';
 import type { SceneData, SceneId } from '../gauges/types.ts';
 import { attach, type MachineId, type QueueInput, type View } from '../hero/bus.ts';
+import { difficultyClock } from '../model/difficulty.ts';
 import { type FeeRates, feeCosts, paymentSize } from '../model/fees.ts';
 import { targetZeroBits } from '../model/header.ts';
 import { createMiner, leadingZeroBits } from '../model/sha256.ts';
@@ -37,8 +38,9 @@ const GALLERY: readonly { group: GroupId; tiles: readonly Tile[] }[] = [
             { id: 'fees', chart: 'fees', size: 'small' },
             { id: 'tx', machine: 'queue', size: 'small' },
             { id: 'halving', machine: 'halving', size: 'small' },
+            { id: 'difficulty', chart: 'difficulty', size: 'pair' },
             { id: 'block', chart: 'block', size: 'small' },
-            { id: 'left', machine: 'wall', size: 'end' },
+            { id: 'left', machine: 'wall', size: 'pair' },
         ],
     },
     {
@@ -60,6 +62,7 @@ const FACT_UNITS: Record<ToolId, string> = {
     tx: HOME.facts.tx.unit,
     fees: HOME.facts.fees.unit,
     block: HOME.facts.block.unit,
+    difficulty: HOME.facts.difficulty.unit,
     power: HOME.facts.power.unit(formatAmount(HOME.facts.power.amount, 'USD'), String(HOME.facts.power.year)),
     convert: HOME.facts.convert.unit,
     dca: HOME.facts.dca.unit(formatAmount(HOME.facts.dca.amount, 'USD')),
@@ -68,6 +71,7 @@ const FACT_UNITS: Record<ToolId, string> = {
 };
 
 const PLAN_MONTHS = 72;
+const NO_LABELS = { found: '', gap: '', left: '', pace: '', average: '', target: '' };
 const YEAR_MONTHS = 13;
 const HASH_TICK_MS = 150;
 const HASHES_PER_TICK = 400;
@@ -389,6 +393,9 @@ export function mountHome(root: HTMLElement, site: string): () => void {
         halving?.set({ height: tip.height });
         queue?.set(queueInput());
         setFact('halving', formatWhole(supply.blocksToHalving));
+        const period = difficultyClock(tip.height, Date.now(), null);
+        setFact('difficulty', formatWhole(period.blocks));
+        charts.set({ id: 'difficulty', found: period.found, expected: null, averageSeconds: null, labels: NO_LABELS });
     }
 
     function onPrice(): void {

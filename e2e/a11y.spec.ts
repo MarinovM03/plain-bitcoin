@@ -12,6 +12,7 @@ const TILE_ORDER = [
     'fees',
     'tx',
     'halving',
+    'difficulty',
     'block',
     'left',
     'stack',

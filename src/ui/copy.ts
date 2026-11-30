@@ -49,6 +49,11 @@ export const OG_PAGES: Record<ToolId, { number: string; line: string; alt: strin
         line: 'What it costs to send bitcoin right now, in sats and dollars, for every wait.',
         alt: 'Plain Bitcoin postcard: Send now? The cost of one payment for each wait.',
     },
+    difficulty: {
+        number: 'Difficulty clock',
+        line: 'Every 2,016 blocks Bitcoin resets how hard mining is. See the next change coming.',
+        alt: 'Plain Bitcoin postcard: Difficulty clock. The blocks of this period as squares.',
+    },
     block: {
         number: 'The last block',
         line: 'What went into the newest Bitcoin block, who found it, and what it paid.',
@@ -97,6 +102,7 @@ export const HOME = {
         tx: { unit: 'sat/vB gets you into the next block' },
         fees: { unit: 'to send a payment in the next block' },
         block: { unit: 'transactions in the newest block' },
+        difficulty: { unit: 'blocks to the next difficulty change' },
         power: { amount: 100, year: 2010, unit: (amount: string, year: string) => `of ${amount} from ${year} is left` },
         convert: { unit: 'sats for one dollar' },
         dca: { amount: 50, unit: (amount: string) => `sats for ${amount} this week` },
@@ -175,6 +181,11 @@ export const TOOLS: Record<ToolId, { name: string; description: string; privacy:
         description: 'What it costs to send bitcoin right now',
         privacy: 'Reads fee rates and the price from mempool.space, a public API. Nothing you type is sent.',
     },
+    difficulty: {
+        name: 'Difficulty clock',
+        description: 'When mining gets harder or easier next',
+        privacy: 'Reads the newest height and the difficulty estimate from mempool.space, a public API. No tracking.',
+    },
     block: {
         name: 'The last block',
         description: 'What the newest block holds, and who found it',
@@ -232,6 +243,8 @@ export const PICTURE = {
     feesEmpty: 'The cost of each wait draws here once the fee rates load.',
     feesTitle: 'What each wait costs',
     blockTitle: 'Inside the block',
+    difficultyTitle: 'This period, block by block',
+    difficultyEmpty: 'The 2,016 blocks of this period draw here once the height loads.',
     blockEmpty: 'The block draws here once it loads: a square for each transaction, and the reward.',
     stack: 'The orange line is what these coins were worth at each daily close, ending at the price now.',
     stackEmpty: 'The last year draws here once there is an amount.',
@@ -311,6 +324,11 @@ export const BLOCK = {
     loading: 'Reading the newest block from mempool.space…',
     pick: 'Recent blocks, newest first',
     explorer: 'See this block on mempool.space',
+    numbersHeading: 'The numbers',
+} as const;
+
+export const DIFFICULTY = {
+    loading: 'Reading the newest height from mempool.space…',
     numbersHeading: 'The numbers',
 } as const;
 

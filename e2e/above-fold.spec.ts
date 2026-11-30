@@ -36,7 +36,15 @@ async function ready(page: Page, id: ToolId): Promise<void> {
     if (id === 'address') await page.locator('#address-input').fill('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
     const answer = id === 'left' ? '#left-figure' : '#tool-result-figure';
     await expect(page.locator(answer)).toHaveText(/\d|[A-Z][a-z]/);
-    if (id === 'power' || id === 'dca' || id === 'address' || id === 'fees' || id === 'stack' || id === 'block')
+    if (
+        id === 'power' ||
+        id === 'dca' ||
+        id === 'address' ||
+        id === 'fees' ||
+        id === 'stack' ||
+        id === 'block' ||
+        id === 'difficulty'
+    )
         await expect(page.locator('#picture-plot > svg.gauge-svg')).toHaveCount(1);
 }
 
@@ -69,7 +77,13 @@ async function boxes(page: Page, id: ToolId) {
                 },
             };
         },
-        { input: INPUT, left: id === 'left', block: id === 'block', dca: id === 'dca', own: PARTS[id] ?? null },
+        {
+            input: INPUT,
+            left: id === 'left',
+            block: id === 'block' || id === 'difficulty',
+            dca: id === 'dca',
+            own: PARTS[id] ?? null,
+        },
     );
 }
 

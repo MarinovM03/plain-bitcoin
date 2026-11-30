@@ -1,0 +1,16 @@
+.tool--difficulty .picture__plot {
+    height: 24rem;
+}
+
+@media (orientation: landscape) and (max-height: 32rem) {
+    .tool--difficulty .picture__plot {
+        height: auto;
+        min-height: 0;
+    }
+}
+
+@media (min-width: 64rem) {
+    .tool--difficulty .picture__plot {
+        height: 22rem;
+    }
+}
