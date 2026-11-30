@@ -32,7 +32,8 @@ export const INFO: Record<ToolId, readonly string[]> = {
     block: [
         'Every block pays the miner who found it: new coins, set by the protocol, plus the fees of every transaction inside.',
         'The new coins halve every 210,000 blocks. Since April 2024 they are 3.125 BTC a block; the fees rise and fall with how busy the network is.',
-        'When a new block lands, this page reads it once from mempool.space: its transactions, size, pool and fees. The new coins are worked out from the height.',
+        'When a new block lands, this page reads the recent blocks once from mempool.space: their transactions, size, pool and fees. Tap one to look inside it. The new coins are worked out from the height.',
+        'Each square is a transaction, lowest fee rate at the bottom. mempool.space gives the rates at seven points, from the lowest to the highest, so each shade is the band between two of them.',
         'A pool is many miners sharing the work and the reward. mempool.space names it from the tag the miner writes into the block.',
     ],
     fees: [

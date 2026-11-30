@@ -30,20 +30,21 @@ export type SceneData =
     | { id: 'fees'; rows: readonly { name: string; value: string; sats: number }[] }
     | {
           id: 'block';
+          /** One square per transaction, or per a few when the block is very busy; 0 before a block is known. */
+          squares: number;
+          /** Squares in each fee band, lowest rate first; null when the rates were not reported. */
+          bands: readonly number[] | null;
           /** In sats. Fees are null when the source did not report them. */
           newCoins: number;
           fees: number | null;
-          /** Fee rates paid, sat/vB, lowest to highest. */
-          range: readonly number[] | null;
           labels: {
+              key: string;
+              /** One per band, lowest rate first. */
+              bands: readonly { name: string; rates: string }[];
               reward: string;
               rewardValue: string;
               newCoins: string;
               fees: string;
-              range: string;
-              low: string;
-              median: string;
-              high: string;
           };
       }
     | {

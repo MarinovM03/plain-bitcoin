@@ -126,6 +126,11 @@ function renderBlock(): SafeHtml {
     <div class="machine__body">
         <div class="tool__screen">${toolHead('block')}
             ${resultBlock({ id: 'tool-result', label: TOOL_PAGE.resultLabel, empty: BLOCK.loading })}
+            <a id="block-explorer" class="lookup__link block-explorer" href="https://mempool.space/" target="_blank" rel="noopener noreferrer" hidden>${BLOCK.explorer} <span aria-hidden="true">↗</span></a>
+            <section id="block-pick" class="block-pick" aria-labelledby="block-pick-heading" hidden>
+                <h2 id="block-pick-heading" class="block-pick__title">${BLOCK.pick}</h2>
+                <div id="block-pick-row" class="block-pick__row" role="group" aria-labelledby="block-pick-heading"></div>
+            </section>
             ${infoPanel('block')}
             ${pictureFrame(PICTURE.blockEmpty, { title: PICTURE.blockTitle })}
             ${shareSection()}
@@ -134,7 +139,7 @@ function renderBlock(): SafeHtml {
             <div id="block-detail" class="tool__more" hidden>
                 <section class="details" aria-labelledby="block-numbers-heading">
                     <h2 id="block-numbers-heading" class="details__title">${BLOCK.numbersHeading}</h2>
-                    <dl id="block-numbers" class="stats"></dl>
+                    <dl id="block-numbers" class="stats stats--grid"></dl>
                 </section>
             </div>
             ${sourceLine(TOOLS.block.privacy)}

@@ -9,7 +9,7 @@ export const API_HOSTS = ['mempool.space', 'blockstream.info', 'api.coingecko.co
 export interface FakeChain {
     height: number;
     calls: string[];
-    /** Requests for one block's pool and fees, by hash. */
+    /** Requests for blocks' pools and fees: one block by hash, or the recent ones by height. */
     details: string[];
 }
 
@@ -101,6 +101,26 @@ export async function fakeHeightApi(page: Page, height = FAKE_HEIGHT): Promise<F
                     pool: { id: 1, name: FAKE_POOL, slug: 'example' },
                 },
             },
+            headers,
+        });
+    });
+    await page.route(/^https:\/\/mempool\.space\/api\/v1\/blocks\/\d+$/, (route) => {
+        const url = route.request().url();
+        chain.details.push(url);
+        const tip = Number(url.split('/').at(-1));
+        const headers = { 'access-control-allow-origin': '*' };
+        return route.fulfill({
+            json: Array.from({ length: 15 }, (_, back) => ({
+                id: fakeHash(tip - back),
+                height: tip - back,
+                extras: {
+                    reward: subsidy(tip - back) + FAKE_BLOCK_FEES,
+                    totalFees: FAKE_BLOCK_FEES,
+                    medianFee: 3,
+                    feeRange: FAKE_FEE_RANGE,
+                    pool: { id: back + 1, name: back === 0 ? FAKE_POOL : `Pool ${back}`, slug: 'example' },
+                },
+            })),
             headers,
         });
     });

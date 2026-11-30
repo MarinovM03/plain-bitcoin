@@ -276,18 +276,44 @@ function drawFees(context: Context, box: Box, signature: Extract<Signature, { ki
     });
 }
 
-function drawReward(context: Context, box: Box, signature: Extract<Signature, { kind: 'reward' }>): void {
-    const total = signature.newCoins + signature.fees;
+/** The same steps from the well to the cool ink as the page's .g-tone classes, lowest fee band first. */
+const TONE_STEPS = [0.24, 0.38, 0.52, 0.66, 0.82, 1];
+
+function mix(from: string, to: string, amount: number): string {
+    const channel = (hex: string, at: number) => Number.parseInt(hex.slice(1 + at * 2, 3 + at * 2), 16);
+    const parts = [0, 1, 2].map((at) => Math.round(channel(from, at) + (channel(to, at) - channel(from, at)) * amount));
+    return `rgb(${parts.join(' ')})`;
+}
+
+function drawBlock(context: Context, box: Box, signature: Extract<Signature, { kind: 'block' }>): void {
+    const bar = 22;
+    const side = Math.max(0, Math.min(box.w, box.h - bar - 48));
+    const cols = Math.max(1, Math.ceil(Math.sqrt(signature.squares)));
+    const pitch = side / cols;
+    const gap = pitch >= 3 ? Math.min(3, Math.max(1, pitch * 0.16)) : 0;
+    const bottom = box.y + side;
+    const tones = TONE_STEPS.map((step) => mix(TOKENS.well, TOKENS.inkCool, step));
+    const bands = signature.bands ?? [signature.squares];
+    let square = 0;
+    bands.forEach((count, band) => {
+        context.fillStyle = signature.bands ? (tones[band] ?? TOKENS.inkCool) : TOKENS.edge;
+        for (let i = 0; i < count && square < signature.squares; i++, square++) {
+            const x = box.x + (square % cols) * pitch;
+            const y = bottom - (Math.floor(square / cols) + 1) * pitch;
+            context.fillRect(x, y + gap, pitch - gap, pitch - gap);
+        }
+    });
+    const top = bottom + 24;
+    const fees = signature.fees ?? 0;
+    const total = signature.newCoins + fees;
     if (total <= 0) return;
-    const bar = Math.min(44, box.h * 0.3);
-    const top = box.y + (box.h - bar) / 2;
-    const fees = signature.fees > 0 ? Math.max(4, (signature.fees / total) * box.w) : 0;
+    const feeWidth = fees > 0 ? Math.max(4, (fees / total) * box.w) : 0;
     context.fillStyle = TOKENS.btc;
-    context.fillRect(box.x, top, box.w - fees, bar);
+    context.fillRect(box.x, top, box.w - feeWidth, bar);
     context.fillStyle = TOKENS.inkCool;
-    context.fillRect(box.x + box.w - fees, top, fees, bar);
-    small(context, signature.newLabel, box.x, top + bar + 26, TOKENS.btc);
-    small(context, signature.feesLabel, box.x + box.w, top + bar + 26, TOKENS.inkCool, 'right');
+    context.fillRect(box.x + box.w - feeWidth, top, feeWidth, bar);
+    small(context, signature.newLabel, box.x, top + bar + 24, TOKENS.btc);
+    small(context, signature.feesLabel, box.x + box.w, top + bar + 24, TOKENS.inkCool, 'right');
 }
 
 function drawSignature(context: Context, box: Box, signature: Signature): void {
@@ -320,8 +346,8 @@ function drawSignature(context: Context, box: Box, signature: Signature): void {
         case 'fees':
             drawFees(context, box, signature);
             break;
-        case 'reward':
-            drawReward(context, box, signature);
+        case 'block':
+            drawBlock(context, box, signature);
             break;
         case 'blank':
             break;

@@ -1,7 +1,7 @@
 import type { PriceQuote } from '../data/price.ts';
 import type { DcaMarks, SceneData } from '../gauges/types.ts';
 import type { Address } from '../model/address.ts';
-import type { BlockFacts } from '../model/block.ts';
+import { type BlockFacts, bandSquares, feeBands, squaresFor } from '../model/block.ts';
 import { btcText, type Conversion, type FiatUnit, type Unit } from '../model/convert.ts';
 import type { DcaResult } from '../model/dca.ts';
 import type { FeeCost, PaymentType } from '../model/fees.ts';
@@ -577,6 +577,9 @@ export interface BlockText {
     figure: string;
     unit: string;
     headline: string;
+    /** The pool and the age as the headline writes them, so the page can mark them inside it. */
+    pool: string | null;
+    age: string | null;
     detail: string;
     rows: { label: string; value: string }[];
     gauge: Extract<SceneData, { id: 'block' }>;
@@ -631,11 +634,15 @@ export function blockText(reading: BlockReading): BlockText {
             value: low === undefined || high === undefined ? unknown : BLOCK_TEXT.range(rateText(low), rateText(high)),
         },
     ];
-    const median = range?.[Math.floor((range.length - 1) / 2)];
+    const { per, squares } = squaresFor(facts.txCount ?? 0);
+    const bands = facts.feeShare === null ? null : feeBands(range);
+    const said = BLOCK_TEXT.squares(per);
     return {
         figure,
         unit,
         headline,
+        pool: facts.pool,
+        age,
         detail:
             facts.reward === null || fees === null
                 ? BLOCK_TEXT.detailNoFees(newCoins)
@@ -643,21 +650,28 @@ export function blockText(reading: BlockReading): BlockText {
         rows,
         gauge: {
             id: 'block',
+            squares,
+            bands: bands ? bandSquares(squares, bands) : null,
             newCoins: facts.newCoins,
             fees: facts.fees,
-            range,
             labels: {
+                key: BLOCK_TEXT.labels.key,
+                bands: (bands ?? []).map((band, i) => ({
+                    name: BLOCK_TEXT.labels.bands[i] ?? '',
+                    rates: BLOCK_TEXT.labels.rates(rateText(band.low), rateText(band.high)),
+                })),
                 reward: BLOCK_TEXT.labels.reward,
                 rewardValue: facts.reward === null ? newCoins : formatBtcExact(facts.reward),
                 newCoins: BLOCK_TEXT.labels.newCoins(newCoins),
                 fees: fees === null ? BLOCK_TEXT.labels.feesUnknown : BLOCK_TEXT.labels.fees(fees),
-                range: BLOCK_TEXT.labels.range,
-                low: low === undefined ? '' : rateText(low),
-                median: median === undefined ? '' : BLOCK_TEXT.labels.median(rateText(median)),
-                high: high === undefined ? '' : rateText(high),
             },
         },
-        caption: share === null ? BLOCK_TEXT.captionNoFees : BLOCK_TEXT.caption(share),
+        caption:
+            share === null
+                ? BLOCK_TEXT.captionNoFees(said)
+                : bands
+                  ? BLOCK_TEXT.caption(said, share)
+                  : BLOCK_TEXT.captionNoRates(said, share),
         postcard: card({
             tool: 'block',
             route: 'block',
@@ -666,14 +680,16 @@ export function blockText(reading: BlockReading): BlockText {
             line: POSTCARD.block.line(headline, share),
             source: POSTCARD.block.source(reading.api, formatUtcStamp(reading.readAt)),
             signature:
-                facts.fees === null || fees === null
+                squares === 0
                     ? { kind: 'blank' }
                     : {
-                          kind: 'reward',
+                          kind: 'block',
+                          squares,
+                          bands: bands ? bandSquares(squares, bands) : null,
                           newCoins: facts.newCoins,
                           fees: facts.fees,
                           newLabel: BLOCK_TEXT.labels.newCoins(newCoins),
-                          feesLabel: BLOCK_TEXT.labels.fees(fees),
+                          feesLabel: fees === null ? BLOCK_TEXT.labels.feesUnknown : BLOCK_TEXT.labels.fees(fees),
                       },
         }),
     };

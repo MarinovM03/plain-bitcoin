@@ -36,6 +36,39 @@
     fill: var(--well);
 }
 
+/* The fee bands, lowest to highest: steps from the well to the cool ink, the same as the postcard's TONE_STEPS. */
+.g-tone--0 {
+    fill: color-mix(in srgb, var(--ink-cool) 24%, var(--well));
+}
+
+.g-tone--1 {
+    fill: color-mix(in srgb, var(--ink-cool) 38%, var(--well));
+}
+
+.g-tone--2 {
+    fill: color-mix(in srgb, var(--ink-cool) 52%, var(--well));
+}
+
+.g-tone--3 {
+    fill: color-mix(in srgb, var(--ink-cool) 66%, var(--well));
+}
+
+.g-tone--4 {
+    fill: color-mix(in srgb, var(--ink-cool) 82%, var(--well));
+}
+
+.g-tone--5 {
+    fill: var(--ink-cool);
+}
+
+.g-tone--plain {
+    fill: var(--edge);
+}
+
+.g-cut {
+    stroke: var(--void);
+}
+
 .g-col,
 .g-cell--part {
     transform-box: fill-box;
