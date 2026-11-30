@@ -507,8 +507,9 @@
         height: min(28rem, calc(100svh - var(--chrome, 3.5rem) - 2.5rem));
     }
 
-    /* The block's plot sets its own height, so the frame fits the drawing with no tall plate around it. */
-    .tool.tool--block .tool__screen > .picture {
+    /* These plots set their own height, so the frame fits the drawing with no tall plate around it. */
+    .tool.tool--block .tool__screen > .picture,
+    .tool.tool--difficulty .tool__screen > .picture {
         height: auto;
     }
 

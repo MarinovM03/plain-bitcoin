@@ -2,7 +2,7 @@ import type { ToolId } from '../tools/index.ts';
 import type { Month } from '../util/month.ts';
 import { renderAddressDetail, renderAddressInputs, renderAddressMore } from './address-view.ts';
 import { renderConvert } from './convert-view.ts';
-import { ADDRESS, BLOCK, FIELDS, PICTURE, POWER, TOOL_PAGE, TOOLS } from './copy.ts';
+import { ADDRESS, BLOCK, DIFFICULTY, FIELDS, PICTURE, POWER, TOOL_PAGE, TOOLS } from './copy.ts';
 import { renderDcaDetail, renderDcaInputs, renderDcaKey, renderDcaMore } from './dca-view.ts';
 import { renderFeesDetail, renderFeesInputs, renderFeesMore } from './fees-view.ts';
 import { html, type SafeHtml } from './html.ts';
@@ -11,7 +11,7 @@ import { infoPanel, moreOptions, pictureFrame, resultBlock, shareSection, source
 import { renderPowerDetail, renderPowerInputs, renderPowerMore, renderPowerYears } from './power-view.ts';
 import { renderStackDetail, renderStackInputs, renderStackKeep, renderStackMore } from './stack-view.ts';
 
-type CalculatorId = Exclude<ToolId, 'miner' | 'halving' | 'tx' | 'left' | 'convert' | 'block'>;
+type CalculatorId = Exclude<ToolId, 'miner' | 'halving' | 'tx' | 'left' | 'convert' | 'block' | 'difficulty'>;
 
 interface Calculator {
     inputs: SafeHtml;
@@ -148,8 +148,32 @@ function renderBlock(): SafeHtml {
 </article>`;
 }
 
+/** Difficulty clock: nothing to type, so the answer comes straight under the name. */
+function renderDifficulty(): SafeHtml {
+    return html`<article class="tool tool--difficulty machine">
+    <div class="machine__body">
+        <div class="tool__screen">${toolHead('difficulty')}
+            ${resultBlock({ id: 'tool-result', label: TOOL_PAGE.resultLabel, empty: DIFFICULTY.loading })}
+            ${infoPanel('difficulty')}
+            ${pictureFrame(PICTURE.difficultyEmpty, { title: PICTURE.difficultyTitle })}
+            ${shareSection()}
+        </div>
+        <div class="tool__below">
+            <div id="difficulty-detail" class="tool__more" hidden>
+                <section class="details" aria-labelledby="difficulty-numbers-heading">
+                    <h2 id="difficulty-numbers-heading" class="details__title">${DIFFICULTY.numbersHeading}</h2>
+                    <dl id="difficulty-numbers" class="stats stats--grid"></dl>
+                </section>
+            </div>
+            ${sourceLine(TOOLS.difficulty.privacy)}
+        </div>
+    </div>
+</article>`;
+}
+
 export function renderToolPage(id: Exclude<ToolId, 'miner' | 'halving' | 'tx'>): SafeHtml {
     if (id === 'block') return renderBlock();
+    if (id === 'difficulty') return renderDifficulty();
     if (id === 'convert') return renderConvert(toolHead(id));
     return id === 'left' ? renderLeft() : renderCalculator(id);
 }

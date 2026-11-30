@@ -22,6 +22,12 @@ export const INFO: Record<ToolId, readonly string[]> = {
         'The date is an estimate: it assumes blocks keep coming at their recent pace, about one every 10 minutes.',
         'Each ring is one era of the reward, half as thick as the one inside it.',
     ],
+    difficulty: [
+        'Every 2,016 blocks, about every two weeks, Bitcoin resets how hard it is to find a block, so blocks keep coming about every 10 minutes.',
+        'If blocks came faster than that, the next period is harder; if slower, easier. The change is never more than four times either way.',
+        'This page counts the blocks from the newest height, and reads the estimate of the change and its date from mempool.space once per new block.',
+        'The estimate assumes the pace so far holds until the change.',
+    ],
     tx: [
         'Miners fill each block with the transactions that pay the most per byte, so a transaction waits in line by its fee rate.',
         'This page reads the waiting line from mempool.space every 30 seconds while it is open.',

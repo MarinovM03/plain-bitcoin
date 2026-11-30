@@ -316,6 +316,30 @@ function drawBlock(context: Context, box: Box, signature: Extract<Signature, { k
     small(context, signature.feesLabel, box.x + box.w, top + bar + 24, TOKENS.inkCool, 'right');
 }
 
+/** A difficulty period as the page draws it: 2,016 squares in reading order, found in orange, behind the pace in blue. */
+function drawEpoch(context: Context, box: Box, signature: Extract<Signature, { kind: 'epoch' }>): void {
+    const cols = box.w / box.h > 2.4 ? 84 : 56;
+    const rows = 2016 / cols;
+    const pitch = Math.floor(Math.min(box.w / cols, box.h / rows));
+    if (pitch < 2) return;
+    const gap = pitch >= 6 ? 2 : 1;
+    const top = box.y + (box.h - rows * pitch) / 2;
+    const found = Math.min(2016, signature.found);
+    const expected = signature.expected === null ? found : Math.min(2016, signature.expected);
+    const behind = mix(TOKENS.well, TOKENS.inkCool, 0.7);
+    for (let i = 0; i < 2016; i++) {
+        context.fillStyle =
+            i < Math.min(found, expected)
+                ? TOKENS.btc
+                : i < found
+                  ? TOKENS.inkWarm
+                  : i < expected
+                    ? behind
+                    : TOKENS.well;
+        context.fillRect(box.x + (i % cols) * pitch, top + Math.floor(i / cols) * pitch, pitch - gap, pitch - gap);
+    }
+}
+
 function drawSignature(context: Context, box: Box, signature: Signature): void {
     context.save();
     context.beginPath();
@@ -348,6 +372,9 @@ function drawSignature(context: Context, box: Box, signature: Signature): void {
             break;
         case 'block':
             drawBlock(context, box, signature);
+            break;
+        case 'epoch':
+            drawEpoch(context, box, signature);
             break;
         case 'blank':
             break;

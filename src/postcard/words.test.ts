@@ -3,6 +3,7 @@ import { LAST_CLOSE, type PriceQuote } from '../data/price.ts';
 import { analyseAddress } from '../model/address.ts';
 import { convert } from '../model/convert.ts';
 import type { DcaResult } from '../model/dca.ts';
+import { difficultyClock } from '../model/difficulty.ts';
 import type { PowerResult } from '../model/power.ts';
 import { supplyAt } from '../model/supply.ts';
 import { siteAddress } from './site.ts';
@@ -12,6 +13,7 @@ import {
     composeText,
     convertText,
     dcaText,
+    difficultyText,
     feesText,
     leftPostcard,
     maskAddress,
@@ -421,5 +423,62 @@ describe('stackText', () => {
         expect(text.chart?.value).toEqual(series.value);
         expect(text.postcard.line).toBe('0.01 BTC is worth $1,000.00 today. A year ago it was worth $600.00.');
         expect(text.postcard.signature.kind).toBe('lines');
+    });
+});
+
+describe('difficultyText', () => {
+    const NOW = Date.UTC(2026, 10, 30, 21, 30);
+    const READING = {
+        nextHeight: 979_776,
+        change: -9.06,
+        estimatedAt: Date.UTC(2026, 11, 12, 9),
+        averageMs: 660_000,
+        periodStart: NOW - 529 * 600_000,
+        previousChange: 7.61,
+    };
+
+    it('leads with the estimated change and says why, on the page and the postcard', () => {
+        const text = difficultyText({
+            clock: difficultyClock(978_241, NOW, READING),
+            height: 978_241,
+            api: 'mempool.space',
+            readAt: NOW,
+        });
+        expect(text.figure).toBe('−9.1%');
+        expect(text.headline).toBe('The next difficulty change is in 1,535 blocks, around 12 Dec 2026.');
+        expect(text.detail).toBe(
+            'Blocks have come every 11 min 0 s on average this period, slower than the 10-minute target, so mining is set to get about 9.1% easier. The last change was +7.6%.',
+        );
+        expect(text.gauge).toMatchObject({ found: 482, expected: 529, averageSeconds: 660 });
+        expect(text.gauge.labels.gap).toBe('Behind the pace 47');
+        expect(text.postcard.number).toBe('−9.1%');
+        expect(text.postcard.signature).toEqual({ kind: 'epoch', found: 482, expected: 529 });
+    });
+
+    it('says harder when blocks come faster than ten minutes', () => {
+        const fast = { ...READING, change: 4.2, averageMs: 576_000, periodStart: NOW - 400 * 600_000 };
+        const text = difficultyText({
+            clock: difficultyClock(978_241, NOW, fast),
+            height: 978_241,
+            api: 'mempool.space',
+            readAt: NOW,
+        });
+        expect(text.figure).toBe('+4.2%');
+        expect(text.detail).toContain('faster than the 10-minute target, so mining is set to get about 4.2% harder.');
+        expect(text.gauge.labels.gap).toBe('Ahead of the pace 82');
+    });
+
+    it('without an estimate counts blocks, and the date assumes ten minutes a block', () => {
+        const text = difficultyText({
+            clock: difficultyClock(978_241, NOW, null),
+            height: 978_241,
+            api: 'blockstream.info',
+            readAt: NOW,
+        });
+        expect(text.figure).toBe('1,535');
+        expect(text.unit).toBe('blocks to the next change');
+        expect(text.postcard.number).toBe('1,535 blocks');
+        expect(text.rows.find((row) => row.label === 'Estimated change')?.value).toBe('Not reported');
+        expect(text.caption).not.toContain('Blue');
     });
 });

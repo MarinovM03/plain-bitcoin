@@ -32,6 +32,14 @@
     fill: var(--btc);
 }
 
+.g-fill--warm {
+    fill: var(--ink-warm);
+}
+
+.g-fill--cool-soft {
+    fill: color-mix(in srgb, var(--ink-cool) 70%, var(--well));
+}
+
 .g-well {
     fill: var(--well);
 }

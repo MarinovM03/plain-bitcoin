@@ -43,6 +43,7 @@ const MOUNTS: Record<ToolId, () => Promise<Mount>> = {
     tx: () => import('./tools/tx/index.ts').then((module) => module.mountTx),
     fees: () => import('./tools/fees/index.ts').then((module) => module.mountFees),
     block: () => import('./tools/block/index.ts').then((module) => module.mountBlock),
+    difficulty: () => import('./tools/difficulty/index.ts').then((module) => module.mountDifficulty),
     power: () => import('./tools/power/index.ts').then((module) => module.mountPower),
     convert: () => import('./tools/convert/index.ts').then((module) => module.mountConvert),
     dca: () => import('./tools/dca/index.ts').then((module) => module.mountDca),

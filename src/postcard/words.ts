@@ -4,6 +4,7 @@ import type { Address } from '../model/address.ts';
 import { type BlockFacts, bandSquares, feeBands, squaresFor } from '../model/block.ts';
 import { btcText, type Conversion, type FiatUnit, type Unit } from '../model/convert.ts';
 import type { DcaResult } from '../model/dca.ts';
+import type { DifficultyClock } from '../model/difficulty.ts';
 import type { FeeCost, PaymentType } from '../model/fees.ts';
 import type { HalvingClock } from '../model/halving.ts';
 import {
@@ -22,10 +23,12 @@ import { maskTxid } from '../model/tx.ts';
 import { ADDRESS, CONVERT, type DCA, FEES, SHARE, STACK } from '../ui/copy.ts';
 import { BLOCK_TEXT } from '../ui/copy-block.ts';
 import { DCA_TEXT } from '../ui/copy-dca.ts';
+import { DIFFICULTY_TEXT } from '../ui/copy-difficulty.ts';
 import { POSTCARD } from '../ui/copy-postcard.ts';
 import { POWER_TEXT } from '../ui/copy-power.ts';
 import {
     type Fiat,
+    formatAge,
     formatAmount,
     formatBtcAmount,
     formatBtcExact,
@@ -691,6 +694,116 @@ export function blockText(reading: BlockReading): BlockText {
                           newLabel: BLOCK_TEXT.labels.newCoins(newCoins),
                           feesLabel: fees === null ? BLOCK_TEXT.labels.feesUnknown : BLOCK_TEXT.labels.fees(fees),
                       },
+        }),
+    };
+}
+
+export interface DifficultyReadingText {
+    clock: DifficultyClock;
+    height: number;
+    api: string;
+    readAt: number;
+}
+
+export interface DifficultyText {
+    figure: string;
+    unit: string;
+    headline: string;
+    detail: string;
+    rows: { label: string; value: string }[];
+    gauge: Extract<SceneData, { id: 'difficulty' }>;
+    caption: string;
+    postcard: Postcard;
+}
+
+/** A change in percent with its sign, as a number: "−9.0%", "+7.6%". */
+function signedPercent(percent: number): string {
+    const sign = percent > 0.05 ? '+' : percent < -0.05 ? '−' : '';
+    return `${sign}${Math.abs(percent).toFixed(1)}%`;
+}
+
+function paceText(change: number, average: string): string {
+    const size = `${Math.abs(change).toFixed(1)}%`;
+    if (Math.abs(change) < 0.05) return DIFFICULTY_TEXT.steady(average);
+    return change < 0 ? DIFFICULTY_TEXT.slower(average, size) : DIFFICULTY_TEXT.faster(average, size);
+}
+
+export function difficultyText(reading: DifficultyReadingText): DifficultyText {
+    const { clock } = reading;
+    const blocks = formatWhole(clock.blocks);
+    const date = formatShortDay(clock.estimatedAt);
+    const live = clock.change !== null && clock.averageSeconds !== null;
+    const headline = DIFFICULTY_TEXT.headline(DIFFICULTY_TEXT.blocks(blocks, clock.blocks === 1), date);
+    const change = clock.change === null ? null : signedPercent(clock.change);
+    const average = clock.averageSeconds === null ? null : formatAge(clock.averageSeconds);
+    const previous = clock.previousChange === null ? '' : DIFFICULTY_TEXT.previous(signedPercent(clock.previousChange));
+    const unknown = DIFFICULTY_TEXT.unknown;
+    const expected = clock.expected === null ? null : Math.round(clock.expected);
+    const gap = expected === null ? 0 : expected - clock.found;
+    return {
+        figure: change ?? blocks,
+        unit: change ? DIFFICULTY_TEXT.unitChange : DIFFICULTY_TEXT.unitBlocks(clock.blocks),
+        headline,
+        detail:
+            live && clock.change !== null && average !== null
+                ? `${paceText(clock.change, average)}${previous}`
+                : DIFFICULTY_TEXT.noReading,
+        rows: [
+            { label: DIFFICULTY_TEXT.rows.next, value: formatWhole(clock.nextHeight) },
+            { label: DIFFICULTY_TEXT.rows.blocks, value: blocks },
+            {
+                label: DIFFICULTY_TEXT.rows.date,
+                value: live ? formatShortDay(clock.estimatedAt) : DIFFICULTY_TEXT.dateEstimate(date),
+            },
+            {
+                label: DIFFICULTY_TEXT.rows.found,
+                value: DIFFICULTY_TEXT.found(formatWhole(clock.found), formatPercent(clock.progress)),
+            },
+            {
+                label: DIFFICULTY_TEXT.rows.expected,
+                value: expected === null ? unknown : DIFFICULTY_TEXT.expected(formatWhole(expected)),
+            },
+            { label: DIFFICULTY_TEXT.rows.average, value: average ?? unknown },
+            { label: DIFFICULTY_TEXT.rows.change, value: change ?? unknown },
+            {
+                label: DIFFICULTY_TEXT.rows.previous,
+                value: clock.previousChange === null ? unknown : signedPercent(clock.previousChange),
+            },
+        ],
+        gauge: {
+            id: 'difficulty',
+            found: clock.found,
+            expected,
+            averageSeconds: clock.averageSeconds,
+            labels: {
+                found: DIFFICULTY_TEXT.labels.found(formatWhole(clock.found)),
+                gap:
+                    gap > 0
+                        ? DIFFICULTY_TEXT.labels.behind(formatWhole(gap))
+                        : gap < 0
+                          ? DIFFICULTY_TEXT.labels.ahead(formatWhole(-gap))
+                          : '',
+                left: DIFFICULTY_TEXT.labels.left(
+                    formatWhole(Math.max(0, 2016 - Math.max(clock.found, expected ?? 0))),
+                ),
+                pace: DIFFICULTY_TEXT.labels.pace,
+                average: average ?? '',
+                target: DIFFICULTY_TEXT.labels.target,
+            },
+        },
+        caption: [
+            DIFFICULTY_TEXT.caption,
+            gap > 0 ? DIFFICULTY_TEXT.captionBehind : gap < 0 ? DIFFICULTY_TEXT.captionAhead : '',
+            average === null ? '' : DIFFICULTY_TEXT.captionBar,
+        ].join(''),
+        postcard: card({
+            tool: 'difficulty',
+            route: 'difficulty',
+            kicker: POSTCARD.difficulty.kicker(formatWhole(reading.height)),
+            number: change ?? DIFFICULTY_TEXT.blocks(blocks, clock.blocks === 1),
+            line: POSTCARD.difficulty.line(headline, change),
+            source: POSTCARD.difficulty.source(reading.api, formatUtcStamp(reading.readAt), live),
+            signature: { kind: 'epoch', found: clock.found, expected },
         }),
     };
 }
