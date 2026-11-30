@@ -6,7 +6,6 @@ export const COMPARE = {
     placeholder: 'Paste the second address',
     first: 'First',
     second: 'Second',
-    needsFirst: 'Put an address in the field at the top too.',
     long: 'That is too long to be a Bitcoin address.',
     same: 'Same address',
     sameWhy: 'Every character matches.',
