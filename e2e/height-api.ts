@@ -11,6 +11,8 @@ export interface FakeChain {
     calls: string[];
     /** Requests for blocks' pools and fees: one block by hash, or the recent ones by height. */
     details: string[];
+    /** Requests for the difficulty estimate. */
+    difficulty: string[];
 }
 
 export const FAKE_POOL = 'Example Pool';
@@ -18,6 +20,8 @@ export const FAKE_BLOCK_FEES = 3_636_310;
 export const FAKE_FEE_RANGE = [1.52, 2, 2.08, 3, 4, 5.03, 140.73];
 
 export const FAKE_HEIGHT = HEIGHT_ANCHOR.height;
+/** A slow period: 11 minutes a block, 12 blocks behind the ten-minute pace, set to get 9.1% easier. */
+export const FAKE_DIFFICULTY = { change: -9.06, previous: 7.61, averageMs: 660_000, behind: 12 };
 export const FAKE_AGE_SECONDS = 252;
 
 export function leftFigure(height = FAKE_HEIGHT): string {
@@ -79,7 +83,7 @@ export async function fakeMempoolApi(page: Page): Promise<string[]> {
 }
 
 export async function fakeHeightApi(page: Page, height = FAKE_HEIGHT): Promise<FakeChain> {
-    const chain: FakeChain = { height, calls: [], details: [] };
+    const chain: FakeChain = { height, calls: [], details: [], difficulty: [] };
     await fakeMempoolApi(page);
     await fakeHeaderApi(page);
     await page.route(/^https:\/\/mempool\.space\/api\/v1\/block\/[0-9a-f]{64}$/, (route) => {
@@ -102,6 +106,24 @@ export async function fakeHeightApi(page: Page, height = FAKE_HEIGHT): Promise<F
                 },
             },
             headers,
+        });
+    });
+    await page.route(/^https:\/\/mempool\.space\/api\/v1\/difficulty-adjustment$/, (route) => {
+        chain.difficulty.push(route.request().url());
+        const next = (Math.floor(chain.height / 2016) + 1) * 2016;
+        const found = 2016 - (next - chain.height) + 1;
+        const now = Date.now();
+        return route.fulfill({
+            json: {
+                difficultyChange: FAKE_DIFFICULTY.change,
+                estimatedRetargetDate: now + (next - chain.height) * FAKE_DIFFICULTY.averageMs,
+                remainingBlocks: next - chain.height,
+                previousRetarget: FAKE_DIFFICULTY.previous,
+                previousTime: Math.floor((now - (found + FAKE_DIFFICULTY.behind) * 600_000) / 1000),
+                nextRetargetHeight: next,
+                timeAvg: FAKE_DIFFICULTY.averageMs,
+            },
+            headers: { 'access-control-allow-origin': '*' },
         });
     });
     await page.route(/^https:\/\/mempool\.space\/api\/v1\/blocks\/\d+$/, (route) => {
