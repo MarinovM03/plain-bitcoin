@@ -231,8 +231,8 @@ export const PICTURE = {
     feesFlat: 'Each bar is the same payment at a different wait. Right now they cost the same: waiting saves nothing.',
     feesEmpty: 'The cost of each wait draws here once the fee rates load.',
     feesTitle: 'What each wait costs',
-    blockTitle: 'Where the reward came from',
-    blockEmpty: 'The reward and the fee rates draw here once the newest block loads.',
+    blockTitle: 'Inside the block',
+    blockEmpty: 'The block draws here once it loads: a square for each transaction, and the reward.',
     stack: 'The orange line is what these coins were worth at each daily close, ending at the price now.',
     stackEmpty: 'The last year draws here once there is an amount.',
     stackTitle: 'Your stack over the last year',
@@ -309,6 +309,8 @@ export const FIELDS = {
 
 export const BLOCK = {
     loading: 'Reading the newest block from mempool.space…',
+    pick: 'Recent blocks, newest first',
+    explorer: 'See this block on mempool.space',
     numbersHeading: 'The numbers',
 } as const;
 

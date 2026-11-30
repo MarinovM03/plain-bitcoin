@@ -57,3 +57,46 @@ export function blockFacts(header: BlockHeader, detail: BlockDetail | null): Blo
         feeRange: own?.feeRange ?? null,
     };
 }
+
+/** mempool.space reports the fee rates at these points of a block's transactions, ranked by rate. */
+const PERCENTILES = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1] as const;
+
+/** Past this many squares one square stands for several transactions, so a busy block still draws as cells. */
+export const MAX_SQUARES = 4096;
+
+export interface FeeBand {
+    /** Lowest and highest rate in the band, sat/vB. */
+    low: number;
+    high: number;
+    /** Share of the block's transactions in the band, 0 to 1. */
+    share: number;
+}
+
+/** The six bands between the reported percentiles, lowest rate first; null unless all seven points came. */
+export function feeBands(range: readonly number[] | null): FeeBand[] | null {
+    if (!range || range.length !== PERCENTILES.length) return null;
+    return PERCENTILES.slice(1).map((to, i) => ({
+        low: range[i] ?? 0,
+        high: range[i + 1] ?? 0,
+        share: to - (PERCENTILES[i] ?? 0),
+    }));
+}
+
+export function squaresFor(txCount: number): { per: number; squares: number } {
+    if (!Number.isSafeInteger(txCount) || txCount <= 0) return { per: 1, squares: 0 };
+    const per = Math.ceil(txCount / MAX_SQUARES);
+    return { per, squares: Math.ceil(txCount / per) };
+}
+
+/** Squares per band, lowest rate first, rounded on the running total so they always add up to every square. */
+export function bandSquares(squares: number, bands: readonly FeeBand[]): number[] {
+    let total = 0;
+    let before = 0;
+    return bands.map((band) => {
+        total += band.share;
+        const upTo = Math.min(squares, Math.round(total * squares));
+        const count = upTo - before;
+        before = upTo;
+        return count;
+    });
+}

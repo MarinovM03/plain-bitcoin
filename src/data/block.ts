@@ -1,6 +1,7 @@
 import { type Fetch, getText, TIMEOUT_MS } from './height.ts';
 
 export const BLOCK_API = 'https://mempool.space/api/v1/block';
+export const BLOCKS_API = 'https://mempool.space/api/v1/blocks';
 
 /** What mempool.space adds to a block beyond the header: who found it and what it paid. Rates in sat/vB. */
 export interface BlockExtras {
@@ -60,4 +61,25 @@ export async function fetchBlockExtras(fetchImpl: Fetch, hash: string, timeoutMs
     const extras = parseBlockExtras(JSON.parse(await getText(fetchImpl, `${BLOCK_API}/${hash}`, timeoutMs)), hash);
     if (!extras) throw new Error('Unexpected block from mempool.space');
     return extras;
+}
+
+/** Every block in a list answer whose extras can be trusted, each checked against its own hash. */
+export function parseRecentExtras(json: unknown): BlockExtras[] {
+    if (!Array.isArray(json)) return [];
+    return json.slice(0, 30).flatMap((entry: unknown) => {
+        const id = typeof entry === 'object' && entry !== null ? (entry as { id?: unknown }).id : null;
+        if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id)) return [];
+        const extras = parseBlockExtras(entry, id);
+        return extras ? [extras] : [];
+    });
+}
+
+/** The pool and fees of the blocks up to this height, newest first, in one request to mempool.space. */
+export async function fetchRecentExtras(
+    fetchImpl: Fetch,
+    height: number,
+    timeoutMs = TIMEOUT_MS,
+): Promise<BlockExtras[]> {
+    if (!Number.isSafeInteger(height) || height < 0) throw new Error('Not a block height');
+    return parseRecentExtras(JSON.parse(await getText(fetchImpl, `${BLOCKS_API}/${height}`, timeoutMs)));
 }

@@ -1,78 +1,154 @@
-import { circle, clamp, finite, gauge, label, labelSize, line, px, rect, safeView } from './marks.ts';
+import { clamp, gauge, label, labelSize, px, rect, safeView } from './marks.ts';
 import type { Gauge, Mark, SceneData, Viewport } from './types.ts';
 
-const FLOOR_RATE = 0.1;
 /** A fee share too small to see still gets a sliver, so the bar never hides that fees were paid. */
 const MIN_FEE_PX = 3;
+const BAR = 18;
+/** IBM Plex Mono's advance width, in ems: enough to tell when two labels would meet. */
+const MONO_ADVANCE = 0.6;
+
+type Block = Extract<SceneData, { id: 'block' }>;
+
+function columns(squares: number): number {
+    return Math.max(1, Math.ceil(Math.sqrt(squares)));
+}
+
+function cut(key: string, x1: number, y1: number, x2: number, y2: number, width: number): Mark {
+    return {
+        key,
+        tag: 'line',
+        attrs: { class: 'g-cut', x1: px(x1), y1: px(y1), x2: px(x2), y2: px(y2), 'stroke-width': px(width) },
+    };
+}
 
 /**
- * One block's reward, split into the new coins the protocol allowed and the fees its transactions paid, then every fee
- * rate paid on a log scale: lowest to highest, the middle half as a band, the median as a dot.
+ * Squares fill from the bottom left, row by row, lowest fee rate first, so each band is a layer: a part row, whole
+ * rows, a part row. Lines in the plate colour then cut the layers into cells.
  */
+function squaresMarks(data: Block, x: number, bottom: number, side: number, cells: boolean): Mark[] {
+    if (data.squares <= 0) return [rect('ghost', x, bottom - side, side, side, 'g-ghost')];
+    const marks: Mark[] = [];
+    const cols = columns(data.squares);
+    const rows = Math.ceil(data.squares / cols);
+    const pitch = side / cols;
+    const row = (key: string, r: number, from: number, to: number, className: string) => {
+        if (to <= from) return;
+        marks.push(rect(key, x + from * pitch, bottom - (r + 1) * pitch, (to - from) * pitch, pitch, className));
+    };
+    let start = 0;
+    (data.bands ?? [data.squares]).forEach((count, band) => {
+        const end = Math.min(data.squares, start + Math.max(0, count));
+        const tone = data.bands ? `g-tone g-tone--${band}` : 'g-tone g-tone--plain';
+        if (end > start) {
+            const first = Math.floor(start / cols);
+            const last = Math.floor((end - 1) / cols);
+            const tail = ((end - 1) % cols) + 1;
+            if (first === last) {
+                row(`b${band}-a`, first, start % cols, tail, tone);
+            } else {
+                row(`b${band}-a`, first, start % cols, cols, tone);
+                const whole = last - first - 1;
+                if (whole > 0) marks.push(rect(`b${band}-b`, x, bottom - last * pitch, side, whole * pitch, tone));
+                row(`b${band}-c`, last, 0, tail, tone);
+            }
+        }
+        start = end;
+    });
+    if (cells && pitch >= 2.5) {
+        // Whole-pixel lines of a whole-pixel width: a fractional one renders one or two pixels wide and reads as stripes.
+        const top = bottom - rows * pitch;
+        const width = pitch >= 8 ? 2 : 1;
+        const at = (value: number) => Math.round(value) + (width === 1 ? 0.5 : 0);
+        for (let c = 1; c < cols; c++) {
+            const lineX = at(x + c * pitch);
+            marks.push(cut(`v${c}`, lineX, top, lineX, bottom, width));
+        }
+        for (let r = 1; r < rows; r++) {
+            const lineY = at(bottom - r * pitch);
+            marks.push(cut(`h${r}`, x, lineY, x + side, lineY, width));
+        }
+    }
+    return marks;
+}
+
+/** One block: a square per transaction coloured by the fee rate it paid, the key to those colours, and the reward. */
 export function blockLayout(data: SceneData, raw: Viewport): Gauge {
     const view = safeView(raw);
     if (data.id !== 'block') return gauge(view, { rebuild: 'block:none', summary: 'none' });
     const { width: w, height: h, mini } = view;
-    const size = labelSize(view);
-    const marks: Mark[] = [];
+    const cols = data.squares > 0 ? columns(data.squares) : 0;
+    const rebuild = `block:${cols}:${data.bands ? 'b' : 'n'}`;
+    const summary = (side: number, fees: number) =>
+        `squares=${data.squares};cols=${cols};side=${px(side)};bands=${(data.bands ?? []).join(',')};fees=${px(fees)}`;
 
-    const bar = mini ? Math.max(8, h * 0.28) : clamp(h * 0.16, 22, 34);
-    // Full size stacks top-down at fixed steps and centres the stack, so a tall box never opens a gap in the middle.
-    const stack = bar + size * 10.5;
-    const top = mini ? 0 : Math.max(0, (h - stack) / 2);
-    const barTop = mini ? h * 0.12 : top + size * 1.9;
+    if (mini) {
+        const side = Math.min(w, h);
+        return gauge(view, {
+            marks: squaresMarks(data, (w - side) / 2, h, side, false),
+            rebuild,
+            build: 'grow',
+            className: 'gauge-block',
+            summary: summary(side, 0),
+        });
+    }
+
+    const size = labelSize(view);
+    const rowPitch = size * 2.1;
+    const keyRows = data.bands ? data.labels.bands.length : 0;
+    const keyHeight = keyRows > 0 ? size * 2 + keyRows * rowPitch : 0;
+    const rewardHeight = size * 1.6 + BAR + size * 3.4;
+    const gap = size * 2;
+    const column = keyHeight > 0 ? keyHeight + gap + rewardHeight : rewardHeight;
+    const besideWidth = clamp(w * 0.4, 200, 280);
+    const besideSide = Math.max(0, Math.min(h, w - besideWidth - gap * 1.5));
+    const underSide = Math.max(0, Math.min(w, h - column - gap));
+    // The key goes beside the squares or under them, whichever leaves the bigger block.
+    const wide = besideSide > underSide;
+    const keyWidth = wide ? besideWidth : w;
+    const side = wide ? besideSide : underSide;
+    const content = wide ? Math.max(side, column) : side + gap + column;
+    const top = Math.max(0, (h - content) / 2);
+    const marks = squaresMarks(data, 0, top + side, side, true);
+
+    const kx = wide ? w - keyWidth : 0;
+    let y = wide ? top : top + side + gap;
+    if (keyRows > 0) {
+        marks.push(label('key', kx, y + size, data.labels.key, 'g-label'));
+        for (let tone = keyRows - 1; tone >= 0; tone--) {
+            const band = data.labels.bands[tone];
+            if (!band) continue;
+            const middle = y + size * 2 + (keyRows - 1 - tone) * rowPitch + rowPitch / 2;
+            marks.push(rect(`k${tone}`, kx, middle - size / 2, size, size, `g-tone g-tone--${tone}`));
+            marks.push(label(`kn${tone}`, kx + size + 8, middle + size * 0.35, band.name, 'g-label'));
+            marks.push(label(`kr${tone}`, w, middle + size * 0.35, band.rates, 'g-label g-label--ink', 'end'));
+        }
+        y += keyHeight + gap;
+    }
+
+    const barWidth = w - kx;
     const reward = data.fees === null ? data.newCoins : data.newCoins + data.fees;
     const feeWidth =
-        data.fees === null || reward <= 0 ? 0 : Math.max(data.fees > 0 ? MIN_FEE_PX : 0, (w * data.fees) / reward);
-    marks.push(rect('well', 0, barTop, w, bar, 'g-well'));
-    if (reward > 0) marks.push(rect('new', 0, barTop, w - feeWidth, bar, 'g-fill--btc'));
-    if (feeWidth > 0) marks.push(rect('fees', w - feeWidth, barTop, feeWidth, bar, 'g-fill--cool'));
-    if (!mini) {
-        marks.push(label('reward', 0, top + size, data.labels.reward, 'g-label'));
-        marks.push(label('reward-value', w, top + size, data.labels.rewardValue, 'g-label g-label--ink', 'end'));
-        const under = barTop + bar + size * 1.5;
-        marks.push(label('new-label', 0, under, data.labels.newCoins, 'g-label g-label--btc'));
-        marks.push(label('fees-label', w, under, data.labels.fees, 'g-label g-label--cool', 'end'));
-    }
-
-    const range = data.range;
-    let median = 0;
-    if (range && range.length >= 2) {
-        const low = Math.max(FLOOR_RATE, finite(range[0] ?? 0));
-        const high = Math.max(low, finite(range.at(-1) ?? low));
-        const span = Math.log(high) - Math.log(low);
-        const x = (rate: number) =>
-            span <= 0 ? w / 2 : clamp(((Math.log(Math.max(FLOOR_RATE, rate)) - Math.log(low)) / span) * w, 0, w);
-        const quarter = Math.floor((range.length - 1) / 4);
-        const at = (i: number) => x(finite(range[i] ?? low));
-        median = finite(range[Math.floor((range.length - 1) / 2)] ?? low);
-        const track = mini ? h * 0.78 : barTop + bar + size * 6.7;
-        const band = mini ? Math.max(4, h * 0.1) : 10;
-        const dot = mini ? Math.max(3, h * 0.06) : 6;
-        marks.push(line('track', 0, track, w, track, 'g-rule g-rule--faint'));
-        const bandLeft = at(quarter);
-        const bandWidth = at(range.length - 1 - quarter) - bandLeft;
-        marks.push(rect('band', bandLeft, track - band / 2, bandWidth, band, 'g-fill--cool'));
-        marks.push(line('low', 0, track - band, 0, track + band, 'g-rule'));
-        marks.push(line('high', w, track - band, w, track + band, 'g-rule'));
-        marks.push(circle('median', x(median), track, dot, 'g-dot--btc'));
-        if (!mini) {
-            marks.push(label('range', 0, track - size * 2.4, data.labels.range, 'g-label'));
-            marks.push(label('range-low', 0, track + size * 1.9, data.labels.low, 'g-label g-label--ink'));
-            marks.push(label('range-high', w, track + size * 1.9, data.labels.high, 'g-label g-label--ink', 'end'));
-            const mx = x(median);
-            const anchor = mx < w * 0.2 ? 'start' : mx > w * 0.8 ? 'end' : 'middle';
-            marks.push(
-                label('range-median', mx, track - size * 1.1, data.labels.median, 'g-label g-label--btc', anchor),
-            );
-        }
-    }
+        data.fees === null || reward <= 0
+            ? 0
+            : Math.max(data.fees > 0 ? MIN_FEE_PX : 0, (barWidth * data.fees) / reward);
+    const barTop = y + size * 1.6;
+    marks.push(label('reward', kx, y + size, data.labels.reward, 'g-label'));
+    marks.push(label('reward-value', w, y + size, data.labels.rewardValue, 'g-label g-label--ink', 'end'));
+    marks.push(rect('well', kx, barTop, barWidth, BAR, 'g-well'));
+    if (reward > 0) marks.push(rect('new', kx, barTop, barWidth - feeWidth, BAR, 'g-fill--btc'));
+    if (feeWidth > 0) marks.push(rect('fees', w - feeWidth, barTop, feeWidth, BAR, 'g-fill--cool'));
+    const under = barTop + BAR + size * 1.5;
+    const fits = (data.labels.newCoins.length + data.labels.fees.length + 2) * size * MONO_ADVANCE <= barWidth;
+    marks.push(label('new-label', kx, under, data.labels.newCoins, 'g-label g-label--btc'));
+    marks.push(
+        label('fees-label', w, fits ? under : under + size * 1.5, data.labels.fees, 'g-label g-label--cool', 'end'),
+    );
 
     return gauge(view, {
         marks,
-        rebuild: `block:${range ? range.length : 0}:${data.fees === null ? 'n' : 'f'}`,
+        rebuild,
         build: 'grow',
         className: 'gauge-block',
-        summary: `new=${px(w - feeWidth)};fees=${px(feeWidth)};median=${px(median)}`,
+        summary: summary(side, feeWidth),
     });
 }

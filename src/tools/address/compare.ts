@@ -40,7 +40,6 @@ function why(result: Extract<Comparison, { kind: 'differ' }>): string {
 export function mountCompare(root: HTMLElement, mainInput: HTMLInputElement): { update: () => void } {
     const section = find(root, '#address-compare');
     section.innerHTML = renderCompare().value;
-    section.hidden = false;
     const input = find<HTMLInputElement>(root, '#compare-input');
     const pasteButton = find<HTMLButtonElement>(root, '#compare-paste');
     const guard = find(root, '#compare-guard');
@@ -60,6 +59,12 @@ export function mountCompare(root: HTMLElement, mainInput: HTMLInputElement): { 
 
     function update(): void {
         guard.hidden = true;
+        section.hidden = mainInput.value.trim() === '';
+        if (section.hidden) {
+            input.value = '';
+            result.hidden = true;
+            return;
+        }
         if (detectSecret(input.value)) {
             input.value = '';
             guard.textContent = ADDRESS.secret;
@@ -68,10 +73,6 @@ export function mountCompare(root: HTMLElement, mainInput: HTMLInputElement): { 
         rows.hidden = true;
         if (input.value.trim() === '') {
             result.hidden = true;
-            return;
-        }
-        if (mainInput.value.trim() === '') {
-            show('note', COMPARE.needsFirst, '');
             return;
         }
         const comparison = compareAddresses(mainInput.value, input.value);

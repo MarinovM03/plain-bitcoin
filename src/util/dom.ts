@@ -19,6 +19,7 @@ export function link(text: string, href: string): HTMLAnchorElement {
     const anchor = document.createElement('a');
     anchor.href = href;
     anchor.textContent = text;
+    anchor.target = '_blank';
     anchor.rel = 'noopener noreferrer';
     return anchor;
 }

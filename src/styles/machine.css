@@ -507,7 +507,7 @@
         height: min(28rem, calc(100svh - var(--chrome, 3.5rem) - 2.5rem));
     }
 
-    /* A block is one bar and one strip: the frame fits them, with no tall plate around a short drawing. */
+    /* The block's plot sets its own height, so the frame fits the drawing with no tall plate around it. */
     .tool.tool--block .tool__screen > .picture {
         height: auto;
     }

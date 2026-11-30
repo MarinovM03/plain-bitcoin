@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { squaresFor } from '../src/model/block.ts';
 import { subsidy } from '../src/model/supply.ts';
 import { BLOCK, PICTURE, TOOLS } from '../src/ui/copy.ts';
 import { BLOCK_TEXT } from '../src/ui/copy-block.ts';
@@ -8,6 +9,8 @@ import { FAKE_BLOCK_FEES, FAKE_HEIGHT, FAKE_POOL, fakeHash, fakeHeightApi } from
 import { fakePriceApi } from './price-api.ts';
 
 const txs = (height: number) => 1200 + (height % 7) * 550;
+const SAID = BLOCK_TEXT.squares(squaresFor(txs(FAKE_HEIGHT)).per);
+const RECENT = (height: number) => `https://mempool.space/api/v1/blocks/${height}`;
 const HEIGHT = formatWhole(FAKE_HEIGHT);
 const NEW_COINS = formatBtcExact(subsidy(FAKE_HEIGHT));
 const FEES = formatBtcExact(FAKE_BLOCK_FEES);
@@ -53,12 +56,15 @@ test('shows the newest block: its transactions, pool, reward split and fee rates
     await expect(numbers.locator('.stat', { hasText: BLOCK_TEXT.rows.range })).toContainText('1.52 to 141 sat/vB');
     await expect(numbers.locator('.stat', { hasText: BLOCK_TEXT.rows.fees })).toContainText(/% of the reward$/);
     await expect(page.locator('.picture')).toHaveAttribute('data-picture', 'block');
-    await expect(page.locator('#picture-caption')).toContainText('Blue: fees,');
+    await expect(page.locator('#picture-caption')).toContainText(`${SAID}, lowest fee rate at the bottom`);
     await expect(page.locator('#picture-plot .gauge-block')).toBeVisible();
+    const { squares } = squaresFor(txs(FAKE_HEIGHT));
+    await expect(page.locator('.picture')).toHaveAttribute('data-summary', new RegExp(`^squares=${squares};`));
+    await expect(page.locator('#picture-plot .g-tone--5').first()).toBeVisible();
     await expect(page.locator('#tool-source')).toContainText('Pool and fees: mempool.space');
     await expect(page.locator('[data-share="print"]')).toBeEnabled();
     await expect(page.locator('.privacy-line')).toHaveText(TOOLS.block.privacy);
-    expect(chain.details).toEqual([`https://mempool.space/api/v1/block/${fakeHash(FAKE_HEIGHT)}`]);
+    expect(chain.details).toEqual([RECENT(FAKE_HEIGHT)]);
     expect(await overflow(page)).toBe(0);
     expect(realProblems(problems)).toEqual([]);
 });
@@ -71,14 +77,15 @@ test('when only Blockstream answers, it shows the block and says the fees were n
         `Block ${HEIGHT} holds ${formatWhole(txs(FAKE_HEIGHT))} transactions and was found 4 min ago.`,
     );
     await expect(page.locator('#tool-result-detail')).toHaveText(BLOCK_TEXT.detailNoFees(NEW_COINS));
-    await expect(page.locator('#picture-caption')).toHaveText(BLOCK_TEXT.captionNoFees);
+    await expect(page.locator('#picture-caption')).toHaveText(BLOCK_TEXT.captionNoFees(SAID));
+    await expect(page.locator('#picture-plot .g-tone--plain').first()).toBeVisible();
     await expect(page.locator('#tool-source')).toContainText('Block: blockstream.info');
     expect(chain.details).toEqual([]);
 });
 
 test('a failed pool and fees request leaves the block itself on screen', async ({ page }) => {
     await fakeHeightApi(page);
-    await page.route(/^https:\/\/mempool\.space\/api\/v1\/block\//, (route) => route.abort());
+    await page.route(/^https:\/\/mempool\.space\/api\/v1\/blocks\//, (route) => route.abort());
     const problems = watch(page);
     await page.goto('/block');
     await expect(page.locator('#tool-result-figure')).toHaveText(/ transactions$/);
@@ -99,9 +106,13 @@ test('offline, there is no block to show and nothing to print', async ({ page })
     await expect(page.locator('#tool-result')).toHaveText(BLOCK_TEXT.estimated);
     await expect(page.locator('[data-share="print"]')).toBeDisabled();
     await expect(page.locator('#block-detail')).toBeHidden();
+    await expect(page.locator('#block-explorer')).toBeHidden();
 });
 
-test('a new block replaces the old one and asks for its fees once', async ({ page, browserName }) => {
+test('a new block replaces the old one and asks for the fees once, but a picked block stays', async ({
+    page,
+    browserName,
+}) => {
     test.skip(
         browserName === 'webkit',
         'Under the fake clock the page never renders in WebKit; polling is unit tested',
@@ -118,10 +129,67 @@ test('a new block replaces the old one and asks for its fees once', async ({ pag
     await expect(page.locator('#tool-result')).toContainText(`Block ${formatWhole(FAKE_HEIGHT + 1)} `);
     await expect(page.locator('#tool-result')).toContainText(FAKE_POOL);
     await page.clock.runFor(46_000);
-    expect(chain.details).toEqual([
-        `https://mempool.space/api/v1/block/${fakeHash(FAKE_HEIGHT)}`,
-        `https://mempool.space/api/v1/block/${fakeHash(FAKE_HEIGHT + 1)}`,
-    ]);
+    expect(chain.details).toEqual([RECENT(FAKE_HEIGHT), RECENT(FAKE_HEIGHT + 1)]);
+
+    await page.getByRole('button', { name: new RegExp(`^Block ${HEIGHT}, `) }).click();
+    chain.height += 1;
+    await page.clock.runFor(46_000);
+    await expect(page.locator('#block-pick-row .pick').first()).toHaveAttribute('data-height', String(FAKE_HEIGHT + 2));
+    await expect(page.locator('#tool-result')).toContainText(`Block ${HEIGHT} `);
+    await expect(page.locator('#block-pick-row .pick[aria-pressed="true"]')).toHaveAttribute(
+        'data-height',
+        String(FAKE_HEIGHT),
+    );
+});
+
+test('the recent blocks open one by one from the same answer, by tap or keyboard', async ({ page }) => {
+    const chain = await fakeHeightApi(page);
+    const problems = watch(page);
+    await page.goto('/block');
+    const picks = page.locator('#block-pick-row .pick');
+    await expect(picks).toHaveCount(8);
+    await expect(picks.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(picks.locator('.pick__age')).toHaveText(
+        [4, 13, 22, 31, 40, 49, 58, 67].map((min) => BLOCK_TEXT.pickAge(min * 60 + 30)),
+    );
+    await expect(page.locator('#tool-result .result__pool')).toHaveText(FAKE_POOL);
+    await expect(page.locator('#tool-result .result__age')).toHaveText('4 min ago');
+    const explorer = page.getByRole('link', { name: BLOCK.explorer });
+    await expect(explorer).toHaveAttribute('href', `https://mempool.space/block/${fakeHash(FAKE_HEIGHT)}`);
+    await expect(explorer).toHaveAttribute('target', '_blank');
+    await expect(page.getByRole('heading', { name: BLOCK.pick })).toBeVisible();
+    for (const box of await picks.evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().height),
+    ))
+        expect(box).toBeGreaterThanOrEqual(44);
+
+    const older = FAKE_HEIGHT - 2;
+    const third = page.getByRole('button', { name: new RegExp(`^Block ${formatWhole(older)}, `) });
+    await third.click();
+    await expect(third).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#tool-result .result__pool')).toHaveText('Pool 2');
+    await expect(page.locator('#tool-result .result__age')).toHaveText('22 min ago');
+    await expect(explorer).toHaveAttribute('href', `https://mempool.space/block/${fakeHash(older)}`);
+    await expect(picks.first()).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#tool-result')).toHaveText(
+        `Block ${formatWhole(older)} holds ${formatWhole(txs(older))} transactions and was found by Pool 2 22 min ago.`,
+    );
+    await expect(page.locator('#block-numbers .stat', { hasText: BLOCK_TEXT.rows.height })).toContainText(
+        formatWhole(older),
+    );
+    await expect(page.locator('.picture')).toHaveAttribute(
+        'data-summary',
+        new RegExp(`^squares=${squaresFor(txs(older)).squares};`),
+    );
+    await expect(page.locator('[data-share="print"]')).toBeEnabled();
+
+    await third.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#tool-result')).toContainText(`Block ${formatWhole(older + 1)} `);
+    expect(chain.details).toEqual([RECENT(FAKE_HEIGHT)]);
+    expect(await overflow(page)).toBe(0);
+    expect(realProblems(problems)).toEqual([]);
 });
 
 test('home: the tile counts the transactions and draws the reward, and the top bar and strip open the page', async ({

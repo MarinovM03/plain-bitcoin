@@ -31,17 +31,29 @@ export const BLOCK_TEXT = {
     range: (low: string, high: string) => `${low} to ${high} sat/vB`,
     share: (percent: string) => `${percent} of the reward`,
     labels: {
+        key: 'Fee rate paid, sat/vB',
+        bands: ['Lowest 10%', '10 to 25%', '25 to 50%', '50 to 75%', '75 to 90%', 'Top 10%'],
+        rates: (low: string, high: string) => (low === high ? low : `${low} to ${high}`),
         reward: 'Reward',
         newCoins: (amount: string) => `New coins ${amount}`,
         fees: (amount: string) => `Fees ${amount}`,
         feesUnknown: 'Fees not reported',
-        range: 'Fee rates paid, sat/vB',
-        median: (rate: string) => `Median ${rate}`,
     },
-    caption: (share: string) =>
-        `Orange: new coins, set by the protocol. Blue: fees, ${share} of the reward. Below, every fee rate paid in the block, lowest to highest, on a log scale; the band is the middle half, the dot the median.`,
-    captionNoFees:
-        'Orange: new coins, set by the protocol. The fees were not reported, so the bar shows new coins only.',
+    squares: (per: number) => (per === 1 ? 'One square per transaction' : `One square per ${per} transactions`),
+    caption: (squares: string, share: string) =>
+        `${squares}, lowest fee rate at the bottom: the brighter the blue, the more it paid per vbyte. The bar is what the miner was paid: orange new coins, blue fees, ${share} of it.`,
+    captionNoFees: (squares: string) =>
+        `${squares}. mempool.space did not report the fee rates, so the squares are plain and the bar shows the new coins only.`,
+    captionNoRates: (squares: string, share: string) =>
+        `${squares}. mempool.space did not report the fee rates, so the squares are plain. The bar is what the miner was paid: orange new coins, blue fees, ${share} of it.`,
+    pick: (height: string, txs: string | null, age: string | null) =>
+        `Block ${height}${txs ? `, ${txs}` : ''}${age ? `, found ${age}` : ''}`,
+    pickAge: (seconds: number) => {
+        const minutes = Math.max(0, Math.floor(seconds / 60));
+        if (minutes < 1) return '<1 min ago';
+        return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)}h ${minutes % 60}m ago`;
+    },
+    pickTxs: (count: number) => `${count < 1000 ? count : `${(count / 1000).toFixed(count < 10_000 ? 1 : 0)}k`} tx`,
     source: (api: string, clock: string, detail: boolean) =>
         `Block: ${api}, read at ${clock}${detail ? '. Pool and fees: mempool.space' : ''}. New coins worked out from the height.`,
 } as const;

@@ -194,12 +194,9 @@ function swap(text: string, at: number, char: string): string {
 test('compare finds the same address, ignoring case in bc1 and a bitcoin: link', async ({ page }) => {
     const { external, problems } = watch(page);
     const result = page.locator('#compare-result');
-    await page.getByLabel(COMPARE.field).fill(SEGWIT);
-    await expect(page.locator('#compare-verdict')).toHaveText(COMPARE.needsFirst);
-    await expect(result).toHaveAttribute('data-state', 'note');
-    await expect(page.locator('#compare-rows')).toBeHidden();
-
+    await expect(page.locator('#address-compare')).toBeHidden();
     await page.getByLabel(ADDRESS.field).fill(SEGWIT);
+    await page.getByLabel(COMPARE.field).fill(SEGWIT);
     await expect(result).toHaveAttribute('data-state', 'same');
     await expect(page.locator('#compare-verdict')).toHaveText(COMPARE.same);
     await expect(page.locator('#compare-why')).toHaveText(COMPARE.sameWhy);
@@ -246,7 +243,9 @@ test('compare marks only an inserted character, and a case change in a legacy ad
     await expect(page.locator('#compare-second mark')).toHaveText(['Z']);
 });
 
-test('compare clears a seed in its field and refuses a huge paste', async ({ page }) => {
+test('compare clears a seed in its field, refuses a huge paste and goes away with the main address', async ({
+    page,
+}) => {
     const { external } = watch(page);
     const field = page.getByLabel(COMPARE.field);
     await page.getByLabel(ADDRESS.field).fill(SEGWIT);
@@ -259,7 +258,11 @@ test('compare clears a seed in its field and refuses a huge paste', async ({ pag
     await expect(page.locator('#compare-guard')).toBeHidden();
     await expect(page.locator('#compare-verdict')).toHaveText(COMPARE.long);
     await page.getByLabel(ADDRESS.field).fill('');
-    await expect(page.locator('#compare-verdict')).toHaveText(COMPARE.needsFirst);
+    await expect(page.locator('#address-compare')).toBeHidden();
+    await page.getByLabel(ADDRESS.field).fill(SEGWIT);
+    await expect(page.locator('#address-compare')).toBeVisible();
+    await expect(field).toHaveValue('');
+    await expect(page.locator('#compare-result')).toBeHidden();
     expect(external).toEqual([]);
 });
 

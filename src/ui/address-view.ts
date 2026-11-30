@@ -66,7 +66,7 @@ export function renderAddressDetail(): SafeHtml {
         <button id="address-lookup" class="button button--block" type="button" disabled>${ADDRESS.lookUp}</button>
         <p id="address-lookup-status" class="source-line" role="status" hidden></p>
         <dl id="address-chain" class="stats" hidden></dl>
-        <a id="address-explorer" class="lookup__link" href="https://mempool.space/" rel="noopener noreferrer" hidden>${ADDRESS.explorer}</a>
+        <a id="address-explorer" class="lookup__link" href="https://mempool.space/" target="_blank" rel="noopener noreferrer" hidden>${ADDRESS.explorer} <span aria-hidden="true">↗</span></a>
     </section>
 </div>`;
 }

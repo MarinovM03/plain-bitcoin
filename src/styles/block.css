@@ -1,0 +1,188 @@
+.block-pick {
+    display: grid;
+    gap: 0.5rem;
+    container-type: inline-size;
+}
+
+.block-pick[hidden] {
+    display: none;
+}
+
+.block-pick__title {
+    color: var(--ink-dim);
+    font-size: var(--step-small);
+    font-weight: 500;
+}
+
+.block-pick__row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.375rem;
+}
+
+@container (min-width: 42rem) {
+    .block-pick__row {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+}
+
+.pick {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: start;
+    min-width: 0;
+    min-height: var(--tap);
+    padding: 0.375rem;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-control);
+    background: var(--plate);
+    color: var(--ink-dim);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        border-color var(--duration) var(--ease),
+        background-color var(--duration) var(--ease);
+}
+
+.pick:focus-visible {
+    outline: 2px solid var(--btc);
+    outline-offset: 2px;
+}
+
+.pick[aria-pressed="true"] {
+    border-color: var(--btc);
+    background: color-mix(in srgb, var(--btc) 8%, var(--plate));
+}
+
+.pick__box {
+    position: relative;
+    width: 100%;
+    height: 1.75rem;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--well);
+}
+
+.pick__fill {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(var(--fill, 0) * 100%);
+    min-height: 2px;
+    background: color-mix(in srgb, var(--ink-cool) 55%, var(--well));
+    transition: height 480ms var(--ease);
+}
+
+.pick[aria-pressed="true"] .pick__fill {
+    background: var(--btc);
+}
+
+.pick__age,
+.pick__height,
+.pick__txs {
+    max-width: 100%;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.pick__age {
+    color: var(--btc);
+}
+
+.pick__height {
+    color: var(--ink);
+}
+
+.pick[aria-pressed="true"] .pick__height {
+    color: var(--btc);
+}
+
+@media (hover: hover) {
+    .pick:hover {
+        border-color: var(--ink-dim);
+    }
+
+    .pick[aria-pressed="true"]:hover {
+        border-color: var(--btc);
+    }
+}
+
+.result__pool {
+    padding: 0.0625em 0.4em;
+    border: 1px solid color-mix(in srgb, var(--ink-cool) 45%, var(--edge));
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--ink-cool) 16%, var(--plate));
+    color: var(--ink);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.block-explorer {
+    color: var(--ink);
+    font-size: var(--step-small);
+}
+
+.block-explorer[hidden] {
+    display: none;
+}
+
+.result__age {
+    color: var(--btc);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* The squares take the plot's width on a phone, with the key and the reward under them. */
+.tool--block .picture__plot {
+    height: calc(min(100vw - 3.75rem, 20rem) + 16.5rem);
+}
+
+.stats--grid {
+    column-gap: 1.5rem;
+}
+
+@container (min-width: 26rem) {
+    .stats--grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .stats--grid .stat {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        border-top: 1px solid var(--edge);
+    }
+
+    .stats--grid .stat dd {
+        font-size: 1.0625rem;
+        text-align: left;
+    }
+}
+
+.tool--block .details {
+    container-type: inline-size;
+}
+
+@media (orientation: landscape) and (max-height: 32rem) {
+    .tool--block .picture__plot {
+        height: auto;
+        min-height: 0;
+    }
+}
+
+@media (min-width: 64rem) {
+    .tool--block .picture__plot {
+        height: 22rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pick,
+    .pick__fill {
+        transition: none;
+    }
+}

@@ -66,6 +66,25 @@ test('the footer offers a follow link, every tool by name and the privacy line',
     await expect(footer.getByText(FOOTER.privacy)).toBeVisible();
 });
 
+test('every link that leaves the site opens in a new tab, so the page and its answer stay open', async ({ page }) => {
+    for (const path of ['/', ...TOOL_IDS.map((id) => `/${id}`)]) {
+        await page.goto(`${path}?hero=still`);
+        await expect(page.locator('#status')).toHaveAttribute('data-state', 'live');
+        const offsite = await page
+            .locator('a[href^="http"]')
+            .evaluateAll((links) =>
+                links
+                    .filter((link) => new URL((link as HTMLAnchorElement).href).origin !== window.location.origin)
+                    .map(
+                        (link) =>
+                            `${link.getAttribute('target')} ${link.getAttribute('rel')} ${link.getAttribute('href')}`,
+                    ),
+            );
+        expect(offsite.length).toBeGreaterThan(0);
+        for (const entry of offsite) expect(entry).toMatch(/^_blank noopener noreferrer /);
+    }
+});
+
 test('only the bar, the canvas and a machine scene are pinned, so a short screen never traps the page', async ({
     page,
 }) => {
