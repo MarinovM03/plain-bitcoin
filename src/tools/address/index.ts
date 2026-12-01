@@ -14,6 +14,7 @@ import { siteAddress } from '../../postcard/site.ts';
 import { type AddressText, addressText } from '../../postcard/words.ts';
 import { ADDRESS_SAMPLES } from '../../ui/address-view.ts';
 import { ADDRESS, PICTURE } from '../../ui/copy.ts';
+import { ADDRESS_TEXT } from '../../ui/copy-address.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { find } from '../../util/dom.ts';
 import { formatBtcExact, formatSats, formatUtcStamp } from '../../util/format.ts';
@@ -44,25 +45,27 @@ function partLabel(part: AddressPart, analysis: Address | InvalidAddress): strin
     const valid = analysis.kind === 'address' ? analysis : null;
     switch (part.role) {
         case 'hrp':
-            return valid ? ADDRESS.parts.hrp(ADDRESS.networks[valid.network]) : ADDRESS.parts.hrpUnknown;
+            return valid ? ADDRESS_TEXT.parts.hrp(ADDRESS_TEXT.networks[valid.network]) : ADDRESS_TEXT.parts.hrpUnknown;
         case 'separator':
-            return ADDRESS.parts.separator;
+            return ADDRESS_TEXT.parts.separator;
         case 'version':
             return valid?.witnessVersion != null
-                ? ADDRESS.parts.version(valid.witnessVersion)
-                : ADDRESS.parts.versionUnknown;
+                ? ADDRESS_TEXT.parts.version(valid.witnessVersion)
+                : ADDRESS_TEXT.parts.versionUnknown;
         case 'program':
             return valid && valid.type !== 'p2pkh' && valid.type !== 'p2sh'
-                ? ADDRESS.parts.program(valid.programBytes, ADDRESS.programs[valid.type])
-                : ADDRESS.parts.programUnknown;
+                ? ADDRESS_TEXT.parts.program(valid.programBytes, ADDRESS_TEXT.programs[valid.type])
+                : ADDRESS_TEXT.parts.programUnknown;
         case 'checksum':
-            return valid ? ADDRESS.parts.checksum(ADDRESS.encodings[valid.encoding]) : ADDRESS.parts.checksumBad;
+            return valid
+                ? ADDRESS_TEXT.parts.checksum(ADDRESS_TEXT.encodings[valid.encoding])
+                : ADDRESS_TEXT.parts.checksumBad;
         case 'prefix':
             return valid
-                ? ADDRESS.parts.prefix(ADDRESS.types[valid.type], ADDRESS.networks[valid.network])
-                : ADDRESS.parts.prefixUnknown;
+                ? ADDRESS_TEXT.parts.prefix(ADDRESS_TEXT.types[valid.type], ADDRESS_TEXT.networks[valid.network])
+                : ADDRESS_TEXT.parts.prefixUnknown;
         case 'body':
-            return ADDRESS.parts.body;
+            return ADDRESS_TEXT.parts.body;
     }
 }
 
@@ -81,12 +84,12 @@ function whyInvalid(analysis: InvalidAddress): string {
     const position = (analysis.suspect ?? 0) + 1;
     switch (analysis.reason) {
         case 'checksum':
-            if (analysis.encoding === 'base58check') return ADDRESS.why.checksumBase58;
-            return analysis.suspect === null ? ADDRESS.why.checksumBech32 : ADDRESS.why.checksumAt(position);
+            if (analysis.encoding === 'base58check') return ADDRESS_TEXT.why.checksumBase58;
+            return analysis.suspect === null ? ADDRESS_TEXT.why.checksumBech32 : ADDRESS_TEXT.why.checksumAt(position);
         case 'characters':
-            return ADDRESS.why.characters(position, analysis.encoding);
+            return ADDRESS_TEXT.why.characters(position, analysis.encoding);
         default:
-            return ADDRESS.why[analysis.reason];
+            return ADDRESS_TEXT.why[analysis.reason];
     }
 }
 
@@ -194,7 +197,7 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
             rows.push({
                 swatch: 'checksum',
                 text: analysis.text.charAt(suspect),
-                label: ADDRESS.parts.suspect(suspect + 1),
+                label: ADDRESS_TEXT.parts.suspect(suspect + 1),
                 bad: true,
             });
         }
@@ -210,18 +213,18 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
                 span(bytes.checksum, `part part--checksum${checksumBad ? ' part--bad' : ''}`),
             );
             rows.push(
-                { swatch: 'version', text: bytes.version, label: ADDRESS.parts.bytesVersion },
+                { swatch: 'version', text: bytes.version, label: ADDRESS_TEXT.parts.bytesVersion },
                 {
                     swatch: 'program',
                     text: shorten(bytes.hash),
                     label: hashOf
-                        ? ADDRESS.parts.bytesHash(ADDRESS.hashes[analysis.type as 'p2pkh' | 'p2sh'])
-                        : ADDRESS.parts.bytesHashUnknown,
+                        ? ADDRESS_TEXT.parts.bytesHash(ADDRESS_TEXT.hashes[analysis.type as 'p2pkh' | 'p2sh'])
+                        : ADDRESS_TEXT.parts.bytesHashUnknown,
                 },
                 {
                     swatch: 'checksum',
                     text: bytes.checksum,
-                    label: checksumBad ? ADDRESS.parts.bytesChecksumBad : ADDRESS.parts.bytesChecksum,
+                    label: checksumBad ? ADDRESS_TEXT.parts.bytesChecksumBad : ADDRESS_TEXT.parts.bytesChecksum,
                     bad: checksumBad,
                 },
             );
@@ -253,12 +256,12 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
         if (next && mainnet) explorer.href = explorerUrl(next.text);
         if (next && !mainnet && next.network !== 'mainnet') {
             lookupStatus.hidden = false;
-            lookupStatus.textContent = ADDRESS.lookupMainnet;
+            lookupStatus.textContent = ADDRESS_TEXT.lookupMainnet;
         }
         about.hidden = next === null;
-        about.textContent = next ? ADDRESS.about[next.type] : '';
+        about.textContent = next ? ADDRESS_TEXT.about[next.type] : '';
         multisig.hidden = !next || !MULTISIG_TYPES.has(next.type);
-        source.textContent = next ? ADDRESS.source(ADDRESS.specs[next.encoding]) : ADDRESS.sourceIdle;
+        source.textContent = next ? ADDRESS_TEXT.source(ADDRESS_TEXT.specs[next.encoding]) : ADDRESS.sourceIdle;
     }
 
     function updateCard(): void {
@@ -276,7 +279,7 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
             checksumBad: false,
         } as const;
         if (analysis.kind === 'address') {
-            const kind = ADDRESS.figures[analysis.type];
+            const kind = ADDRESS_TEXT.figures[analysis.type];
             big.textContent = kind;
             picture.set(
                 { ...empty, text: analysis.text, roles: charRoles(analysis), state: 'valid', kind },
@@ -285,7 +288,7 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
             return;
         }
         if (analysis.kind === 'invalid') {
-            const kind = analysis.reason === 'checksum' ? ADDRESS.figures.checksum : ADDRESS.figures.invalid;
+            const kind = analysis.reason === 'checksum' ? ADDRESS_TEXT.figures.checksum : ADDRESS_TEXT.figures.invalid;
             big.textContent = kind;
             picture.set(
                 {
@@ -301,8 +304,8 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
             );
             return;
         }
-        if (analysis.kind === 'lightning') big.textContent = ADDRESS.figures.lightning;
-        else if (analysis.kind === 'extended-public') big.textContent = ADDRESS.figures.extendedPublic;
+        if (analysis.kind === 'lightning') big.textContent = ADDRESS_TEXT.figures.lightning;
+        else if (analysis.kind === 'extended-public') big.textContent = ADDRESS_TEXT.figures.extendedPublic;
         else big.textContent = EMPTY_FIGURE;
         picture.set(empty, PICTURE.addressEmpty);
     }
@@ -312,9 +315,9 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
         renderScene(analysis);
         if (analysis.kind === 'secret') {
             input.value = '';
-            showGuard(ADDRESS.secret);
+            showGuard(ADDRESS_TEXT.secret);
         }
-        if (analysis.kind === 'extended-public') showGuard(ADDRESS.extendedPublic);
+        if (analysis.kind === 'extended-public') showGuard(ADDRESS_TEXT.extendedPublic);
         setAddress(analysis.kind === 'address' ? analysis : null);
         renderParts(analysis.kind === 'address' || analysis.kind === 'invalid' ? analysis : null);
         updateCard();
@@ -324,16 +327,16 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
                 showResult(null, ADDRESS.empty);
                 break;
             case 'extended-public':
-                showResult(ADDRESS.extendedPublicHeadline, ADDRESS.extendedPublic);
+                showResult(ADDRESS_TEXT.extendedPublicHeadline, ADDRESS_TEXT.extendedPublic);
                 break;
             case 'lightning':
-                showResult(ADDRESS.lightningHeadline, ADDRESS.lightningDetail);
+                showResult(ADDRESS_TEXT.lightningHeadline, ADDRESS_TEXT.lightningDetail);
                 break;
             case 'address':
                 if (text) showResult(text.headline, text.detail);
                 break;
             case 'invalid':
-                showResult(ADDRESS.invalid[analysis.reason], whyInvalid(analysis));
+                showResult(ADDRESS_TEXT.invalid[analysis.reason], whyInvalid(analysis));
                 break;
         }
         compare.update();
@@ -362,20 +365,20 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
 
     function showStats(stats: ChainStats, checkedAt: number): void {
         const rows = [
-            row(ADDRESS.rows.balance, amount(stats.balance)),
-            row(ADDRESS.rows.received, amount(stats.received)),
-            row(ADDRESS.rows.sent, amount(stats.sent)),
-            row(ADDRESS.rows.txs, ADDRESS.txs(stats.txCount)),
+            row(ADDRESS_TEXT.rows.balance, amount(stats.balance)),
+            row(ADDRESS_TEXT.rows.received, amount(stats.received)),
+            row(ADDRESS_TEXT.rows.sent, amount(stats.sent)),
+            row(ADDRESS_TEXT.rows.txs, ADDRESS_TEXT.txs(stats.txCount)),
         ];
         if (stats.pendingTxCount > 0) {
             const sign = stats.pendingChange < 0 ? '-' : '+';
             const change = `${sign}${formatBtcExact(Math.abs(stats.pendingChange))}`;
-            rows.push(row(ADDRESS.rows.pending, ADDRESS.pending(stats.pendingTxCount, change)));
+            rows.push(row(ADDRESS_TEXT.rows.pending, ADDRESS_TEXT.pending(stats.pendingTxCount, change)));
         }
         chain.replaceChildren(...rows);
         chain.hidden = false;
         lookupStatus.hidden = false;
-        lookupStatus.textContent = ADDRESS.lookupChecked(formatUtcStamp(checkedAt));
+        lookupStatus.textContent = ADDRESS_TEXT.lookupChecked(formatUtcStamp(checkedAt));
     }
 
     async function lookUp(): Promise<void> {
@@ -384,14 +387,14 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
         const controller = new AbortController();
         lookup = controller;
         lookupButton.disabled = true;
-        lookupButton.textContent = ADDRESS.lookingUp;
+        lookupButton.textContent = ADDRESS_TEXT.lookingUp;
         try {
             const stats = await fetchChainStats(window.fetch.bind(window), address.text, controller.signal);
             if (lookup === controller) showStats(stats, Date.now());
         } catch {
             if (lookup === controller) {
                 lookupStatus.hidden = false;
-                lookupStatus.textContent = ADDRESS.lookupFailed;
+                lookupStatus.textContent = ADDRESS_TEXT.lookupFailed;
             }
         } finally {
             if (lookup === controller) {
@@ -405,7 +408,7 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
         try {
             input.value = await navigator.clipboard.readText();
         } catch {
-            showGuard(ADDRESS.pasteBlocked);
+            showGuard(ADDRESS_TEXT.pasteBlocked);
             return;
         }
         await analyse();

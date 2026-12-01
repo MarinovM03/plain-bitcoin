@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { ADDRESS_SAMPLES } from '../src/ui/address-view.ts';
 import { ADDRESS } from '../src/ui/copy.ts';
+import { ADDRESS_TEXT } from '../src/ui/copy-address.ts';
 import { COMPARE } from '../src/ui/copy-compare.ts';
 import { realProblems } from './console.ts';
 import { fakeHeightApi, isStatusFeed } from './height-api.ts';
@@ -66,8 +67,8 @@ test('decodes offline and asks mempool.space only after the tap', async ({ page 
     const input = page.getByLabel(ADDRESS.field);
 
     await input.fill(TAPROOT);
-    await expect(page.locator('#tool-result')).toHaveText(ADDRESS.headline(ADDRESS.types.p2tr));
-    await expect(page.locator('#tool-result-detail')).toHaveText(ADDRESS.detail('Bitcoin mainnet', 'Bech32m'));
+    await expect(page.locator('#tool-result')).toHaveText(ADDRESS_TEXT.headline(ADDRESS_TEXT.types.p2tr));
+    await expect(page.locator('#tool-result-detail')).toHaveText(ADDRESS_TEXT.detail('Bitcoin mainnet', 'Bech32m'));
     await expect(page.locator('#address-text .part')).toHaveText([
         'bc',
         '1',
@@ -80,7 +81,7 @@ test('decodes offline and asks mempool.space only after the tap', async ({ page 
     await expect(page.locator('#address-explorer')).toHaveAttribute('href', `https://mempool.space/address/${TAPROOT}`);
 
     await input.fill(SEGWIT);
-    await expect(page.locator('#tool-result')).toHaveText(ADDRESS.headline(ADDRESS.types.p2wpkh));
+    await expect(page.locator('#tool-result')).toHaveText(ADDRESS_TEXT.headline(ADDRESS_TEXT.types.p2wpkh));
     await page.waitForTimeout(1000);
     expect(external).toEqual([]);
 
@@ -101,15 +102,15 @@ test('each sample fills the field and is decoded as its type, with nothing sent'
     for (const type of Object.keys(ADDRESS_SAMPLES) as (keyof typeof ADDRESS_SAMPLES)[]) {
         await page.getByRole('button', { name: ADDRESS.samples[type], exact: true }).click();
         await expect(page.getByLabel(ADDRESS.field)).toHaveValue(ADDRESS_SAMPLES[type]);
-        await expect(page.locator('#tool-result')).toHaveText(ADDRESS.headline(ADDRESS.types[type]));
+        await expect(page.locator('#tool-result')).toHaveText(ADDRESS_TEXT.headline(ADDRESS_TEXT.types[type]));
     }
     expect(external).toEqual([]);
 });
 
 test('a one-character typo is a checksum failure with the character marked', async ({ page }) => {
     await page.getByLabel(ADDRESS.field).fill(TYPO);
-    await expect(page.locator('#tool-result')).toHaveText(ADDRESS.invalid.checksum);
-    await expect(page.locator('#tool-result-detail')).toHaveText(ADDRESS.why.checksumAt(21));
+    await expect(page.locator('#tool-result')).toHaveText(ADDRESS_TEXT.invalid.checksum);
+    await expect(page.locator('#tool-result-detail')).toHaveText(ADDRESS_TEXT.why.checksumAt(21));
     await expect(page.locator('#address-text .part--suspect')).toHaveText('q');
     await expect(page.locator('#address-text .part--checksum')).toHaveText('zk5jj0');
     await expect(page.getByRole('button', { name: ADDRESS.lookUp })).toBeDisabled();
@@ -119,7 +120,7 @@ test('a one-character typo is a checksum failure with the character marked', asy
 
 test('a Lightning invoice is named as one, not decoded', async ({ page }) => {
     await page.getByLabel(ADDRESS.field).fill(INVOICE);
-    await expect(page.locator('#tool-result')).toHaveText(ADDRESS.lightningHeadline);
+    await expect(page.locator('#tool-result')).toHaveText(ADDRESS_TEXT.lightningHeadline);
     await expect(page.locator('#address-parts')).toBeHidden();
     await expect(page.getByRole('button', { name: ADDRESS.lookUp })).toBeDisabled();
 });
@@ -129,9 +130,9 @@ test('the secrets guard clears a seed phrase or private key and sends nothing', 
     const input = page.getByLabel(ADDRESS.field);
     for (const secret of [MADE_UP_SEED, madeUpExtended('xprv')]) {
         await input.fill(SEGWIT);
-        await expect(page.locator('#tool-result')).toHaveText(ADDRESS.headline(ADDRESS.types.p2wpkh));
+        await expect(page.locator('#tool-result')).toHaveText(ADDRESS_TEXT.headline(ADDRESS_TEXT.types.p2wpkh));
         await input.fill(secret);
-        await expect(page.locator('#address-guard')).toHaveText(ADDRESS.secret);
+        await expect(page.locator('#address-guard')).toHaveText(ADDRESS_TEXT.secret);
         await expect(input).toHaveValue('');
         await expect(page.locator('#tool-result')).toHaveText(ADDRESS.empty);
         await expect(page.locator('#address-parts')).toBeHidden();
@@ -157,13 +158,13 @@ test('the guard sees through hidden characters, numbering and labels, and Enter 
         `key: L${'x'.repeat(51)}`,
     ]) {
         await input.fill(secret);
-        await expect(page.locator('#address-guard')).toHaveText(ADDRESS.secret);
+        await expect(page.locator('#address-guard')).toHaveText(ADDRESS_TEXT.secret);
         await expect(input).toHaveValue('');
         await input.press('Enter');
     }
     await input.fill(SEGWIT);
     await input.press('Enter');
-    await expect(page.locator('#tool-result')).toHaveText(ADDRESS.headline(ADDRESS.types.p2wpkh));
+    await expect(page.locator('#tool-result')).toHaveText(ADDRESS_TEXT.headline(ADDRESS_TEXT.types.p2wpkh));
     await page.waitForTimeout(500);
     expect(external).toEqual([]);
     expect(page.url()).toMatch(/\/address$/);
@@ -179,10 +180,10 @@ test('a huge paste is answered at once and never looked up', async ({ page }) =>
     const { external } = watch(page);
     const input = page.getByLabel(ADDRESS.field);
     await input.fill('2'.repeat(100_000));
-    await expect(page.locator('#tool-result')).toHaveText(ADDRESS.invalid.long, { timeout: 3000 });
+    await expect(page.locator('#tool-result')).toHaveText(ADDRESS_TEXT.invalid.long, { timeout: 3000 });
     await expect(page.getByRole('button', { name: ADDRESS.lookUp })).toBeDisabled();
     await input.fill(`<svg onload=alert(1)><script>alert(2)</script>javascript:alert(3)\u0000‮`);
-    await expect(page.locator('#tool-result')).toHaveText(ADDRESS.invalid.unknown);
+    await expect(page.locator('#tool-result')).toHaveText(ADDRESS_TEXT.invalid.unknown);
     expect(await page.locator('svg[onload], #main script').count()).toBe(0);
     expect(external).toEqual([]);
 });
@@ -250,7 +251,7 @@ test('compare clears a seed in its field, refuses a huge paste and goes away wit
     const field = page.getByLabel(COMPARE.field);
     await page.getByLabel(ADDRESS.field).fill(SEGWIT);
     await field.fill(MADE_UP_SEED);
-    await expect(page.locator('#compare-guard')).toHaveText(ADDRESS.secret);
+    await expect(page.locator('#compare-guard')).toHaveText(ADDRESS_TEXT.secret);
     await expect(field).toHaveValue('');
     await expect(page.locator('#compare-result')).toBeHidden();
 
@@ -268,8 +269,8 @@ test('compare clears a seed in its field, refuses a huge paste and goes away wit
 
 test('an extended public key is not looked up', async ({ page }) => {
     await page.getByLabel(ADDRESS.field).fill(madeUpExtended('zpub'));
-    await expect(page.locator('#address-guard')).toHaveText(ADDRESS.extendedPublic);
-    await expect(page.locator('#tool-result')).toHaveText(ADDRESS.extendedPublicHeadline);
+    await expect(page.locator('#address-guard')).toHaveText(ADDRESS_TEXT.extendedPublic);
+    await expect(page.locator('#tool-result')).toHaveText(ADDRESS_TEXT.extendedPublicHeadline);
     await expect(page.getByRole('button', { name: ADDRESS.lookUp })).toBeDisabled();
 });
 
@@ -283,7 +284,7 @@ test('paste fills the field from the clipboard, and the postcard prints the type
     await page.evaluate((text) => navigator.clipboard.writeText(text), TAPROOT);
     await page.locator('#address-paste').click();
     await expect(page.getByLabel(ADDRESS.field)).toHaveValue(TAPROOT);
-    await expect(page.locator('#tool-result')).toHaveText(ADDRESS.headline(ADDRESS.types.p2tr));
+    await expect(page.locator('#tool-result')).toHaveText(ADDRESS_TEXT.headline(ADDRESS_TEXT.types.p2tr));
     await page.locator('#compare-paste').click();
     await expect(page.getByLabel(COMPARE.field)).toHaveValue(TAPROOT);
     await expect(page.locator('#compare-verdict')).toHaveText(COMPARE.same);
