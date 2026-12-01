@@ -1,7 +1,11 @@
 /// <reference types="vitest/config" />
+import { createHash } from 'node:crypto';
+import { readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import type { RouteId } from './src/app/routes.ts';
 import { TOKENS } from './src/styles/tokens.ts';
+import { pageAddresses, precacheFiles } from './src/sw/plan.ts';
 import { TOOL_IDS } from './src/tools/index.ts';
 import { OG_IMAGE, OG_PAGES, pageTitle, SHARE, SITE_DESCRIPTION, SITE_NAME, TOOLS } from './src/ui/copy.ts';
 import { renderHome } from './src/ui/home.ts';
@@ -68,6 +72,13 @@ const HEADERS = `/*
 
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: no-cache
 `;
 
 function contentSecurityPolicy(): Plugin {
@@ -86,6 +97,73 @@ function cloudflareHeaders(): Plugin {
         apply: 'build',
         generateBundle() {
             this.emitFile({ type: 'asset', fileName: '_headers', source: HEADERS });
+        },
+    };
+}
+
+const ICONS = [
+    { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+];
+
+function filesIn(folder: string): string[] {
+    return readdirSync(folder, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => relative(folder, join(entry.parentPath, entry.name)));
+}
+
+/**
+ * Install as an app: the manifest, the head links that point to it, and the service worker. The worker is built as
+ * its own `sw.js`, and this build's id, pages and files are written into it, so each deploy replaces the last cache.
+ */
+function installable(): Plugin {
+    let publicDir = '';
+    return {
+        name: 'plain-bitcoin:app',
+        apply: 'build',
+        enforce: 'post',
+        configResolved(config) {
+            publicDir = config.publicDir;
+        },
+        transformIndexHtml: () => [
+            { tag: 'link', attrs: { rel: 'manifest', href: '/manifest.webmanifest' }, injectTo: 'head' },
+            { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' }, injectTo: 'head' },
+        ],
+        generateBundle: {
+            order: 'post',
+            handler(_options, bundle) {
+                this.emitFile({
+                    type: 'asset',
+                    fileName: 'manifest.webmanifest',
+                    source: JSON.stringify({
+                        id: '/',
+                        name: SITE_NAME,
+                        short_name: SITE_NAME,
+                        description: SITE_DESCRIPTION,
+                        start_url: '/',
+                        scope: '/',
+                        display: 'standalone',
+                        background_color: TOKENS.void,
+                        theme_color: TOKENS.void,
+                        icons: ICONS,
+                    }),
+                });
+                const worker = bundle['sw.js'];
+                if (worker?.type !== 'chunk') throw new Error('sw.js was not built');
+                const files = precacheFiles([...Object.keys(bundle), ...(publicDir ? filesIn(publicDir) : [])]);
+                const pages = pageAddresses(TOOL_IDS);
+                const index = bundle['index.html'];
+                const version = createHash('sha256')
+                    .update(JSON.stringify(files))
+                    .update(index?.type === 'asset' ? String(index.source) : '')
+                    .digest('hex')
+                    .slice(0, 12);
+                worker.code = worker.code
+                    .replaceAll('__PB_VERSION__', JSON.stringify(version))
+                    .replaceAll('__PB_PAGES__', JSON.stringify(pages))
+                    .replaceAll('__PB_FILES__', JSON.stringify(files));
+            },
         },
     };
 }
@@ -183,13 +261,15 @@ export default defineConfig(({ mode }) => {
     return {
         base: '/',
         define: { 'import.meta.env.VITE_SITE_URL': JSON.stringify(siteUrl) },
-        plugins: [contentSecurityPolicy(), cloudflareHeaders(), shell(siteUrl)],
+        plugins: [contentSecurityPolicy(), cloudflareHeaders(), shell(siteUrl), installable()],
         build: {
             target: 'es2022',
             // The 3D library is one lazy chunk of about 520 kB before gzip; scripts/check-budgets.mjs holds its limit.
             chunkSizeWarningLimit: 600,
             rolldownOptions: {
+                input: { index: 'index.html', sw: 'src/sw/worker.ts' },
                 output: {
+                    entryFileNames: (chunk) => (chunk.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js'),
                     chunkFileNames: (chunk) => {
                         const id = chunk.facadeModuleId ?? '';
                         const tool = /[\\/]tools[\\/](\w+)[\\/]index\.ts$/.exec(id)?.[1];

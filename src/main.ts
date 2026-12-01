@@ -23,6 +23,11 @@ const main = byId('main');
 const announcer = byId('announcer');
 trackChrome(find(document, '.topbar'));
 startStage(afterFirstPaint);
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    afterFirstPaint(() => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}
 mountStatus(byId('status'));
 const announce = (message: string) => {
     announcer.textContent = message;
