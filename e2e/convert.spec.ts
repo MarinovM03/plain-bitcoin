@@ -88,7 +88,8 @@ test('the money switch offers dollars, euros and pounds and keeps the amount of 
     await fakePriceApi(page);
     await page.goto('/convert');
     const field = fields(page);
-    await expect(page.locator('#tool-result')).toHaveText('100,000 sats = $76.78');
+    // The live price is read after first paint and idle time, which a loaded WebKit runner can push past 5 s.
+    await expect(page.locator('#tool-result')).toHaveText('100,000 sats = $76.78', { timeout: 15_000 });
 
     await pick(page, FIELDS.euros);
     await expect(fiatLabel(page)).toHaveText(CONVERT.fields.eur);

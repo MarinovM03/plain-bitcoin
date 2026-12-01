@@ -62,12 +62,20 @@ test('the deploy headers carry the page CSP plus framing and the other locks', a
     expect(allowed).toEqual(['clipboard-read=(self)', 'clipboard-write=(self)']);
 });
 
+test('the browser never keeps an old service worker or manifest, so each deploy reaches installed apps', () => {
+    const blocks = readFileSync('dist/_headers', 'utf8').split(/\n(?=\/)/);
+    const rules = (path: string) => blocks.find((block) => block.startsWith(`${path}\n`)) ?? '';
+    expect(rules('/sw.js')).toContain('Cache-Control: no-cache');
+    expect(rules('/manifest.webmanifest')).toContain('Cache-Control: no-cache');
+    expect(rules('/manifest.webmanifest')).toContain('Content-Type: application/manifest+json');
+});
+
 test('the CSP allows exactly the three keyless APIs and nothing inline', async ({ page }) => {
     await page.goto('/');
     const csp = (await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')) ?? '';
     const directives = new Map(csp.split('; ').map((rule) => [rule.split(' ')[0], rule.split(' ').slice(1)]));
     expect(directives.get('connect-src')).toEqual(["'self'", ...API_ORIGINS]);
-    for (const name of ['default-src', 'script-src', 'style-src', 'font-src', 'worker-src']) {
+    for (const name of ['default-src', 'script-src', 'style-src', 'font-src', 'worker-src', 'manifest-src']) {
         expect(directives.get(name)).toEqual(["'self'"]);
     }
     expect(directives.get('object-src')).toEqual(["'none'"]);
