@@ -126,6 +126,10 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
     }
 
     function onTip(tip: Tip): void {
+        if (tip.source === 'offline' && !reading) {
+            use(savedHeader());
+            return;
+        }
         const newest = tip.blocks[0];
         if (tip.source !== 'live' || !newest?.hash || newest.hash === reading?.hash || running) return;
         fetchHeader((url, init) => window.fetch(url, init), newest.hash, newest.height, Date.now())

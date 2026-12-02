@@ -46,6 +46,16 @@ test('with mempool.space out of reach the miner hashes the saved block and says 
     await expect(page.locator('#tool-source')).toContainText('saved');
 });
 
+test('offline, the saved block is ready at once instead of after the wait for a live one', async ({ page }) => {
+    await page.addInitScript(() => {
+        Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false });
+    });
+    await page.goto('/miner?hero=still');
+    await expect(page.locator('#miner-run')).toBeEnabled({ timeout: 3_000 });
+    await expect(page.locator('#miner-needs')).toHaveText(MINER.needs('78'));
+    await expect(page.locator('#miner-kicker-text')).toHaveText(MINER.kickerSaved(formatWhole(SAVED_HEADER.height)));
+});
+
 test('the scene box is hidden from assistive tech and the canvas never takes a pointer', async ({ page }) => {
     await fakeHeaderApi(page);
     await page.goto('/miner');

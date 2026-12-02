@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { FEES, TOOLS } from '../src/ui/copy.ts';
+import { realProblems } from './console.ts';
 import { FAKE_FEES, fakeHeightApi } from './height-api.ts';
 import { fakePriceApi, LIVE_PRICE } from './price-api.ts';
 
@@ -36,7 +37,7 @@ test('prices a usual SegWit payment at every wait from the live rates, asking on
     await expect(page.locator('#tool-source')).toContainText('Fee rates: mempool.space');
     expect(external.every((host) => host.startsWith('mempool.space/'))).toBe(true);
     expect(external).toContain('mempool.space/api/v1/fees/recommended');
-    expect(problems).toEqual([]);
+    expect(realProblems(problems)).toEqual([]);
 });
 
 test('the wallet type, coins spent and outputs change the size and the cost', async ({ page }) => {

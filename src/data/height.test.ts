@@ -171,6 +171,26 @@ describe('createHeightFeed', () => {
         expect(heights.tip.height).toBe(HEIGHT_ANCHOR.height + 11);
     });
 
+    it('checks again as soon as the connection comes back, not at the next poll', async () => {
+        online = false;
+        const heights = feed();
+        heights.setActive({}, true);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(heights.tip.source).toBe('offline');
+        online = true;
+        heights.refresh();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(heights.tip).toMatchObject({ source: 'live', height: HEIGHT_ANCHOR.height + 8 });
+        expect(chain.calls.length).toBeGreaterThan(0);
+    });
+
+    it('does not check on refresh while no page is using it', async () => {
+        const heights = feed();
+        heights.refresh();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(chain.calls).toEqual([]);
+    });
+
     it('falls back to a labelled estimate when every API is unreachable', async () => {
         chain.down = new Set(['mempool.space', 'blockstream.info']);
         const heights = feed();

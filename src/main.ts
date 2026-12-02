@@ -23,6 +23,18 @@ const main = byId('main');
 const announcer = byId('announcer');
 trackChrome(find(document, '.topbar'));
 startStage(afterFirstPaint);
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    afterFirstPaint(() => {
+        const worker = navigator.serviceWorker;
+        const keep = () =>
+            worker.controller?.postMessage({
+                keep: performance.getEntriesByType('resource').map((entry) => entry.name),
+            });
+        worker.register('/sw.js').catch(() => {});
+        if (worker.controller) keep();
+        else worker.addEventListener('controllerchange', keep, { once: true });
+    });
+}
 mountStatus(byId('status'));
 const announce = (message: string) => {
     announcer.textContent = message;

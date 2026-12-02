@@ -167,6 +167,8 @@ export interface HeightFeed {
     readonly tip: Tip;
     subscribe(listener: (tip: Tip, change: TipChange) => void): () => void;
     setActive(owner: object, active: boolean): void;
+    /** Back online: checks now instead of waiting out the poll, while a page is using the feed. */
+    refresh(): void;
 }
 
 export interface FeedOptions {
@@ -278,16 +280,26 @@ export function createHeightFeed(options: FeedOptions): HeightFeed {
                 schedule();
             }
         },
+        refresh() {
+            if (owners.size === 0 || inFlight) return;
+            clearTimeout(timer);
+            timer = undefined;
+            void poll();
+        },
     };
 }
 
 let feed: HeightFeed | null = null;
 
 export function heightFeed(): HeightFeed {
-    feed ??= createHeightFeed({
-        fetch: (url, init) => window.fetch(url, init),
-        now: () => Date.now(),
-        isOnline: () => navigator.onLine,
-    });
+    if (!feed) {
+        const created = createHeightFeed({
+            fetch: (url, init) => window.fetch(url, init),
+            now: () => Date.now(),
+            isOnline: () => navigator.onLine,
+        });
+        window.addEventListener('online', () => created.refresh());
+        feed = created;
+    }
     return feed;
 }

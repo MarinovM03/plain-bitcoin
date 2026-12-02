@@ -9,6 +9,8 @@ export default defineConfig({
     reporter: process.env.CI ? 'github' : 'list',
     use: {
         baseURL: `http://localhost:${PORT}`,
+        // Each spec tests the page as it loads from the server; e2e/app.spec.ts turns the service worker on and tests it.
+        serviceWorkers: 'block',
     },
     projects: [
         { name: 'phone', use: { ...devices['Pixel 7'] } },

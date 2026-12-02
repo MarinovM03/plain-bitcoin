@@ -1,7 +1,7 @@
 import { detectSecret } from '../../model/address.ts';
 import { addressText, type Comparison, compareAddresses } from '../../model/address-compare.ts';
 import { renderCompare } from '../../ui/compare-view.ts';
-import { ADDRESS } from '../../ui/copy.ts';
+import { ADDRESS_TEXT } from '../../ui/copy-address.ts';
 import { COMPARE } from '../../ui/copy-compare.ts';
 import { find } from '../../util/dom.ts';
 
@@ -67,7 +67,7 @@ export function mountCompare(root: HTMLElement, mainInput: HTMLInputElement): { 
         }
         if (detectSecret(input.value)) {
             input.value = '';
-            guard.textContent = ADDRESS.secret;
+            guard.textContent = ADDRESS_TEXT.secret;
             guard.hidden = false;
         }
         rows.hidden = true;
@@ -102,7 +102,7 @@ export function mountCompare(root: HTMLElement, mainInput: HTMLInputElement): { 
         try {
             input.value = await navigator.clipboard.readText();
         } catch {
-            guard.textContent = ADDRESS.pasteBlocked;
+            guard.textContent = ADDRESS_TEXT.pasteBlocked;
             guard.hidden = false;
             return;
         }

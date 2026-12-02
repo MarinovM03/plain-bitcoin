@@ -27,6 +27,8 @@ The machines you play with are drawn in 3D from real data: the miner's well fill
 
 One static site. No backend, no accounts, no cookies. It keeps two things, both in this browser's local storage and never sent: My stack, only after you tap Keep on this device, and the time, block height and price of your last two visits to home, until you tap Forget. The site never asks for keys, seeds or signatures.
 
+It installs as an app from the browser's menu (Add to Home Screen on iPhone). A service worker keeps this site's own pages, code, fonts and icons, so it opens offline with the estimated height and the bundled prices, labelled as today. It never keeps an answer from the chain or price APIs, and each deploy replaces the old copy. The 3D library is kept only once a device has loaded it.
+
 The scenes draw into one canvas with one WebGL context, each into its own box, and only while the tab is visible. Nothing in a scene is a link or a button, and nothing in it is invented: no fake transactions, fees or activity. With reduced motion each scene is one still frame; without WebGL2 or a real GPU the page shows its flat fallback and the 3D library is never downloaded.
 
 ## Postcards

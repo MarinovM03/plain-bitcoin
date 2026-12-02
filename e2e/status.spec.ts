@@ -72,6 +72,26 @@ test('offline, the status falls back to the labelled estimate and last close', a
     await expect(page.locator('#status')).toHaveAttribute('data-state', 'estimate');
 });
 
+test('back online, the line goes live at once instead of at the next poll', async ({ page }) => {
+    await fakeHeightApi(page);
+    await fakePriceApi(page);
+    await page.addInitScript(() => {
+        const state = window as unknown as { offline: boolean };
+        state.offline = true;
+        Object.defineProperty(Navigator.prototype, 'onLine', { get: () => !state.offline });
+    });
+    await page.goto('/?hero=still');
+    await expect(page.locator('#status')).toHaveAttribute('data-state', 'estimate');
+    // The first check runs after first paint and idle time (at most 2 s after load); let it find the page offline.
+    await page.waitForTimeout(3_500);
+    await page.evaluate(() => {
+        (window as unknown as { offline: boolean }).offline = false;
+        window.dispatchEvent(new Event('online'));
+    });
+    await expect(page.locator('#status')).toHaveAttribute('data-state', 'live', { timeout: 3_000 });
+    await expect(page.locator('#status-source')).toHaveText(/^mempool\.space \d\d:\d\d UTC$/);
+});
+
 test('the status figures never wrap mid-number on a 360px phone', async ({ page }) => {
     await fakeHeightApi(page);
     await fakePriceApi(page);

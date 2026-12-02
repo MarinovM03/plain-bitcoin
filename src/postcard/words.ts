@@ -20,7 +20,8 @@ import {
 import type { PowerResult } from '../model/power.ts';
 import { MAX_SUPPLY, SATS_PER_BTC, type Supply, supplyAt } from '../model/supply.ts';
 import { maskTxid } from '../model/tx.ts';
-import { ADDRESS, CONVERT, type DCA, FEES, SHARE, STACK } from '../ui/copy.ts';
+import { CONVERT, type DCA, FEES, SHARE, STACK } from '../ui/copy.ts';
+import { ADDRESS_TEXT } from '../ui/copy-address.ts';
 import { BLOCK_TEXT } from '../ui/copy-block.ts';
 import { DCA_TEXT } from '../ui/copy-dca.ts';
 import { DIFFICULTY_TEXT } from '../ui/copy-difficulty.ts';
@@ -545,23 +546,26 @@ export interface AddressText {
 }
 
 export function addressText(address: Address, sample: boolean): AddressText {
-    const headline = ADDRESS.headline(ADDRESS.types[address.type]);
-    const detail = ADDRESS.detail(ADDRESS.networks[address.network], ADDRESS.encodings[address.encoding]);
-    const figure = ADDRESS.figures[address.type];
+    const headline = ADDRESS_TEXT.headline(ADDRESS_TEXT.types[address.type]);
+    const detail = ADDRESS_TEXT.detail(
+        ADDRESS_TEXT.networks[address.network],
+        ADDRESS_TEXT.encodings[address.encoding],
+    );
+    const figure = ADDRESS_TEXT.figures[address.type];
     return {
         headline,
         detail,
         postcard: card({
             tool: 'address',
             route: 'address',
-            kicker: POSTCARD.address.kicker(ADDRESS.encodings[address.encoding]),
+            kicker: POSTCARD.address.kicker(ADDRESS_TEXT.encodings[address.encoding]),
             number: figure,
-            line: POSTCARD.address.line(figure, ADDRESS.networks[address.network]),
-            source: ADDRESS.cardSource(ADDRESS.specs[address.encoding]),
+            line: POSTCARD.address.line(figure, ADDRESS_TEXT.networks[address.network]),
+            source: ADDRESS_TEXT.cardSource(ADDRESS_TEXT.specs[address.encoding]),
             signature: {
                 kind: 'stamp',
                 type: figure,
-                encoding: ADDRESS.encodings[address.encoding],
+                encoding: ADDRESS_TEXT.encodings[address.encoding],
                 shown: sample ? address.text : maskAddress(address.text),
             },
         }),
