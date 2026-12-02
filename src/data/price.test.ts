@@ -165,6 +165,19 @@ describe('createPriceFeed', () => {
         expect(prices.quote).toBe(LAST_CLOSE);
     });
 
+    it('asks for the price as soon as the connection comes back, not at the next poll', async () => {
+        online = false;
+        const prices = feed();
+        prices.setActive({}, true);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(prices.quote).toBe(LAST_CLOSE);
+        online = true;
+        prices.refresh();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(prices.quote.source).toBe('mempool.space');
+        expect(apis.calls).toHaveLength(1);
+    });
+
     it('keeps a live price through a short outage, then marks it stale', async () => {
         const prices = feed();
         prices.setActive({}, true);

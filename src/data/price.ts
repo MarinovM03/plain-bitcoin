@@ -93,6 +93,8 @@ export interface PriceFeed {
     readonly quote: PriceQuote;
     subscribe(listener: (quote: PriceQuote) => void): () => void;
     setActive(owner: object, active: boolean): void;
+    /** Back online: checks now instead of waiting out the poll, while a page is using the feed. */
+    refresh(): void;
 }
 
 export interface PriceFeedOptions {
@@ -163,16 +165,26 @@ export function createPriceFeed(options: PriceFeedOptions): PriceFeed {
                 schedule();
             }
         },
+        refresh() {
+            if (owners.size === 0 || inFlight) return;
+            clearTimeout(timer);
+            timer = undefined;
+            void poll();
+        },
     };
 }
 
 let feed: PriceFeed | null = null;
 
 export function priceFeed(): PriceFeed {
-    feed ??= createPriceFeed({
-        fetch: (url, init) => window.fetch(url, init),
-        now: () => Date.now(),
-        isOnline: () => navigator.onLine,
-    });
+    if (!feed) {
+        const created = createPriceFeed({
+            fetch: (url, init) => window.fetch(url, init),
+            now: () => Date.now(),
+            isOnline: () => navigator.onLine,
+        });
+        window.addEventListener('online', () => created.refresh());
+        feed = created;
+    }
     return feed;
 }
