@@ -82,12 +82,13 @@ for (const id of TOOL_IDS) {
         await expect(page.locator('.share-bar button')).toHaveCount(2);
         await expect(page.locator('.share-bar [data-share-post]')).toHaveCount(1);
         for (const button of await page.locator('.share-bar button').all()) {
-            if (id !== 'address' && id !== 'quantum' && id !== 'miner' && id !== 'tx')
-                await expect(button).toBeEnabled();
+            if (!['address', 'quantum', 'birth', 'miner', 'tx'].includes(id)) await expect(button).toBeEnabled();
             else await expect(button).toBeDisabled();
         }
         await expect(page.locator('#picture-plot')).toHaveCount(
-            ['power', 'dca', 'address', 'fees', 'stack', 'block', 'difficulty', 'quantum'].includes(id) ? 1 : 0,
+            ['power', 'dca', 'address', 'fees', 'stack', 'block', 'difficulty', 'quantum', 'birth'].includes(id)
+                ? 1
+                : 0,
         );
         const answer = id === 'miner' || id === 'halving' || id === 'tx' ? '.miner-answer__figure' : '.result__figure';
         await expect(page.locator(answer)).toBeVisible();
