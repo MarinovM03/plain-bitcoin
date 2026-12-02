@@ -37,6 +37,26 @@ export function isImmutable(pathname: string): boolean {
     return /^\/(assets|fonts)\//.test(pathname);
 }
 
+/** At most this many files are taken from one page's list of what it loaded. */
+const KEEP_LIMIT = 200;
+
+/**
+ * What a page loaded before the worker took it over, from its own list: only this site's hashed files, as paths.
+ * Anything else in the list is ignored.
+ */
+export function keepable(urls: unknown, origin: string): string[] {
+    if (!Array.isArray(urls)) return [];
+    const paths = new Set<string>();
+    for (const entry of urls.slice(0, KEEP_LIMIT)) {
+        if (typeof entry !== 'string') continue;
+        try {
+            const url = new URL(entry);
+            if (url.origin === origin && url.search === '' && isImmutable(url.pathname)) paths.add(url.pathname);
+        } catch {}
+    }
+    return [...paths];
+}
+
 export function staleCaches(names: readonly string[], current: string): string[] {
     return names.filter((name) => name.startsWith(CACHE_PREFIX) && name !== current);
 }

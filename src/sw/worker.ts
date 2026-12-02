@@ -1,4 +1,4 @@
-import { CACHE_PREFIX, isImmutable, pageKey, staleCaches } from './plan.ts';
+import { CACHE_PREFIX, isImmutable, keepable, pageKey, staleCaches } from './plan.ts';
 
 /** Filled in by the build: this version's id, its pages and the files to keep. */
 declare const __PB_VERSION__: string;
@@ -14,12 +14,17 @@ interface FetchEvent extends WaitEvent {
     respondWith(response: Promise<Response>): void;
 }
 
+interface MessageWaitEvent extends WaitEvent {
+    data: unknown;
+}
+
 interface Worker {
     location: Location;
     skipWaiting(): Promise<void>;
     clients: { claim(): Promise<void> };
     addEventListener(type: 'install' | 'activate', listener: (event: WaitEvent) => void): void;
     addEventListener(type: 'fetch', listener: (event: FetchEvent) => void): void;
+    addEventListener(type: 'message', listener: (event: MessageWaitEvent) => void): void;
 }
 
 const worker = self as unknown as Worker;
@@ -105,4 +110,25 @@ worker.addEventListener('fetch', (event) => {
     if (isImmutable(url.pathname) || FILES.includes(url.pathname)) {
         event.respondWith(file(request, url.pathname));
     }
+});
+
+/** A page lists what it loaded before this worker took it over, such as the 3D library, so offline it is still there. */
+worker.addEventListener('message', (event) => {
+    const data = event.data as { keep?: unknown } | null;
+    const paths = keepable(data?.keep, worker.location.origin);
+    if (paths.length === 0) return;
+    event.waitUntil(
+        caches
+            .open(CACHE)
+            .then((cache) =>
+                Promise.all(
+                    paths.map(async (path) => {
+                        if (await cache.match(path)) return;
+                        const response = await fetch(path);
+                        if (response.ok) await cache.put(path, response);
+                    }),
+                ),
+            )
+            .catch(() => {}),
+    );
 });

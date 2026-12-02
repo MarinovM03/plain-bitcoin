@@ -84,8 +84,22 @@ test('keeps only this site’s own files, never an answer from the chain or pric
         expect(new URL(url).origin, url).toBe(origin);
         expect(url).not.toMatch(/\/api\//);
     }
-    expect(urls.some((url) => /\/assets\/hero-/.test(url))).toBe(false);
     expect(urls.some((url) => /\/og\//.test(url))).toBe(false);
+});
+
+test('keeps the code a first visit loaded before the worker took over, such as the 3D library', async ({ page }) => {
+    await installed(page);
+    const loaded = await page.evaluate(() =>
+        performance
+            .getEntriesByType('resource')
+            .map((entry) => new URL(entry.name))
+            .filter((url) => url.origin === location.origin && /^\/assets\/hero-/.test(url.pathname))
+            .map((url) => url.pathname),
+    );
+    test.skip(loaded.length === 0, 'This browser did not load the 3D library');
+    await expect
+        .poll(async () => (await cachedUrls(page)).map((url) => new URL(url).pathname))
+        .toEqual(expect.arrayContaining(loaded));
 });
 
 test('a new version clears the caches an old one left, and leaves other caches alone', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isImmutable, pageAddresses, pageKey, precacheFiles, staleCaches } from './plan.ts';
+import { isImmutable, keepable, pageAddresses, pageKey, precacheFiles, staleCaches } from './plan.ts';
 
 describe('precacheFiles', () => {
     it('keeps the app, fonts and icons and leaves out the 3D, link previews, the worker and host files', () => {
@@ -65,5 +65,34 @@ describe('isImmutable and staleCaches', () => {
         expect(staleCaches(['plain-bitcoin-a', 'plain-bitcoin-b', 'other-app'], 'plain-bitcoin-b')).toEqual([
             'plain-bitcoin-a',
         ]);
+    });
+});
+
+describe('keepable', () => {
+    const ORIGIN = 'https://plainbitcoin.org';
+
+    it('takes only the hashed files of this site from what a page says it loaded', () => {
+        expect(
+            keepable(
+                [
+                    `${ORIGIN}/assets/hero-abc.js`,
+                    `${ORIGIN}/assets/hero-abc.js`,
+                    `${ORIGIN}/fonts/a.woff2`,
+                    `${ORIGIN}/og/block.png`,
+                    `${ORIGIN}/assets/x.js?v=1`,
+                    'https://mempool.space/api/blocks/tip/height',
+                    'not a url',
+                    42,
+                ],
+                ORIGIN,
+            ),
+        ).toEqual(['/assets/hero-abc.js', '/fonts/a.woff2']);
+    });
+
+    it('ignores anything that is not a list, and a list too long to trust', () => {
+        expect(keepable({ keep: [] }, ORIGIN)).toEqual([]);
+        expect(keepable(null, ORIGIN)).toEqual([]);
+        const many = Array.from({ length: 500 }, (_, i) => `${ORIGIN}/assets/f${i}.js`);
+        expect(keepable(many, ORIGIN)).toHaveLength(200);
     });
 });
