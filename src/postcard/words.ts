@@ -18,6 +18,7 @@ import {
     worth,
 } from '../model/holding.ts';
 import type { PowerResult } from '../model/power.ts';
+import type { KeyState } from '../model/quantum.ts';
 import { MAX_SUPPLY, SATS_PER_BTC, type Supply, supplyAt } from '../model/supply.ts';
 import { maskTxid } from '../model/tx.ts';
 import { CONVERT, type DCA, FEES, SHARE, STACK } from '../ui/copy.ts';
@@ -27,6 +28,7 @@ import { DCA_TEXT } from '../ui/copy-dca.ts';
 import { DIFFICULTY_TEXT } from '../ui/copy-difficulty.ts';
 import { POSTCARD } from '../ui/copy-postcard.ts';
 import { POWER_TEXT } from '../ui/copy-power.ts';
+import { QUANTUM_TEXT } from '../ui/copy-quantum.ts';
 import {
     type Fiat,
     formatAge,
@@ -810,4 +812,28 @@ export function difficultyText(reading: DifficultyReadingText): DifficultyText {
             signature: { kind: 'epoch', found: clock.found, expected },
         }),
     };
+}
+
+export interface QuantumReading {
+    state: Exclude<KeyState, 'unknown'>;
+    /** The address type in plain words, e.g. "Taproot". The address itself never goes on the postcard. */
+    type: string;
+    checkedAt: number | null;
+}
+
+export function quantumPostcard(reading: QuantumReading): Postcard {
+    const labels = QUANTUM_TEXT.picture;
+    return card({
+        tool: 'quantum',
+        route: 'quantum',
+        kicker: POSTCARD.quantum.kicker(reading.type),
+        number: QUANTUM_TEXT.figures[reading.state],
+        line: POSTCARD.quantum.line[reading.state],
+        source: POSTCARD.quantum.source(reading.checkedAt === null ? null : formatUtcStamp(reading.checkedAt)),
+        signature: {
+            kind: 'keys',
+            state: reading.state,
+            labels: { privateKey: labels.privateKey, publicKey: labels.publicKey, address: labels.address },
+        },
+    });
 }

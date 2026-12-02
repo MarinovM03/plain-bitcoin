@@ -2,13 +2,14 @@ import type { ToolId } from '../tools/index.ts';
 import type { Month } from '../util/month.ts';
 import { renderAddressDetail, renderAddressInputs, renderAddressMore } from './address-view.ts';
 import { renderConvert } from './convert-view.ts';
-import { ADDRESS, BLOCK, DIFFICULTY, FIELDS, PICTURE, POWER, TOOL_PAGE, TOOLS } from './copy.ts';
+import { ADDRESS, BLOCK, DIFFICULTY, FIELDS, PICTURE, POWER, QUANTUM, TOOL_PAGE, TOOLS } from './copy.ts';
 import { renderDcaDetail, renderDcaInputs, renderDcaKey, renderDcaMore } from './dca-view.ts';
 import { renderFeesDetail, renderFeesInputs, renderFeesMore } from './fees-view.ts';
 import { html, type SafeHtml } from './html.ts';
 import { renderLeft } from './left-view.ts';
 import { infoPanel, moreOptions, pictureFrame, resultBlock, shareSection, sourceLine } from './output.ts';
 import { renderPowerDetail, renderPowerInputs, renderPowerMore, renderPowerYears } from './power-view.ts';
+import { renderQuantumCheck, renderQuantumDetail, renderQuantumInputs, renderQuantumMore } from './quantum-view.ts';
 import { renderStackDetail, renderStackInputs, renderStackKeep, renderStackMore } from './stack-view.ts';
 
 type CalculatorId = Exclude<ToolId, 'miner' | 'halving' | 'tx' | 'left' | 'convert' | 'block' | 'difficulty'>;
@@ -73,6 +74,15 @@ function calculator(id: CalculatorId): Calculator {
                 detail: renderAddressDetail(),
                 caption: PICTURE.addressEmpty,
             };
+        case 'quantum':
+            return {
+                inputs: renderQuantumInputs(),
+                more: [ADDRESS.samplesLabel, renderQuantumMore()],
+                detail: renderQuantumDetail(),
+                caption: PICTURE.quantumEmpty,
+                head: { title: PICTURE.quantumTitle },
+                afterResult: renderQuantumCheck(),
+            };
     }
 }
 
@@ -97,7 +107,7 @@ function page(id: CalculatorId, screen: SafeHtml, below: SafeHtml): SafeHtml {
 }
 
 function renderCalculator(id: CalculatorId): SafeHtml {
-    const address = id === 'address';
+    const address = id === 'address' || id === 'quantum';
     const parts = calculator(id);
     return page(
         id,
@@ -107,7 +117,7 @@ function renderCalculator(id: CalculatorId): SafeHtml {
         ${resultBlock({
             id: 'tool-result',
             label: address ? ADDRESS.resultLabel : TOOL_PAGE.resultLabel,
-            empty: address ? ADDRESS.empty : TOOL_PAGE.resultEmpty,
+            empty: id === 'quantum' ? QUANTUM.empty : address ? ADDRESS.empty : TOOL_PAGE.resultEmpty,
         })}
         ${parts.afterResult ?? ''}
         ${infoPanel(id)}
@@ -116,7 +126,7 @@ function renderCalculator(id: CalculatorId): SafeHtml {
         ${shareSection()}
         <form class="tool__more" novalidate>${moreOptions(...parts.more)}</form>`,
         html`${parts.detail}
-        ${sourceLine(TOOLS[id].privacy, address ? ADDRESS.sourceIdle : TOOL_PAGE.sourcePending)}`,
+        ${sourceLine(TOOLS[id].privacy, id === 'quantum' ? QUANTUM.sourceIdle : address ? ADDRESS.sourceIdle : TOOL_PAGE.sourcePending)}`,
     );
 }
 

@@ -340,6 +340,47 @@ function drawEpoch(context: Context, box: Box, signature: Extract<Signature, { k
     }
 }
 
+/** Quantum check: the three boxes of the page, the public key solid orange once it is on chain. */
+function drawKeys(context: Context, box: Box, signature: Extract<Signature, { kind: 'keys' }>): void {
+    const gap = Math.min(40, box.w * 0.07);
+    const width = (box.w - gap * 2) / 3;
+    const tall = Math.min(110, box.h * 0.45);
+    const top = box.y + (box.h - tall) / 2;
+    const exposed = signature.state !== 'hidden';
+    const names = [signature.labels.privateKey, signature.labels.publicKey, signature.labels.address];
+    for (let i = 0; i < 3; i++) {
+        const x = box.x + i * (width + gap);
+        context.beginPath();
+        context.roundRect(x, top, width, tall, 10);
+        if (i === 1 && !exposed) {
+            context.setLineDash([8, 6]);
+            context.strokeStyle = TOKENS.inkCool;
+            context.lineWidth = 2;
+            context.stroke();
+            context.setLineDash([]);
+        } else {
+            context.fillStyle = i === 0 ? TOKENS.well : i === 1 ? TOKENS.btc : mix(TOKENS.well, TOKENS.inkCool, 0.7);
+            context.fill();
+        }
+        small(
+            context,
+            names[i] ?? '',
+            x + width / 2,
+            top + tall / 2 + 5,
+            i === 1 && exposed ? TOKENS.plate : TOKENS.ink,
+            'center',
+        );
+        if (i < 2) {
+            context.strokeStyle = signature.state === 'shown' && i === 1 ? TOKENS.btc : TOKENS.inkDim;
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(x + width + 4, top + tall / 2);
+            context.lineTo(x + width + gap - 4, top + tall / 2);
+            context.stroke();
+        }
+    }
+}
+
 function drawSignature(context: Context, box: Box, signature: Signature): void {
     context.save();
     context.beginPath();
@@ -372,6 +413,9 @@ function drawSignature(context: Context, box: Box, signature: Signature): void {
             break;
         case 'block':
             drawBlock(context, box, signature);
+            break;
+        case 'keys':
+            drawKeys(context, box, signature);
             break;
         case 'epoch':
             drawEpoch(context, box, signature);

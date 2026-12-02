@@ -28,6 +28,11 @@ export const INFO: Record<ToolId, readonly string[]> = {
         'This page counts the blocks from the newest height, and reads the estimate of the change and its date from mempool.space once per new block.',
         'The estimate assumes the pace so far holds until the change.',
     ],
+    quantum: [
+        'Every coin is locked to a public key. Most addresses show only a hash of that key; the key itself goes on chain when the address spends.',
+        'A quantum computer big enough to work back from a public key to its private key does not exist yet. If one is built, coins whose key is already on chain would be the ones exposed.',
+        'The address type is read in your browser. Whether the address has spent, and what it holds, comes from mempool.space only when you tap Check on chain.',
+    ],
     tx: [
         'Miners fill each block with the transactions that pay the most per byte, so a transaction waits in line by its fee rate.',
         'This page reads the waiting line from mempool.space every 30 seconds while it is open.',

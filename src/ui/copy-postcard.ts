@@ -55,6 +55,18 @@ export const POSTCARD = {
             `Sending bitcoin right now: a ${type} payment costs about ${sats} sats (${money}) to make the next block.`,
         source: (stamp: string) => `Fee rates and price: mempool.space · ${stamp} · estimates, not promises`,
     },
+    quantum: {
+        kicker: (type: string) => `${TOOLS.quantum.name} · ${type} address`,
+        line: {
+            hidden: 'Only a hash of my public key is on chain, so these coins are not exposed to a quantum computer.',
+            shown: 'In a Taproot address the address is the public key, so the key is on chain from the start.',
+            revealed: 'My address has spent before, so its public key is on chain. Time to move to a fresh one.',
+        },
+        source: (stamp: string | null) =>
+            stamp === null
+                ? 'Decided in the browser from the address type · nothing sent'
+                : `Spends checked on mempool.space · ${stamp}`,
+    },
     difficulty: {
         kicker: (height: string) => `${TOOLS.difficulty.name} · block ${height}`,
         line: (headline: string, change: string | null) =>

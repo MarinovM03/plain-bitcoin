@@ -1,6 +1,6 @@
 import type { Fiat } from '../util/format.ts';
 
-export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block' | 'difficulty';
+export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block' | 'difficulty' | 'quantum';
 
 export type CharRole = 'hrp' | 'separator' | 'version' | 'program' | 'checksum' | 'prefix' | 'body' | 'unknown';
 
@@ -45,6 +45,22 @@ export type SceneData =
               rewardValue: string;
               newCoins: string;
               fees: string;
+          };
+      }
+    | {
+          id: 'quantum';
+          /** `empty` before an address is in: the three boxes with no state. */
+          state: 'hidden' | 'shown' | 'revealed' | 'unknown' | 'empty';
+          labels: {
+              privateKey: string;
+              publicKey: string;
+              address: string;
+              never: string;
+              hidden: string;
+              onChain: string;
+              isKey: string;
+              need: string;
+              behind: string;
           };
       }
     | {

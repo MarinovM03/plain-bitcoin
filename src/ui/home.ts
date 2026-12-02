@@ -48,9 +48,10 @@ const GALLERY: readonly { group: GroupId; tiles: readonly Tile[] }[] = [
         tiles: [
             { id: 'stack', chart: 'stack', size: 'wide' },
             { id: 'convert', machine: 'sats', size: 'small' },
-            { id: 'dca', chart: 'dca', size: 'small' },
+            { id: 'dca', chart: 'dca', size: 'pair' },
             { id: 'power', chart: 'power', size: 'small' },
-            { id: 'address', chart: 'address', size: 'small' },
+            { id: 'address', chart: 'address', size: 'pair' },
+            { id: 'quantum', chart: 'quantum', size: 'end' },
         ],
     },
 ];
@@ -67,10 +68,16 @@ const FACT_UNITS: Record<ToolId, string> = {
     convert: HOME.facts.convert.unit,
     dca: HOME.facts.dca.unit(formatAmount(HOME.facts.dca.amount, 'USD')),
     address: HOME.facts.address.unit,
+    quantum: HOME.facts.quantum.unit,
     stack: HOME.now.stack.unit,
 };
 
 const PLAN_MONTHS = 72;
+/** Tiles whose fact never changes, so it is written into the page instead of waiting for data. */
+const STATIC_FIGURES: Partial<Record<ToolId, string>> = {
+    address: HOME.facts.address.figure,
+    quantum: HOME.facts.quantum.figure,
+};
 const NO_LABELS = { found: '', gap: '', left: '', pace: '', average: '', target: '' };
 const YEAR_MONTHS = 13;
 const HASH_TICK_MS = 150;
@@ -90,7 +97,7 @@ function renderTile(tile: Tile): SafeHtml {
             <span class="tile__text">
                 <span class="tile__name">${TOOLS[id].name}</span>
                 <span class="tile__line">${TOOLS[id].description}</span>
-                <span class="tile__fact"><span class="tile__figure" data-fact="${id}">${id === 'address' ? HOME.facts.address.figure : HOME.pending}</span> <span class="tile__unit" data-unit="${id}">${FACT_UNITS[id]}</span></span>
+                <span class="tile__fact"><span class="tile__figure" data-fact="${id}">${STATIC_FIGURES[id] ?? HOME.pending}</span> <span class="tile__unit" data-unit="${id}">${FACT_UNITS[id]}</span></span>
             </span>
         </a>
     </li>`;
@@ -441,6 +448,11 @@ export function mountHome(root: HTMLElement, site: string): () => void {
                 queue?.set(queueInput());
                 const floor = line.floors[0];
                 if (floor !== undefined) setFact('tx', floor.toLocaleString('en-GB', { maximumFractionDigits: 1 }));
+            })
+            .catch(() => {});
+        import('./copy-quantum.ts')
+            .then(({ QUANTUM_TEXT }) => {
+                if (!disposed) charts.set({ id: 'quantum', state: 'hidden', labels: QUANTUM_TEXT.picture });
             })
             .catch(() => {});
         Promise.all([import('../data/power.ts'), import('../model/power.ts'), import('../model/melt.ts')])

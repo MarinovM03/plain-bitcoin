@@ -1,0 +1,60 @@
+.quantum-check {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.tool--quantum .picture__plot {
+    height: 11rem;
+}
+
+.quantum-more__line {
+    max-width: var(--measure);
+    color: var(--ink);
+    line-height: 1.55;
+}
+
+.proposals {
+    display: grid;
+    gap: var(--space-m);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.proposals__item {
+    display: grid;
+    gap: 0.25rem;
+    padding-left: 0.875rem;
+    border-left: 2px solid var(--edge);
+}
+
+.proposals__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    justify-self: start;
+    min-height: var(--tap);
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-underline-offset: 0.2em;
+}
+
+.proposals__text {
+    color: var(--ink-dim);
+    line-height: 1.5;
+}
+
+@media (orientation: landscape) and (max-height: 32rem) {
+    .tool--quantum .picture__plot {
+        height: auto;
+        min-height: 0;
+    }
+}
+
+@media (min-width: 64rem) {
+    .tool--quantum .picture__plot {
+        height: 13rem;
+    }
+}
