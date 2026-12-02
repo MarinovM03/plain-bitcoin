@@ -7,6 +7,7 @@ import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { minerPostcard } from '../../postcard/words.ts';
 import { MINER } from '../../ui/copy.ts';
+import { MINER_TEXT } from '../../ui/copy-miner.ts';
 import type { HeaderField } from '../../ui/miner-view.ts';
 import { rollText } from '../../ui/roll.ts';
 import { find } from '../../util/dom.ts';
@@ -96,7 +97,7 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
         const network = networkHashrate(difficulty);
         stat('network').textContent = network ? formatHashrate(network) : '—';
         const years = rate > 0 ? soloYears(difficulty, rate) : null;
-        stat('odds').textContent = years ? MINER.years(formatBigCount(years)) : '—';
+        stat('odds').textContent = years ? MINER_TEXT.years(formatBigCount(years)) : '—';
     }
 
     function use(next: HeaderReading): void {
@@ -106,12 +107,12 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
         nextNonce = 0;
         realZeros = null;
         const height = formatWhole(next.height);
-        kicker.textContent = next.readAt === null ? MINER.kickerSaved(height) : MINER.kicker(height);
-        needs.textContent = MINER.needs(String(needed));
+        kicker.textContent = next.readAt === null ? MINER_TEXT.kickerSaved(height) : MINER_TEXT.kicker(height);
+        needs.textContent = MINER_TEXT.needs(String(needed));
         source.textContent =
             next.readAt === null
-                ? `${MINER.offline(formatShortDay(isoDayMs(SAVED_HEADER.asOf)))} ${MINER.sourceSaved(formatShortDay(isoDayMs(SAVED_HEADER.asOf)))}`
-                : MINER.source(SAVED_HEADER.source, formatUtcClock(next.readAt));
+                ? `${MINER_TEXT.offline(formatShortDay(isoDayMs(SAVED_HEADER.asOf)))} ${MINER_TEXT.sourceSaved(formatShortDay(isoDayMs(SAVED_HEADER.asOf)))}`
+                : MINER_TEXT.source(SAVED_HEADER.source, formatUtcClock(next.readAt));
         const fields = headerFields(next);
         for (const [id, value] of Object.entries(fields)) {
             const target = root.querySelector<HTMLElement>(`#header-${id}`);
@@ -176,7 +177,7 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
         };
         running = true;
         worker.postMessage({ type: 'start', header: reading.header.bytes, nonce: nextNonce } satisfies WorkerOrder);
-        run.textContent = MINER.stop;
+        run.textContent = MINER_TEXT.stop;
         run.setAttribute('aria-pressed', 'true');
     }
 
@@ -187,12 +188,12 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
         const result = checkHeader(reading.header);
         realZeros = result.zeros;
         const label = find(root, '#real-label');
-        label.textContent = MINER.realHash(formatWhole(reading.height));
+        label.textContent = MINER_TEXT.realHash(formatWhole(reading.height));
         label.hidden = false;
         hashMarkup(find(root, '#real-hash'), result.hash);
         find(root, '#real-verdict').textContent = result.meetsTarget
-            ? MINER.realOk(String(result.zeros), String(needed))
-            : MINER.realBad;
+            ? MINER_TEXT.realOk(String(result.zeros), String(needed))
+            : MINER_TEXT.realBad;
         push(null);
     });
 

@@ -6,6 +6,7 @@ import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { txPostcard } from '../../postcard/words.ts';
 import { TX } from '../../ui/copy.ts';
+import { TX_TEXT } from '../../ui/copy-tx.ts';
 import { rollText } from '../../ui/roll.ts';
 import { TX_ZOOM_STEPS } from '../../ui/tx-view.ts';
 import { find } from '../../util/dom.ts';
@@ -63,8 +64,8 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
 
     function place(): string {
         const at = slab();
-        if (at === 1) return TX.next;
-        return at === null ? TX.behind : TX.away(String(at));
+        if (at === 1) return TX_TEXT.next;
+        return at === null ? TX_TEXT.behind : TX_TEXT.away(String(at));
     }
 
     const share = bindShareBar(root, {
@@ -103,7 +104,7 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
     }
 
     function sayZoom(): void {
-        zoomLine.textContent = held === 0 ? TX.zoomAll : TX.zoomClose(tx !== null);
+        zoomLine.textContent = held === 0 ? TX.zoomAll : TX_TEXT.zoomClose(tx !== null);
     }
 
     zoom.addEventListener('input', () => {
@@ -117,12 +118,16 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
         if (!line) return;
         const items = line.floors.map((floor, index) => {
             const item = document.createElement('li');
-            item.textContent = TX.lineLabel(String(index + 1), rateText(floor), formatWhole(line?.counts[index] ?? 0));
+            item.textContent = TX_TEXT.lineLabel(
+                String(index + 1),
+                rateText(floor),
+                formatWhole(line?.counts[index] ?? 0),
+            );
             if (slab() === index + 1 && tx && !tx.confirmed) item.className = 'line-list__mine';
             return item;
         });
         list.replaceChildren(...items);
-        source.textContent = TX.source(formatUtcClock(lineAt));
+        source.textContent = TX_TEXT.source(formatUtcClock(lineAt));
     }
 
     function renderTx(): void {
@@ -133,12 +138,12 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
             const count = confirmations(heights.tip.height, tx.blockHeight);
             sentence.textContent =
                 count <= 1
-                    ? TX.confirmedOne(formatWhole(tx.blockHeight))
-                    : TX.confirmed(formatWhole(tx.blockHeight), formatWhole(count));
+                    ? TX_TEXT.confirmedOne(formatWhole(tx.blockHeight))
+                    : TX_TEXT.confirmed(formatWhole(tx.blockHeight), formatWhole(count));
         } else {
             sentence.textContent = place();
         }
-        detail.textContent = TX.detail(formatWhole(tx.fee), formatWhole(Math.round(tx.vsize)));
+        detail.textContent = TX_TEXT.detail(formatWhole(tx.fee), formatWhole(Math.round(tx.vsize)));
         hash.textContent = tx.txid;
         hash.hidden = false;
         share.setEnabled(true);
@@ -160,13 +165,13 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
             push();
         } catch {
             if (!line && !disposed)
-                list.replaceChildren(Object.assign(document.createElement('li'), { textContent: TX.failed }));
+                list.replaceChildren(Object.assign(document.createElement('li'), { textContent: TX_TEXT.failed }));
         }
     }
 
     async function follow(txid: string, quiet = false): Promise<void> {
         const ask = ++asking;
-        if (!quiet) say(TX.looking);
+        if (!quiet) say(TX_TEXT.looking);
         try {
             const next = await fetchTx(fetcher, txid);
             if (disposed || ask !== asking) return;
@@ -178,7 +183,7 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
             push();
         } catch (error) {
             if (disposed || ask !== asking) return;
-            say(error instanceof NotFound ? TX.notFound : TX.failed);
+            say(error instanceof NotFound ? TX_TEXT.notFound : TX_TEXT.failed);
         }
     }
 
@@ -186,21 +191,21 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
         event.preventDefault();
         const text = input.value.trim();
         if (!isTxid(text)) {
-            say(TX.invalid);
+            say(TX_TEXT.invalid);
             return;
         }
         void follow(text.toLowerCase());
     });
 
     pick.addEventListener('click', async () => {
-        say(TX.looking);
+        say(TX_TEXT.looking);
         try {
             const txid = await fetchRecentTxid(fetcher);
             if (disposed) return;
             input.value = txid;
             await follow(txid);
         } catch {
-            if (!disposed) say(TX.failed);
+            if (!disposed) say(TX_TEXT.failed);
         }
     });
 
