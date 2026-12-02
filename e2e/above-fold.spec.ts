@@ -34,6 +34,7 @@ async function ready(page: Page, id: ToolId): Promise<void> {
         return;
     }
     if (id === 'address') await page.locator('#address-input').fill('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
+    if (id === 'quantum') await page.locator('#quantum-input').fill('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
     const answer = id === 'left' ? '#left-figure' : '#tool-result-figure';
     await expect(page.locator(answer)).toHaveText(/\d|[A-Z][a-z]/);
     if (
@@ -43,7 +44,8 @@ async function ready(page: Page, id: ToolId): Promise<void> {
         id === 'fees' ||
         id === 'stack' ||
         id === 'block' ||
-        id === 'difficulty'
+        id === 'difficulty' ||
+        id === 'quantum'
     )
         await expect(page.locator('#picture-plot > svg.gauge-svg')).toHaveCount(1);
 }

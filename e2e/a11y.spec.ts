@@ -20,6 +20,7 @@ const TILE_ORDER = [
     'dca',
     'power',
     'address',
+    'quantum',
 ] as const;
 const NOW_ORDER = ['block', 'price', 'fees', 'halving', 'left', 'stack'] as const;
 const TAPROOT = 'bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0';
@@ -35,6 +36,7 @@ const SIZES = [
 async function open(page: Page, route: string) {
     await page.goto(`/${route}?hero=still`);
     if (route === 'address') await page.locator('#address-input').fill(TAPROOT);
+    if (route === 'quantum') await page.locator('#quantum-input').fill(TAPROOT);
     if (route === 'miner') {
         await page.locator('#miner-run').click();
         await expect(page.locator('#miner-best')).toHaveAttribute('data-roll', /^\d+$/);
