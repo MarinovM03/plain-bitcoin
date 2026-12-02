@@ -1,6 +1,6 @@
 import type { Fiat } from '../util/format.ts';
 
-export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block' | 'difficulty' | 'quantum';
+export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block' | 'difficulty' | 'quantum' | 'birth';
 
 export type CharRole = 'hrp' | 'separator' | 'version' | 'program' | 'checksum' | 'prefix' | 'body' | 'unknown';
 
@@ -46,6 +46,13 @@ export type SceneData =
               newCoins: string;
               fees: string;
           };
+      }
+    | {
+          id: 'birth';
+          /** The block to mark, or null for the line alone; the tip is the newest block known. */
+          height: number | null;
+          tip: number;
+          labels: { start: string; now: string; you: string; rewards: readonly string[] };
       }
     | {
           id: 'quantum';

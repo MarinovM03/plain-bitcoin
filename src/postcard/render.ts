@@ -381,6 +381,34 @@ function drawKeys(context: Context, box: Box, signature: Extract<Signature, { ki
     }
 }
 
+/** Birth block: every block from 0 to the tip as a line of eras, the chosen block in orange. */
+function drawTimeline(context: Context, box: Box, signature: Extract<Signature, { kind: 'timeline' }>): void {
+    const tip = Math.max(1, signature.tip);
+    const bar = Math.min(40, box.h * 0.22);
+    const top = box.y + (box.h - bar) / 2;
+    const x = (height: number) => box.x + (Math.min(tip, Math.max(0, height)) / tip) * box.w;
+    const eras = Math.floor(tip / 210_000) + 1;
+    for (let era = 0; era < eras; era++) {
+        const from = x(era * 210_000);
+        const to = x((era + 1) * 210_000);
+        context.fillStyle = mix(TOKENS.well, TOKENS.inkWarm, 0.22 + Math.min(era, 4) * 0.12);
+        context.fillRect(from, top, Math.max(0, to - from - 3), bar);
+    }
+    const at = x(signature.height);
+    context.strokeStyle = TOKENS.btc;
+    context.lineWidth = 4;
+    context.beginPath();
+    context.moveTo(at, top - 18);
+    context.lineTo(at, top + bar + 18);
+    context.stroke();
+    context.fillStyle = TOKENS.btc;
+    context.beginPath();
+    context.arc(at, top + bar / 2, 10, 0, Math.PI * 2);
+    context.fill();
+    small(context, 'Block 0', box.x, top + bar + 44);
+    small(context, formatWhole(tip), box.x + box.w, top + bar + 44, TOKENS.ink, 'right');
+}
+
 function drawSignature(context: Context, box: Box, signature: Signature): void {
     context.save();
     context.beginPath();
@@ -413,6 +441,9 @@ function drawSignature(context: Context, box: Box, signature: Signature): void {
             break;
         case 'block':
             drawBlock(context, box, signature);
+            break;
+        case 'timeline':
+            drawTimeline(context, box, signature);
             break;
         case 'keys':
             drawKeys(context, box, signature);

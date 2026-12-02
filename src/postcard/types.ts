@@ -14,7 +14,8 @@ export type PostcardTool =
     | 'dca'
     | 'stack'
     | 'address'
-    | 'quantum';
+    | 'quantum'
+    | 'birth';
 
 export type PostcardFormat = 'wide' | 'square';
 
@@ -48,6 +49,8 @@ export type Signature =
           state: 'hidden' | 'shown' | 'revealed';
           labels: { privateKey: string; publicKey: string; address: string };
       }
+    /** Birth block: every block from 0 to the tip as a line, with one marked. */
+    | { kind: 'timeline'; height: number; tip: number }
     | { kind: 'blank' };
 
 /** One printed answer. Every field is text the page already shows, or data it already drew. */

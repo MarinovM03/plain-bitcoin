@@ -837,3 +837,24 @@ export function quantumPostcard(reading: QuantumReading): Postcard {
         },
     });
 }
+
+export interface BirthReading {
+    day: string;
+    height: number;
+    tip: number;
+    /** The page's own sentence about the block, the same words the card prints. */
+    headline: string;
+    readAt: number;
+}
+
+export function birthPostcard(reading: BirthReading): Postcard {
+    return card({
+        tool: 'birth',
+        route: 'birth',
+        kicker: POSTCARD.birth.kicker(reading.day),
+        number: POSTCARD.birth.number(formatWhole(reading.height)),
+        line: reading.headline,
+        source: POSTCARD.birth.source(formatUtcStamp(reading.readAt)),
+        signature: { kind: 'timeline', height: reading.height, tip: reading.tip },
+    });
+}

@@ -55,6 +55,11 @@ export const POSTCARD = {
             `Sending bitcoin right now: a ${type} payment costs about ${sats} sats (${money}) to make the next block.`,
         source: (stamp: string) => `Fee rates and price: mempool.space · ${stamp} · estimates, not promises`,
     },
+    birth: {
+        kicker: (day: string) => `${TOOLS.birth.name} · ${day}`,
+        number: (height: string) => `Block ${height}`,
+        source: (stamp: string) => `Block: mempool.space · ${stamp}`,
+    },
     quantum: {
         kicker: (type: string) => `${TOOLS.quantum.name} · ${type} address`,
         line: {

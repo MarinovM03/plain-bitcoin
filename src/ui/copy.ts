@@ -59,6 +59,11 @@ export const OG_PAGES: Record<ToolId, { number: string; line: string; alt: strin
         line: 'What went into the newest Bitcoin block, who found it, and what it paid.',
         alt: 'Plain Bitcoin postcard: The last block.',
     },
+    birth: {
+        number: 'Birth block',
+        line: 'Pick any day, your birthday or your first sats, and meet the Bitcoin block found that day.',
+        alt: 'Plain Bitcoin postcard: Birth block. A line from the first block to today, with one block marked.',
+    },
     quantum: {
         number: 'Quantum check',
         line: 'Is the public key of your bitcoin hidden, or already on chain? Check any address.',
@@ -113,6 +118,7 @@ export const HOME = {
         dca: { amount: 50, unit: (amount: string) => `sats for ${amount} this week` },
         address: { figure: '0 bytes', unit: 'sent until you tap Look up' },
         quantum: { figure: 'Hash', unit: 'is all most addresses show of their public key' },
+        birth: { figure: 'Block 0', unit: 'was found on 3 Jan 2009. Find the one from your day' },
         stack: { sats: 1_000_000 },
     },
     sats: (count: string) => `${count} sats`,
@@ -234,6 +240,11 @@ export const TOOLS: Record<ToolId, { name: string; description: string; privacy:
         privacy:
             'Decides the address type in your browser. Spends and balance come from mempool.space only if you tap Check on chain.',
     },
+    birth: {
+        name: 'Birth block',
+        description: 'The Bitcoin block found on any day',
+        privacy: 'Sends only the day you pick to mempool.space, and only when you tap Find the block.',
+    },
 };
 
 export const TOOL_PAGE = {
@@ -257,6 +268,8 @@ export const PICTURE = {
     blockTitle: 'Inside the block',
     difficultyTitle: 'This period, block by block',
     quantumTitle: 'Where the key is',
+    birthTitle: 'Your block in Bitcoin history',
+    birthEmpty: 'Every block from the first one to today draws here, with your block marked.',
     quantumEmpty: 'Paste an address to see which of its keys are on chain.',
     difficultyEmpty: 'The 2,016 blocks of this period draw here once the height loads.',
     blockEmpty: 'The block draws here once it loads: a square for each transaction, and the reward.',
@@ -339,6 +352,21 @@ export const BLOCK = {
     pick: 'Recent blocks, newest first',
     explorer: 'See this block on mempool.space',
     numbersHeading: 'The numbers',
+} as const;
+
+export const BIRTH = {
+    field: 'A day: your birthday, your first sats, any day',
+    find: 'Find the block',
+    note: 'This asks a public API (mempool.space) for the block found that day. It will see the day and your IP address.',
+    empty: 'Pick a day, then tap Find the block.',
+    sourceIdle: 'Nothing is sent until you tap Find the block.',
+    samplesLabel: 'Try a day',
+    samples: [
+        { label: 'The first block', day: '2009-01-03' },
+        { label: 'First halving day', day: '2012-11-28' },
+        { label: 'Taproot day', day: '2021-11-14' },
+        { label: 'Latest halving day', day: '2024-04-20' },
+    ],
 } as const;
 
 export const QUANTUM = {
