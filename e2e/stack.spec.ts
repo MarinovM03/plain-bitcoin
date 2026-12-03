@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { HOME, STACK, TOOLS } from '../src/ui/copy.ts';
+import { STACK_TEXT } from '../src/ui/copy-stack.ts';
 import { formatShortDay } from '../src/util/format.ts';
 import { fakeHeightApi } from './height-api.ts';
 import { fakePriceApi, LIVE_PRICE } from './price-api.ts';
@@ -54,7 +55,7 @@ test('keeps nothing until the tap, then keeps the amount in this browser only', 
 
     await page.locator('#stack-keep').click();
     await expect(page.locator('#stack-forget')).toBeFocused();
-    await expect(page.locator('#stack-keep-note')).toHaveText(STACK.kept(formatShortDay(Date.now())));
+    await expect(page.locator('#stack-keep-note')).toHaveText(STACK_TEXT.kept(formatShortDay(Date.now())));
     await page.locator('#stack-amount').fill('0.25');
     await expect(page.locator('#tool-result')).toHaveText('0.25 BTC is worth $19,194.25 now.');
     expect(JSON.parse((await stored(page)) ?? '{}')).toMatchObject({ sats: 25_000_000, fiat: 'USD' });
@@ -73,7 +74,7 @@ test('a visit an hour or more after the last one says how far the stack moved, h
     await expect(page.locator('[data-now-unit="stack"]')).toHaveText(HOME.stack.moved('0.01 BTC', true, '$67.77'));
     await page.locator('.now__item[href="/stack"]').click();
     await expect(page.locator('#tool-result-detail')).toHaveText(
-        STACK.sinceVisit('up $67.77 (9.7%)', formatShortDay(at)),
+        STACK_TEXT.sinceVisit('up $67.77 (9.7%)', formatShortDay(at)),
     );
     const kept = JSON.parse((await stored(page)) ?? '{}');
     expect(kept.previous.usd).toBe(70_000);
@@ -84,12 +85,12 @@ test('a reload within the hour is the same visit; Forget removes everything', as
     const at = await seed(page, 5 * 60 * 1000, 80_000);
     await page.goto('/stack?hero=still');
     await expect(page.locator('#tool-result-detail')).toHaveText(
-        STACK.sinceSaved('down $32.23 (4%)', formatShortDay(at)),
+        STACK_TEXT.sinceSaved('down $32.23 (4%)', formatShortDay(at)),
     );
     await page.locator('#stack-forget').click();
-    await expect(page.locator('#stack-keep-note')).toHaveText(STACK.forgotten);
+    await expect(page.locator('#stack-keep-note')).toHaveText(STACK_TEXT.forgotten);
     await expect(page.locator('#stack-keep')).toBeFocused();
-    await expect(page.locator('#tool-result-detail')).toHaveText(STACK.notKeptDetail);
+    await expect(page.locator('#tool-result-detail')).toHaveText(STACK_TEXT.notKeptDetail);
     expect(await stored(page)).toBeNull();
     await page.goto('/?hero=still');
     await expect(page.locator('[data-now="stack"]')).toHaveAttribute('data-roll', HOME.stack.unset);

@@ -24,6 +24,7 @@ import {
     SCRUB_STEPS,
 } from '../../ui/convert-view.ts';
 import { CONVERT, TOOL_PAGE } from '../../ui/copy.ts';
+import { CONVERT_TEXT } from '../../ui/copy-convert.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { rollText } from '../../ui/roll.ts';
 import { afterFirstPaint, find, link } from '../../util/dom.ts';
@@ -42,10 +43,10 @@ const MEMPOOL = 'https://mempool.space/';
 const SCRUB_DECADES = Math.log10(SATS_PER_BTC);
 
 const FAILURES: Record<Exclude<ParseFailure, 'empty'>, string> = {
-    invalid: CONVERT.invalid,
-    'too-small': CONVERT.tooSmall,
-    'too-big': CONVERT.tooBig,
-    'no-price': CONVERT.noEuro,
+    invalid: CONVERT_TEXT.invalid,
+    'too-small': CONVERT_TEXT.tooSmall,
+    'too-big': CONVERT_TEXT.tooBig,
+    'no-price': CONVERT_TEXT.noEuro,
 };
 
 /** A place on the scrubber as sats: each step is the same share bigger, rounded to two leading digits. */
@@ -119,7 +120,7 @@ export function mountConvert(root: HTMLElement, siteUrl: string): () => void {
         drawnKey = key;
         counter.set({ sats, money, symbol: SYMBOLS[currency] });
         scrub.style.setProperty('--at', String(satsToScrub(sats) / SCRUB_STEPS));
-        point.textContent = sats > 0 ? CONVERT.counter : CONVERT.pointEmpty;
+        point.textContent = sats > 0 ? CONVERT_TEXT.counter : CONVERT.pointEmpty;
     }
 
     function showNote(message: string | null): void {
@@ -130,20 +131,20 @@ export function mountConvert(root: HTMLElement, siteUrl: string): () => void {
     function renderPrice(): void {
         const price = quote.value[currency];
         refSat.textContent =
-            price === null ? '' : CONVERT.perSat(formatFiatPrecise(price / SATS_PER_BTC, CURRENCY_CODE[currency]));
+            price === null ? '' : CONVERT_TEXT.perSat(formatFiatPrecise(price / SATS_PER_BTC, CURRENCY_CODE[currency]));
     }
 
     function renderSource(): void {
-        const parts: (string | Node)[] = [CONVERT.sourceLabel];
+        const parts: (string | Node)[] = [CONVERT_TEXT.sourceLabel];
         if (quote.source === 'last close') {
             parts.push(
                 link(LAST_CLOSE_SOURCE.name, LAST_CLOSE_SOURCE.url),
-                CONVERT.sourceClose(formatShortDay(isoDayMs(LAST_CLOSE_SOURCE.day))),
+                CONVERT_TEXT.sourceClose(formatShortDay(isoDayMs(LAST_CLOSE_SOURCE.day))),
             );
         } else {
-            parts.push(link(CONVERT.sourceFallback, MEMPOOL), CONVERT.sourceLive(formatUtcStamp(quote.asOf)));
+            parts.push(link(CONVERT_TEXT.sourceFallback, MEMPOOL), CONVERT_TEXT.sourceLive(formatUtcStamp(quote.asOf)));
         }
-        parts.push(CONVERT.sourceUnits);
+        parts.push(CONVERT_TEXT.sourceUnits);
         source.replaceChildren(...parts);
     }
 
@@ -165,16 +166,16 @@ export function mountConvert(root: HTMLElement, siteUrl: string): () => void {
         const parsed = parseToSats(unit, inputs[slot].value, quote.value);
         const noEuro = currency === 'eur' && quote.value.eur === null;
         label.textContent = `${TOOL_PAGE.resultLabel} · ${
-            quote.source === 'last close' ? priceLabel(quote) : CONVERT.labelLive(formatUtcClock(quote.asOf))
+            quote.source === 'last close' ? priceLabel(quote) : CONVERT_TEXT.labelLive(formatUtcClock(quote.asOf))
         }`;
         renderSource();
         if (!parsed.ok) {
             for (const other of CONVERT_SLOTS) if (other !== slot) inputs[other].value = '';
-            showNote(parsed.reason === 'empty' ? (noEuro ? CONVERT.noEuro : null) : FAILURES[parsed.reason]);
-            showEmpty(parsed.reason === 'empty' ? CONVERT.empty : FAILURES[parsed.reason]);
+            showNote(parsed.reason === 'empty' ? (noEuro ? CONVERT_TEXT.noEuro : null) : FAILURES[parsed.reason]);
+            showEmpty(parsed.reason === 'empty' ? CONVERT_TEXT.empty : FAILURES[parsed.reason]);
             return;
         }
-        showNote(noEuro ? CONVERT.noEuro : null);
+        showNote(noEuro ? CONVERT_TEXT.noEuro : null);
         const conversion = convert(parsed.value, quote.value);
         for (const other of CONVERT_SLOTS) if (other !== slot) inputs[other].value = conversion.fields[unitOf(other)];
         text = convertText(unit, conversion, quote, currency);
@@ -193,7 +194,7 @@ export function mountConvert(root: HTMLElement, siteUrl: string): () => void {
         const pasted = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
         if (pasteFits(pasted, DECIMALS[unitOf(current)])) return;
         event.preventDefault();
-        showNote(CONVERT.invalid);
+        showNote(CONVERT_TEXT.invalid);
     }
 
     for (const current of CONVERT_SLOTS) {

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { FEES, TOOLS } from '../src/ui/copy.ts';
+import { FEES_TEXT } from '../src/ui/copy-fees.ts';
 import { realProblems } from './console.ts';
 import { FAKE_FEES, fakeHeightApi } from './height-api.ts';
 import { fakePriceApi, LIVE_PRICE } from './price-api.ts';
@@ -59,7 +60,7 @@ test('says so plainly when mempool.space cannot be reached, and shares nothing',
     await fakePriceApi(page);
     await page.route(/\/api\/v1\/fees\/recommended$/, (route) => route.abort('internetdisconnected'));
     await page.goto('/fees?hero=still');
-    await expect(page.locator('#tool-result')).toHaveText(FEES.failed);
+    await expect(page.locator('#tool-result')).toHaveText(FEES_TEXT.failed);
     await expect(page.locator('#tool-result-figure')).toHaveText('—');
     await expect(page.locator('.share-bar [data-share="print"]')).toBeDisabled();
 });
