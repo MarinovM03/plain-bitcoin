@@ -59,6 +59,11 @@ export const OG_PAGES: Record<ToolId, { number: string; line: string; alt: strin
         line: 'What went into the newest Bitcoin block, who found it, and what it paid.',
         alt: 'Plain Bitcoin postcard: The last block.',
     },
+    flags: {
+        number: 'Red-flag check',
+        line: 'Got a message about your bitcoin? Paste it and see the signs of a scam, checked on your own device.',
+        alt: 'Plain Bitcoin postcard: Red-flag check. The warning signs found in a message.',
+    },
     birth: {
         number: 'Birth block',
         line: 'Pick any day, your birthday or your first sats, and meet the Bitcoin block found that day.',
@@ -118,6 +123,7 @@ export const HOME = {
         dca: { amount: 50, unit: (amount: string) => `sats for ${amount} this week` },
         address: { figure: '0 bytes', unit: 'sent until you tap Look up' },
         quantum: { figure: 'Hash', unit: 'is all most addresses show of their public key' },
+        flags: { figure: '16', unit: 'warning signs it checks a message for, on your device' },
         birth: { figure: 'Block 0', unit: 'was found on 3 Jan 2009. Find the one from your day' },
         stack: { sats: 1_000_000 },
     },
@@ -245,6 +251,11 @@ export const TOOLS: Record<ToolId, { name: string; description: string; privacy:
         description: 'The Bitcoin block found on any day',
         privacy: 'Sends only the day you pick to mempool.space, and only when you tap Find the block.',
     },
+    flags: {
+        name: 'Red-flag check',
+        description: 'Spot the signs of a scam in any message',
+        privacy: 'Checked in your browser. Nothing you paste is sent anywhere or kept.',
+    },
 };
 
 export const TOOL_PAGE = {
@@ -269,6 +280,7 @@ export const PICTURE = {
     difficultyTitle: 'This period, block by block',
     quantumTitle: 'Where the key is',
     birthTitle: 'Your block in Bitcoin history',
+    flagsEmpty: 'Paste a message and it shows here, with every warning sign marked.',
     birthEmpty: 'Every block from the first one to today draws here, with your block marked.',
     quantumEmpty: 'Paste an address to see which of its keys are on chain.',
     difficultyEmpty: 'The 2,016 blocks of this period draw here once the height loads.',
@@ -354,6 +366,18 @@ export const BLOCK = {
     numbersHeading: 'The numbers',
 } as const;
 
+export const FLAGS = {
+    field: 'Paste the message: a DM, an email, a text',
+    placeholder: 'Hello, this is support…',
+    paste: 'Paste',
+    note: 'Checked in your browser. Nothing you paste leaves this page.',
+    empty: 'Paste a message to see its warning signs.',
+    listHeading: 'What it found',
+    markedTitle: 'The message, marked',
+    samplesLabel: 'Try a made-up scam',
+    samples: ['Fake support', 'Giveaway', 'Recovery offer'],
+} as const;
+
 export const BIRTH = {
     field: 'A day: your birthday, your first sats, any day',
     find: 'Find the block',
@@ -386,25 +410,12 @@ export const FEES = {
     inputs: 'Coins it spends',
     outputs: 'Outputs',
     speeds: { next: 'Next block', halfHour: 'About 30 minutes', hour: 'About an hour', noRush: 'No rush' },
-    headline: (type: string, sats: string, money: string) =>
-        `A ${type} payment costs about ${sats} sats (${money}) to make the next block.`,
-    headlineNoPrice: (type: string, sats: string) =>
-        `A ${type} payment costs about ${sats} sats to make the next block.`,
-    detail: (rate: string, vbytes: string, wait: string) =>
-        `At ${rate} sat/vB for about ${vbytes} virtual bytes. ${wait}`,
-    wait: (sats: string, money: string) => `No rush: about ${sats} sats (${money}).`,
-    waitNoPrice: (sats: string) => `No rush: about ${sats} sats.`,
-    loading: 'Reading the fee rates from mempool.space…',
-    failed: "Couldn't reach mempool.space for the fee rates. Try again in a moment.",
     tableHeading: 'Every wait',
-    columns: { wait: 'Wait', rate: 'sat/vB', sats: 'Sats', money: 'Dollars' },
     howHeading: 'How it is worked out',
     formula:
         'Fee = fee rate × size. Size ≈ fixed part + 68 vB per SegWit coin spent (57.5 Taproot, 148 legacy) + 31 vB per SegWit output (43 Taproot, 34 legacy).',
     outputsNote: 'Two outputs is the usual payment: one to the person you pay, one back to you as change.',
     caution: 'These are estimates. Blocks come every 10 minutes on average, sometimes much later, and fees can jump.',
-    source: (clock: string, price: string) =>
-        `Fee rates: mempool.space, read at ${clock}, every 30 seconds while this page is open. Price: ${price}.`,
 } as const;
 
 export const STACK = {
@@ -415,21 +426,8 @@ export const STACK = {
     forget: 'Forget it',
     notKept:
         'Kept only if you tap Keep, and only in this browser. The site never sees it: no account, no server, no tracking.',
-    kept: (day: string) => `Kept on this device since ${day}. Changes save as you type.`,
-    keepFailed: "This browser won't let the site keep it. Private windows often block it.",
-    forgotten: 'Forgotten. Your stack is no longer kept on this device.',
-    empty: 'Type how much bitcoin you hold.',
-    headline: (amount: string, worth: string) => `${amount} is worth ${worth} now.`,
-    up: (money: string, percent: string) => `up ${money} (${percent})`,
-    down: (money: string, percent: string) => `down ${money} (${percent})`,
-    flat: 'no change',
-    sinceVisit: (move: string, day: string) => `That is ${move} since your last visit on ${day}.`,
-    sinceSaved: (move: string, day: string) => `That is ${move} since you kept it on ${day}.`,
-    notKeptDetail: 'Keep it on this device and your next visit shows how far it moved.',
     numbersHeading: 'The last year',
     rows: { yearAgo: 'A year ago', high: 'Highest close', low: 'Lowest close' },
-    rowValue: (money: string, day: string) => `${money} on ${day}`,
-    source: (price: string, day: string) => `Price: ${price}. The year: Coin Metrics daily closes to ${day}.`,
 } as const;
 
 export const POWER = {
@@ -450,34 +448,11 @@ export const CONVERT = {
     fields: { sats: 'Sats', btc: 'Bitcoin (BTC)', usd: 'Dollars (USD)', eur: 'Euros (EUR)', gbp: 'Pounds (GBP)' },
     currencyLabel: 'Money',
     othersLabel: 'The same amount in other units',
-    noEuro: 'There is no euro price offline. It shows once a live price answers.',
     scrub: 'Drag from 1 sat to 1 BTC',
     scrubLow: '1 sat',
     scrubHigh: '1 BTC',
-    point: (perPoint: string) => `One point in the stack is ${perPoint}.`,
-    pointRounded: (perPoint: string, points: string) =>
-        `One point in the stack is ${perPoint}. ${points} points, rounded.`,
     pointEmpty: 'Type an amount and the counter rolls to it.',
-    counter:
-        'The top row is the amount in bitcoin, written out in full: whole coins on the orange drums, then the eight digits after the point, which are sats. The row under it is the same amount in money.',
     unitsLine: '1 BTC = 100,000,000 sats',
-    perSat: (fiat: string) => `1 sat ≈ ${fiat}`,
-    labelLive: (clock: string) => `live price, ${clock}`,
-    empty: 'Type an amount, or drag the line.',
-    tooBig: 'That is more than 21,000,000 BTC, the most there will ever be.',
-    tooSmall: 'That is less than 1 sat, the smallest amount bitcoin can send.',
-    invalid: 'Only plain numbers, like 100,000 or 0.01.',
-    headline: (from: string, to: string) => `${from} = ${to}`,
-    detail: (other: string) => `Also ${other}.`,
-    live: (api: string, stamp: string) => `${api}, ${stamp}`,
-    notUpdating: (api: string, stamp: string) => `${api}, ${stamp}, not updating`,
-    lastClose: (day: string) => `last close, ${day}`,
-    asOf: (price: string) => `price: ${price}`,
-    sourceLabel: 'Price: ',
-    sourceLive: (stamp: string) => `, checked ${stamp}. `,
-    sourceFallback: 'mempool.space, with CoinGecko if it does not answer',
-    sourceClose: (day: string) => ` daily close for ${day}, used until a live price answers. `,
-    sourceUnits: '1 BTC = 100,000,000 sats.',
 } as const;
 
 export const DCA = {

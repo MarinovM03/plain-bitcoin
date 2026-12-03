@@ -52,7 +52,8 @@ const GALLERY: readonly { group: GroupId; tiles: readonly Tile[] }[] = [
             { id: 'power', chart: 'power', size: 'small' },
             { id: 'address', chart: 'address', size: 'small' },
             { id: 'quantum', chart: 'quantum', size: 'small' },
-            { id: 'birth', chart: 'birth', size: 'pair' },
+            { id: 'birth', chart: 'birth', size: 'small' },
+            { id: 'flags', chart: 'flags', size: 'end' },
         ],
     },
 ];
@@ -71,6 +72,7 @@ const FACT_UNITS: Record<ToolId, string> = {
     address: HOME.facts.address.unit,
     quantum: HOME.facts.quantum.unit,
     birth: HOME.facts.birth.unit,
+    flags: HOME.facts.flags.unit,
     stack: HOME.now.stack.unit,
 };
 
@@ -80,6 +82,7 @@ const STATIC_FIGURES: Partial<Record<ToolId, string>> = {
     address: HOME.facts.address.figure,
     quantum: HOME.facts.quantum.figure,
     birth: HOME.facts.birth.figure,
+    flags: HOME.facts.flags.figure,
 };
 const NO_LABELS = { found: '', gap: '', left: '', pace: '', average: '', target: '' };
 const YEAR_MONTHS = 13;
@@ -476,6 +479,19 @@ export function mountHome(root: HTMLElement, site: string): () => void {
                 if (disposed) return;
                 birthWords = words;
                 drawBirth(heights.tip.height);
+            })
+            .catch(() => {});
+        Promise.all([import('../model/flags.ts'), import('./copy-flags.ts')])
+            .then(([{ findFlags, markedPieces }, { FLAGS_TEXT }]) => {
+                if (disposed) return;
+                const sample = FLAGS_TEXT.samples[0];
+                const words = markedPieces(sample, findFlags(sample)).flatMap((piece) =>
+                    piece.text
+                        .split(/\s+/)
+                        .filter((word) => word !== '')
+                        .map((word) => ({ length: word.length, severity: piece.severity })),
+                );
+                charts.set({ id: 'flags', words });
             })
             .catch(() => {});
         import('./copy-quantum.ts')

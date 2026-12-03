@@ -24,10 +24,13 @@ The home page opens with five live numbers, each a link into the machine it come
 | Address check        | What kind of address it is, whether it is typed right, and its balance                             | `/address`    |
 | Quantum check        | Whether an address's public key is hidden, shown by design, or revealed by a past spend            | `/quantum`    |
 | Birth block          | The first block found on any day you pick, its miner's words, and where it sits in Bitcoin history | `/birth`      |
+| Red-flag check       | The signs of a scam in a message you paste, each with the words that tripped it and why            | `/flags`      |
 
 The machines you play with are drawn in 3D from real data: the miner's well fills with your own hashes, the 21M block is lit up to the coins issued so far, the halving rings count down, the waiting line shows the next blocks and the ones just mined, and the converter rolls its drums as you type. The machines you read have a large flat chart instead: what each wait costs, the newest block's reward and fee rates, this difficulty period block by block, cash next to bitcoin, the plan's worth day by day, the address in cells, which of an address's keys are on chain, and where a block sits in Bitcoin history. Every page has its plain name, the inputs, a big answer that updates as you type, a short How this works panel that also says what stays private, and its source and as-of time. Old `#/` links still open their page.
 
 One static site. No backend, no accounts, no cookies. It keeps two things, both in this browser's local storage and never sent: My stack, only after you tap Keep on this device, and the time, block height and price of your last two visits to home, until you tap Forget. The site never asks for keys, seeds or signatures.
+
+Red-flag check reads what you paste only in the browser: it is never sent or kept, and a seed phrase or private key pasted by mistake is cleared at once.
 
 It installs as an app from the browser's menu (Add to Home Screen on iPhone). A service worker keeps this site's own pages, code, fonts and icons, so it opens offline with the estimated height and the bundled prices, labelled as today. It never keeps an answer from the chain or price APIs, and each deploy replaces the old copy. The 3D library is kept only once a device has loaded it.
 

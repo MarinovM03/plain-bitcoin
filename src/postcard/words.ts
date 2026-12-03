@@ -6,6 +6,7 @@ import { btcText, type Conversion, type FiatUnit, type Unit } from '../model/con
 import type { DcaResult } from '../model/dca.ts';
 import type { DifficultyClock } from '../model/difficulty.ts';
 import type { FeeCost, PaymentType } from '../model/fees.ts';
+import type { Flag } from '../model/flags.ts';
 import type { HalvingClock } from '../model/halving.ts';
 import {
     baseline,
@@ -21,14 +22,18 @@ import type { PowerResult } from '../model/power.ts';
 import type { KeyState } from '../model/quantum.ts';
 import { MAX_SUPPLY, SATS_PER_BTC, type Supply, supplyAt } from '../model/supply.ts';
 import { maskTxid } from '../model/tx.ts';
-import { CONVERT, type DCA, FEES, SHARE, STACK } from '../ui/copy.ts';
+import { type DCA, FEES, SHARE, type STACK } from '../ui/copy.ts';
 import { ADDRESS_TEXT } from '../ui/copy-address.ts';
 import { BLOCK_TEXT } from '../ui/copy-block.ts';
+import { CONVERT_TEXT } from '../ui/copy-convert.ts';
 import { DCA_TEXT } from '../ui/copy-dca.ts';
 import { DIFFICULTY_TEXT } from '../ui/copy-difficulty.ts';
+import { FEES_TEXT } from '../ui/copy-fees.ts';
+import { FLAGS_TEXT } from '../ui/copy-flags.ts';
 import { POSTCARD } from '../ui/copy-postcard.ts';
 import { POWER_TEXT } from '../ui/copy-power.ts';
 import { QUANTUM_TEXT } from '../ui/copy-quantum.ts';
+import { STACK_TEXT } from '../ui/copy-stack.ts';
 import {
     type Fiat,
     formatAge,
@@ -150,9 +155,9 @@ export function powerText(result: PowerResult, currency: Fiat): PowerText {
 }
 
 export function priceLabel(quote: PriceQuote): string {
-    if (quote.source === 'last close') return CONVERT.lastClose(formatShortDay(quote.asOf));
+    if (quote.source === 'last close') return CONVERT_TEXT.lastClose(formatShortDay(quote.asOf));
     const stamp = formatUtcStamp(quote.asOf);
-    return quote.stale ? CONVERT.notUpdating(quote.source, stamp) : CONVERT.live(quote.source, stamp);
+    return quote.stale ? CONVERT_TEXT.notUpdating(quote.source, stamp) : CONVERT_TEXT.live(quote.source, stamp);
 }
 
 export interface ConvertText {
@@ -176,11 +181,11 @@ export function convertText(unit: Unit, conversion: Conversion, quote: PriceQuot
     const typedMoney = unit !== 'sats' && unit !== 'btc';
     const target: Unit = typedMoney ? 'sats' : money;
     const other: Unit = typedMoney ? 'btc' : unit === 'sats' ? 'btc' : 'sats';
-    const headline = CONVERT.headline(words[unit], words[target]);
+    const headline = CONVERT_TEXT.headline(words[unit], words[target]);
     return {
         headline,
         figure: words[target],
-        detail: CONVERT.detail(words[other]),
+        detail: CONVERT_TEXT.detail(words[other]),
         postcard: card({
             tool: 'convert',
             route: 'convert',
@@ -434,12 +439,14 @@ export function feesText(reading: FeesReading): FeesText | null {
             line: `${rateText(cost.rate)} sat/vB · ${value}`,
         };
     });
-    const wait = lastMoney === null ? FEES.waitNoPrice(sats(last)) : FEES.wait(sats(last), lastMoney);
+    const wait = lastMoney === null ? FEES_TEXT.waitNoPrice(sats(last)) : FEES_TEXT.wait(sats(last), lastMoney);
     return {
         figure: nextMoney ?? `${sats(next)} sats`,
         headline:
-            nextMoney === null ? FEES.headlineNoPrice(type, sats(next)) : FEES.headline(type, sats(next), nextMoney),
-        detail: FEES.detail(rateText(next.rate), formatWhole(reading.vbytes), wait),
+            nextMoney === null
+                ? FEES_TEXT.headlineNoPrice(type, sats(next))
+                : FEES_TEXT.headline(type, sats(next), nextMoney),
+        detail: FEES_TEXT.detail(rateText(next.rate), formatWhole(reading.vbytes), wait),
         rows,
         postcard: card({
             tool: 'fees',
@@ -480,18 +487,20 @@ function percentText(fraction: number): string {
 
 /** A move in words: up or down, the money and the share. Under a cent is no change. */
 export function moveText(move: Change, fiat: HoldingFiat): string {
-    if (Math.abs(move.money) < 0.005) return STACK.flat;
+    if (Math.abs(move.money) < 0.005) return STACK_TEXT.flat;
     const money = formatFiatPrecise(Math.abs(move.money), fiat);
-    return move.money > 0 ? STACK.up(money, percentText(move.fraction)) : STACK.down(money, percentText(move.fraction));
+    return move.money > 0
+        ? STACK_TEXT.up(money, percentText(move.fraction))
+        : STACK_TEXT.down(money, percentText(move.fraction));
 }
 
 function sinceText(reading: StackReading, price: number): string {
     const { holding } = reading;
-    if (!holding) return STACK.notKeptDetail;
+    if (!holding) return STACK_TEXT.notKeptDetail;
     const from = baseline(holding);
     const move = moveText(change(reading.sats, priceIn(from.mark, reading.fiat), price), reading.fiat);
     const day = formatShortDay(from.mark.at);
-    return from.since === 'visit' ? STACK.sinceVisit(move, day) : STACK.sinceSaved(move, day);
+    return from.since === 'visit' ? STACK_TEXT.sinceVisit(move, day) : STACK_TEXT.sinceSaved(move, day);
 }
 
 export function stackText(reading: StackReading): StackText {
@@ -499,7 +508,7 @@ export function stackText(reading: StackReading): StackText {
     const price = fiat === 'GBP' ? quote.value.gbp : quote.value.usd;
     const amount = reading.unit === 'sats' ? formatSats(sats) : formatBtcExact(sats);
     const worthNow = formatFiatPrecise(worth(sats, price), fiat);
-    const headline = STACK.headline(amount, worthNow);
+    const headline = STACK_TEXT.headline(amount, worthNow);
     const points = series?.value.length ?? 0;
     let rows: StackText['rows'] = null;
     let yearAgo: string | null = null;
@@ -514,9 +523,9 @@ export function stackText(reading: StackReading): StackText {
         }
         yearAgo = money(0);
         rows = {
-            yearAgo: STACK.rowValue(yearAgo, day(0)),
-            high: STACK.rowValue(money(high), day(high)),
-            low: STACK.rowValue(money(low), day(low)),
+            yearAgo: STACK_TEXT.rowValue(yearAgo, day(0)),
+            high: STACK_TEXT.rowValue(money(high), day(high)),
+            low: STACK_TEXT.rowValue(money(low), day(low)),
         };
     }
     const chart = series && points > 1 ? { t: series.t, value: series.value, invested: [], lump: [] } : null;
@@ -856,5 +865,25 @@ export function birthPostcard(reading: BirthReading): Postcard {
         line: reading.headline,
         source: POSTCARD.birth.source(formatUtcStamp(reading.readAt)),
         signature: { kind: 'timeline', height: reading.height, tip: reading.tip },
+    });
+}
+
+/** The flags a message tripped, strongest first; the message itself never goes on the card. */
+export function flagsPostcard(flags: readonly Flag[]): Postcard {
+    const red = flags.filter((flag) => flag.severity !== 'low');
+    const strongest = red[0] ? FLAGS_TEXT.flags[red[0].id].title.toLowerCase() : null;
+    return card({
+        tool: 'flags',
+        route: 'flags',
+        kicker: POSTCARD.flags.kicker,
+        number: POSTCARD.flags.number(red.length),
+        line: POSTCARD.flags.line(strongest),
+        source: POSTCARD.flags.source,
+        signature: {
+            kind: 'flags',
+            items: flags
+                .slice(0, 5)
+                .map((flag) => ({ title: FLAGS_TEXT.flags[flag.id].title, severity: flag.severity })),
+        },
     });
 }

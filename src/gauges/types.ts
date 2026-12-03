@@ -1,6 +1,16 @@
 import type { Fiat } from '../util/format.ts';
 
-export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block' | 'difficulty' | 'quantum' | 'birth';
+export type SceneId =
+    | 'power'
+    | 'dca'
+    | 'stack'
+    | 'address'
+    | 'fees'
+    | 'block'
+    | 'difficulty'
+    | 'quantum'
+    | 'birth'
+    | 'flags';
 
 export type CharRole = 'hrp' | 'separator' | 'version' | 'program' | 'checksum' | 'prefix' | 'body' | 'unknown';
 
@@ -46,6 +56,11 @@ export type SceneData =
               newCoins: string;
               fees: string;
           };
+      }
+    | {
+          id: 'flags';
+          /** A message as its words, in order, each with the strongest flag that covers it. */
+          words: readonly { length: number; severity: 'high' | 'medium' | 'low' | null }[];
       }
     | {
           id: 'birth';
