@@ -30,6 +30,8 @@ test('home tiles, page titles and headings use the plain names, never a bare sho
 test('the Machines menu opens every machine from any page, marks the current one and closes on arrival', async ({
     page,
 }) => {
+    // It opens every machine in turn, so its time grows with the list.
+    test.setTimeout(60_000);
     await page.goto('/?hero=still');
     await expect(page.getByRole('link', { name: SITE_NAME })).toHaveAttribute('aria-current', 'page');
     const button = page.getByRole('button', { name: NAV.menu });

@@ -23,6 +23,7 @@ const TILE_ORDER = [
     'address',
     'quantum',
     'birth',
+    'flags',
 ] as const;
 const NOW_ORDER = ['block', 'price', 'fees', 'halving', 'left', 'stack'] as const;
 const TAPROOT = 'bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0';
@@ -39,6 +40,8 @@ async function open(page: Page, route: string) {
     await page.goto(`/${route}?hero=still`);
     if (route === 'address') await page.locator('#address-input').fill(TAPROOT);
     if (route === 'quantum') await page.locator('#quantum-input').fill(TAPROOT);
+    if (route === 'flags' || route === 'birth') await expect(page.locator('main')).toHaveAttribute('data-ready', route);
+    if (route === 'flags') await page.locator('[data-sample]').first().click();
     if (route === 'birth') {
         await fakeBirthApi(page);
         await page.locator('[data-day]').first().click();
