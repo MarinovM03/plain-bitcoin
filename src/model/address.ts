@@ -320,18 +320,23 @@ const EXTENDED_PRIVATE = new RegExp(`(?<![${B58}])[xyztuvYZUV]prv[${B58}]{100,10
 const EXTENDED_PUBLIC = new RegExp(`(?<![${B58}])[xyztuvYZUV]pub[${B58}]{100,108}`);
 const DESCRIPTOR = /(?<![a-z_])(?:sh|wsh|wpkh|pkh|pk|tr|combo|multi|sortedmulti|multi_a|sortedmulti_a|rawtr)\(/i;
 
-export function detectSecret(input: string): SecretKind | null {
+/** A private key in any written form, wherever it sits in the text; seed words are not checked here. */
+export function detectKey(input: string): Exclude<SecretKind, 'seed'> | null {
     const visible = input.replace(HIDDEN, '');
-    const tokens = input
-        .split(WORD_BREAK)
-        .map((token) => token.replace(LIST_NUMBER, ''))
-        .filter((token) => token !== '');
-    if (tokens.filter((token) => WORD.test(token)).length >= SEED_WORDS) return 'seed';
     if (EXTENDED_PRIVATE.test(visible)) return 'extended-private';
     if (visible.split(WORD_BREAK).some((token) => WIF.test(token))) {
         return DESCRIPTOR.test(visible) ? 'descriptor' : 'wif';
     }
     return null;
+}
+
+export function detectSecret(input: string): SecretKind | null {
+    const tokens = input
+        .split(WORD_BREAK)
+        .map((token) => token.replace(LIST_NUMBER, ''))
+        .filter((token) => token !== '');
+    if (tokens.filter((token) => WORD.test(token)).length >= SEED_WORDS) return 'seed';
+    return detectKey(input);
 }
 
 const LIGHTNING = /^(?:lightning:)?ln(?:bc|tb|bcrt|tbs|sb)[0-9a-z]*1/i;
