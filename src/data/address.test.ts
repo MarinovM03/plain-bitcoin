@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { explorerUrl, fetchChainStats, parseChainStats } from './address.ts';
+import {
+    explorerUrl,
+    fetchAddressHistory,
+    fetchChainStats,
+    HISTORY_PAGE,
+    parseChainStats,
+    parseMoves,
+} from './address.ts';
 
 const ANSWER = {
     address: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
@@ -14,6 +21,8 @@ describe('parseChainStats', () => {
             received: 7_000,
             sent: 2_000,
             txCount: 4,
+            receivedCount: 3,
+            spentCount: 1,
             pendingTxCount: 1,
             pendingChange: -500,
         });
@@ -54,6 +63,69 @@ describe('fetchChainStats', () => {
         const pending = fetchChainStats(fetchImpl, 'x', controller.signal);
         controller.abort();
         await expect(pending).rejects.toThrow('Aborted');
+    });
+});
+
+const ME = 'bc1qme';
+const tx = (n: number, time: number | null, from: boolean, to: boolean) => ({
+    txid: n.toString(16).padStart(64, '0'),
+    status: time === null ? { confirmed: false } : { confirmed: true, block_time: time },
+    vin: [{ prevout: { scriptpubkey_address: from ? ME : 'bc1qsomeoneelse' } }],
+    vout: [{ scriptpubkey_address: to ? ME : 'bc1qsomeoneelse' }],
+});
+
+describe('parseMoves', () => {
+    it('reads each confirmed transaction as a spend, a receipt or both, and remembers the last id', () => {
+        const parsed = parseMoves([tx(3, 300, true, true), tx(2, 200, false, true), tx(1, null, true, false)], ME);
+        expect(parsed?.moves).toEqual([
+            { time: 300, spent: true, received: true },
+            { time: 200, spent: false, received: true },
+        ]);
+        expect(parsed?.last).toBe(tx(1, null, true, false).txid);
+    });
+
+    it('refuses an answer that is not a list, and skips entries it cannot read', () => {
+        expect(parseMoves({}, ME)).toBeNull();
+        expect(parseMoves([null, 'x', { status: { confirmed: true, block_time: -1 } }], ME)).toEqual({
+            moves: [],
+            last: null,
+        });
+    });
+});
+
+describe('fetchAddressHistory', () => {
+    const page = (start: number, size: number) =>
+        Array.from({ length: size }, (_, i) => tx(start - i, 10_000 - (start - i), i % 2 === 0, true));
+
+    it('follows a full page with the next one, from the last id read, and calls a short history complete', async () => {
+        const urls: string[] = [];
+        const fetchImpl = vi.fn(async (url: string) => {
+            urls.push(url);
+            return new Response(JSON.stringify(urls.length === 1 ? page(100, HISTORY_PAGE) : page(75, 5)));
+        });
+        const history = await fetchAddressHistory(fetchImpl, ME, 30, new AbortController().signal);
+        expect(history.moves).toHaveLength(30);
+        expect(history.complete).toBe(true);
+        expect(urls).toEqual([
+            `https://mempool.space/api/address/${ME}/txs/chain`,
+            `https://mempool.space/api/address/${ME}/txs/chain/${tx(76, null, false, false).txid}`,
+        ]);
+    });
+
+    it('stops after two pages and says the history is only the newest part', async () => {
+        const fetchImpl = vi.fn(async () => new Response(JSON.stringify(page(500, HISTORY_PAGE))));
+        const history = await fetchAddressHistory(fetchImpl, ME, 5_000, new AbortController().signal);
+        expect(fetchImpl).toHaveBeenCalledTimes(2);
+        expect(history.moves).toHaveLength(HISTORY_PAGE * 2);
+        expect(history.complete).toBe(false);
+    });
+
+    it('fails on an error status or a strange answer', async () => {
+        const signal = new AbortController().signal;
+        await expect(
+            fetchAddressHistory(async () => new Response('', { status: 429 }), ME, 3, signal),
+        ).rejects.toThrow();
+        await expect(fetchAddressHistory(async () => new Response('{}'), ME, 3, signal)).rejects.toThrow();
     });
 });
 
