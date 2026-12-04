@@ -59,10 +59,10 @@ export const OG_PAGES: Record<ToolId, { number: string; line: string; alt: strin
         line: 'What went into the newest Bitcoin block, who found it, and what it paid.',
         alt: 'Plain Bitcoin postcard: The last block.',
     },
-    birth: {
-        number: 'Birth block',
-        line: 'Pick any day, your birthday or your first sats, and meet the Bitcoin block found that day.',
-        alt: 'Plain Bitcoin postcard: Birth block. A line from the first block to today, with one block marked.',
+    road: {
+        number: '1976',
+        line: 'The ideas that made Bitcoin, from 1976 to today. Type any date and see where it falls on the road.',
+        alt: 'Plain Bitcoin postcard: Road to Bitcoin. A line from 1976 to today in three parts, a dot for each step.',
     },
     quantum: {
         number: 'Quantum check',
@@ -117,8 +117,10 @@ export const HOME = {
         convert: { unit: 'sats for one dollar' },
         dca: { amount: 50, unit: (amount: string) => `sats for ${amount} this week` },
         address: { figure: '0 bytes', unit: 'sent until you tap Look up' },
-        quantum: { figure: 'Hash', unit: 'is all most addresses show of their public key' },
-        birth: { figure: 'Block 0', unit: 'was found on 3 Jan 2009. Find the one from your day' },
+        quantum: {
+            unit: (date: string) => `of all bitcoin has never shown its public key on chain (Glassnode, ${date})`,
+        },
+        road: { figure: '1976', unit: 'is where the road to Bitcoin starts. Find your year on it' },
         stack: { sats: 1_000_000 },
     },
     sats: (count: string) => `${count} sats`,
@@ -130,6 +132,7 @@ export const HOME = {
         halving: { label: 'Halving', unit: 'blocks to go' },
         left: { label: 'Left to mine', unit: 'BTC' },
         stack: { label: 'Your stack', unit: 'Keep yours on this device' },
+        quantum: { label: 'Key never shown', unit: (date: string) => `of all bitcoin (Glassnode, ${date})` },
     },
     stack: {
         unset: 'Not set',
@@ -240,10 +243,11 @@ export const TOOLS: Record<ToolId, { name: string; description: string; privacy:
         privacy:
             'Decides the address type in your browser. Spends and balance come from mempool.space only if you tap Check on chain.',
     },
-    birth: {
-        name: 'Birth block',
-        description: 'The Bitcoin block found on any day',
-        privacy: 'Sends only the day you pick to mempool.space, and only when you tap Find the block.',
+    road: {
+        name: 'Road to Bitcoin',
+        description: 'The ideas that made Bitcoin, 1976 to today',
+        privacy:
+            'The date you type stays in this browser. For a day from 2009 on, it goes to mempool.space only if you tap Find the block.',
     },
 };
 
@@ -268,8 +272,8 @@ export const PICTURE = {
     blockTitle: 'Inside the block',
     difficultyTitle: 'This period, block by block',
     quantumTitle: 'Where the key is',
-    birthTitle: 'Your block in Bitcoin history',
-    birthEmpty: 'Every block from the first one to today draws here, with your block marked.',
+    roadTitle: 'The road, 1976 to today',
+    roadEmpty: 'The road from 1976 to today draws here, with a dot for each step.',
     quantumEmpty: 'Paste an address to see which of its keys are on chain.',
     difficultyEmpty: 'The 2,016 blocks of this period draw here once the height loads.',
     blockEmpty: 'The block draws here once it loads: a square for each transaction, and the reward.',
@@ -354,18 +358,22 @@ export const BLOCK = {
     numbersHeading: 'The numbers',
 } as const;
 
-export const BIRTH = {
-    field: 'A day: your birthday, your first sats, any day',
+export const ROAD = {
+    legend: 'A date',
+    day: 'Day',
+    month: 'Month',
+    year: 'Year',
     find: 'Find the block',
-    note: 'This asks a public API (mempool.space) for the block found that day. It will see the day and your IP address.',
-    empty: 'Pick a day, then tap Find the block.',
-    sourceIdle: 'Nothing is sent until you tap Find the block.',
-    samplesLabel: 'Try a day',
+    note: 'This asks a public API (mempool.space) for the first block of that day. It will see the day and your IP address.',
+    empty: 'Type a date to see where it falls on the road to Bitcoin.',
+    sourceIdle: 'Dates: the source linked on each step. Nothing is sent anywhere.',
+    around: 'Around this date',
+    samplesLabel: 'Try a date',
     samples: [
+        { label: '1 Jan 1980', day: '1980-01-01' },
+        { label: '15 Jun 1995', day: '1995-06-15' },
+        { label: '1 Jan 2000', day: '2000-01-01' },
         { label: 'The first block', day: '2009-01-03' },
-        { label: 'First halving day', day: '2012-11-28' },
-        { label: 'Taproot day', day: '2021-11-14' },
-        { label: 'Latest halving day', day: '2024-04-20' },
     ],
 } as const;
 

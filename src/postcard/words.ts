@@ -851,23 +851,31 @@ export function quantumPostcard(reading: QuantumReading): Postcard {
     });
 }
 
-export interface BirthReading {
-    day: string;
-    height: number;
-    tip: number;
-    /** The page's own sentence about the block, the same words the card prints. */
-    headline: string;
-    readAt: number;
+export interface RoadReading {
+    date: string;
+    side: 'before' | 'after' | 'same';
+    /** The distance from the first block exactly as the page's big answer writes it. */
+    age: string;
+    eras: readonly number[];
+    dots: readonly number[];
+    you: number;
 }
 
-export function birthPostcard(reading: BirthReading): Postcard {
+export function roadPostcard(reading: RoadReading): Postcard {
+    const { date, age } = reading;
+    const line =
+        reading.side === 'same'
+            ? POSTCARD.road.same(date)
+            : reading.side === 'before'
+              ? POSTCARD.road.before(date, age)
+              : POSTCARD.road.after(date, age);
     return card({
-        tool: 'birth',
-        route: 'birth',
-        kicker: POSTCARD.birth.kicker(reading.day),
-        number: POSTCARD.birth.number(formatWhole(reading.height)),
-        line: reading.headline,
-        source: POSTCARD.birth.source(formatUtcStamp(reading.readAt)),
-        signature: { kind: 'timeline', height: reading.height, tip: reading.tip },
+        tool: 'road',
+        route: 'road',
+        kicker: POSTCARD.road.kicker(date),
+        number: age,
+        line,
+        source: POSTCARD.road.source,
+        signature: { kind: 'road', eras: reading.eras, dots: reading.dots, you: reading.you },
     });
 }

@@ -381,20 +381,24 @@ function drawKeys(context: Context, box: Box, signature: Extract<Signature, { ki
     }
 }
 
-/** Birth block: every block from 0 to the tip as a line of eras, the chosen block in orange. */
-function drawTimeline(context: Context, box: Box, signature: Extract<Signature, { kind: 'timeline' }>): void {
-    const tip = Math.max(1, signature.tip);
+/** Road to Bitcoin: 1976 to today in three eras, a dot for each entry, you in orange. */
+function drawRoad(context: Context, box: Box, signature: Extract<Signature, { kind: 'road' }>): void {
     const bar = Math.min(40, box.h * 0.22);
     const top = box.y + (box.h - bar) / 2;
-    const x = (height: number) => box.x + (Math.min(tip, Math.max(0, height)) / tip) * box.w;
-    const eras = Math.floor(tip / 210_000) + 1;
-    for (let era = 0; era < eras; era++) {
-        const from = x(era * 210_000);
-        const to = x((era + 1) * 210_000);
-        context.fillStyle = mix(TOKENS.well, TOKENS.inkWarm, 0.22 + Math.min(era, 4) * 0.12);
-        context.fillRect(from, top, Math.max(0, to - from - 3), bar);
+    const x = (fraction: number) => box.x + Math.min(1, Math.max(0, fraction)) * box.w;
+    signature.eras.forEach((start, era) => {
+        const from = x(start);
+        const to = x(signature.eras[era + 1] ?? 1);
+        context.fillStyle = mix(TOKENS.well, TOKENS.inkWarm, 0.22 + era * 0.12);
+        context.fillRect(from, top, Math.max(0, to - from - (era < signature.eras.length - 1 ? 3 : 0)), bar);
+    });
+    context.fillStyle = TOKENS.ink;
+    for (const dot of signature.dots) {
+        context.beginPath();
+        context.arc(x(dot), top + bar / 2, 4, 0, Math.PI * 2);
+        context.fill();
     }
-    const at = x(signature.height);
+    const at = x(signature.you);
     context.strokeStyle = TOKENS.btc;
     context.lineWidth = 4;
     context.beginPath();
@@ -405,8 +409,8 @@ function drawTimeline(context: Context, box: Box, signature: Extract<Signature, 
     context.beginPath();
     context.arc(at, top + bar / 2, 10, 0, Math.PI * 2);
     context.fill();
-    small(context, 'Block 0', box.x, top + bar + 44);
-    small(context, formatWhole(tip), box.x + box.w, top + bar + 44, TOKENS.ink, 'right');
+    small(context, '1976', box.x, top + bar + 44);
+    small(context, 'Today', box.x + box.w, top + bar + 44, TOKENS.ink, 'right');
 }
 
 function drawSignature(context: Context, box: Box, signature: Signature): void {
@@ -442,8 +446,8 @@ function drawSignature(context: Context, box: Box, signature: Signature): void {
         case 'block':
             drawBlock(context, box, signature);
             break;
-        case 'timeline':
-            drawTimeline(context, box, signature);
+        case 'road':
+            drawRoad(context, box, signature);
             break;
         case 'keys':
             drawKeys(context, box, signature);

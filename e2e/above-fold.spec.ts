@@ -1,7 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { TOOL_IDS, type ToolId } from '../src/tools/index.ts';
 import { TOOLS } from '../src/ui/copy.ts';
-import { fakeBirthApi } from './birth-api.ts';
 import { fakeHeaderApi, fakeHeightApi } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
 
@@ -36,10 +35,11 @@ async function ready(page: Page, id: ToolId): Promise<void> {
     }
     if (id === 'address') await page.locator('#address-input').fill('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
     if (id === 'quantum') await page.locator('#quantum-input').fill('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
-    if (id === 'birth') await expect(page.locator('main')).toHaveAttribute('data-ready', id);
-    if (id === 'birth') {
-        await fakeBirthApi(page);
-        await page.locator('[data-day]').first().click();
+    if (id === 'road') {
+        await expect(page.locator('main')).toHaveAttribute('data-ready', id);
+        await page.locator('#road-day').fill('14');
+        await page.locator('#road-month').fill('05');
+        await page.locator('#road-year').fill('1990');
         await expect(page.locator('#tool-result-figure')).toHaveText(/\d/);
         await page.evaluate(() => window.scrollTo(0, 0));
     }
@@ -54,7 +54,7 @@ async function ready(page: Page, id: ToolId): Promise<void> {
         id === 'block' ||
         id === 'difficulty' ||
         id === 'quantum' ||
-        id === 'birth'
+        id === 'road'
     )
         await expect(page.locator('#picture-plot > svg.gauge-svg')).toHaveCount(1);
 }

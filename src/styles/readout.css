@@ -85,15 +85,6 @@
     fill: color-mix(in srgb, var(--ink-warm) 46%, var(--well));
 }
 
-.g-era--3 {
-    fill: color-mix(in srgb, var(--ink-warm) 58%, var(--well));
-}
-
-.g-era--4,
-.g-era--5 {
-    fill: color-mix(in srgb, var(--ink-warm) 70%, var(--well));
-}
-
 .g-cut {
     stroke: var(--void);
 }
@@ -190,6 +181,28 @@
     fill: var(--ink-cool);
     stroke: var(--void);
     stroke-width: 1.5;
+}
+
+.g-dot--road {
+    fill: var(--ink);
+}
+
+.g-dot--big {
+    fill: var(--ink-warm);
+}
+
+.g-dot--on {
+    fill: var(--ink);
+}
+
+.g-ring--road {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+}
+
+.g-rule--road {
+    stroke: var(--ink-dim);
 }
 
 .g-dot--btc {

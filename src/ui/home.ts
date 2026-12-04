@@ -3,6 +3,7 @@ import { savedHeader } from '../data/header.ts';
 import { heightFeed, type Tip } from '../data/height.ts';
 import { fetchFees, fetchLine, minedFills } from '../data/mempool.ts';
 import { priceFeed } from '../data/price.ts';
+import { HIDDEN_PERCENT, QUANTUM_SUPPLY } from '../data/quantum-supply.ts';
 import type { SceneData, SceneId } from '../gauges/types.ts';
 import { attach, type MachineId, type QueueInput, type View } from '../hero/bus.ts';
 import { difficultyClock } from '../model/difficulty.ts';
@@ -14,7 +15,7 @@ import type { WaitingLine } from '../model/tx.ts';
 import type { GroupId, ToolId } from '../tools/index.ts';
 import { DEPTHS } from '../tools/miner/protocol.ts';
 import { afterFirstPaint } from '../util/dom.ts';
-import { formatAmount, formatMinutes, formatMoney, formatWhole } from '../util/format.ts';
+import { formatAmount, formatDay, formatMinutes, formatMoney, formatWhole, isoDayMs } from '../util/format.ts';
 import { prefersReducedMotion } from '../util/motion.ts';
 import { SAMPLE_PARTS } from './address-view.ts';
 import { HOME, NAV, SHARE, TOOLS } from './copy.ts';
@@ -52,10 +53,13 @@ const GALLERY: readonly { group: GroupId; tiles: readonly Tile[] }[] = [
             { id: 'power', chart: 'power', size: 'small' },
             { id: 'address', chart: 'address', size: 'small' },
             { id: 'quantum', chart: 'quantum', size: 'small' },
-            { id: 'birth', chart: 'birth', size: 'pair' },
+            { id: 'road', chart: 'road', size: 'pair' },
         ],
     },
 ];
+
+const QUANTUM_DATE = formatDay(isoDayMs(QUANTUM_SUPPLY.asOf));
+const HIDDEN_FIGURE = `${HIDDEN_PERCENT.toFixed(1)}%`;
 
 const FACT_UNITS: Record<ToolId, string> = {
     miner: HOME.hashedNone,
@@ -69,8 +73,8 @@ const FACT_UNITS: Record<ToolId, string> = {
     convert: HOME.facts.convert.unit,
     dca: HOME.facts.dca.unit(formatAmount(HOME.facts.dca.amount, 'USD')),
     address: HOME.facts.address.unit,
-    quantum: HOME.facts.quantum.unit,
-    birth: HOME.facts.birth.unit,
+    quantum: HOME.facts.quantum.unit(QUANTUM_DATE),
+    road: HOME.facts.road.unit,
     stack: HOME.now.stack.unit,
 };
 
@@ -78,8 +82,8 @@ const PLAN_MONTHS = 72;
 /** Tiles whose fact never changes, so it is written into the page instead of waiting for data. */
 const STATIC_FIGURES: Partial<Record<ToolId, string>> = {
     address: HOME.facts.address.figure,
-    quantum: HOME.facts.quantum.figure,
-    birth: HOME.facts.birth.figure,
+    quantum: HIDDEN_FIGURE,
+    road: HOME.facts.road.figure,
 };
 const NO_LABELS = { found: '', gap: '', left: '', pace: '', average: '', target: '' };
 const YEAR_MONTHS = 13;
@@ -114,22 +118,26 @@ function renderCautions(): SafeHtml {
 </section>`;
 }
 
-/** The strip of live numbers under the headline, each one a door into the machine it comes from. */
-const NOW: readonly { key: keyof typeof HOME.now; tool: ToolId; unit: string }[] = [
+/**
+ * The strip of numbers under the headline, each one a door into the machine it comes from. All are live except the
+ * share of hidden keys, a dated estimate written straight into the page.
+ */
+const NOW: readonly { key: keyof typeof HOME.now; tool: ToolId; unit: string; figure?: string }[] = [
     { key: 'block', tool: 'block', unit: HOME.now.block.unitUnknown },
     { key: 'price', tool: 'convert', unit: HOME.now.price.unit },
     { key: 'fees', tool: 'fees', unit: HOME.now.fees.unit },
     { key: 'halving', tool: 'halving', unit: HOME.now.halving.unit },
     { key: 'left', tool: 'left', unit: HOME.now.left.unit },
     { key: 'stack', tool: 'stack', unit: HOME.now.stack.unit },
+    { key: 'quantum', tool: 'quantum', unit: HOME.now.quantum.unit(QUANTUM_DATE), figure: HIDDEN_FIGURE },
 ];
 
 function renderNow(): SafeHtml {
     const items = NOW.map(
-        ({ key, tool, unit }) => html`<li class="now__cell">
+        ({ key, tool, unit, figure }) => html`<li class="now__cell">
             <a class="now__item" href="${hrefFor(tool)}">
                 <span class="now__label">${key === 'block' ? html`<span class="intro__pulse" aria-hidden="true"></span>` : ''}${HOME.now[key].label}</span>
-                <span class="now__figure" data-now="${key}">${HOME.pending}</span>
+                <span class="now__figure" data-now="${key}">${figure ?? HOME.pending}</span>
                 <span class="now__unit" data-now-unit="${key}">${unit}</span>
             </a>
         </li>`,
@@ -388,23 +396,6 @@ export function mountHome(root: HTMLElement, site: string): () => void {
         );
     }
 
-    let birthWords: typeof import('./copy-birth.ts') | null = null;
-    function drawBirth(height: number): void {
-        if (!birthWords) return;
-        const { BIRTH_TEXT, eraRewards } = birthWords;
-        charts.set({
-            id: 'birth',
-            height: null,
-            tip: height,
-            labels: {
-                start: BIRTH_TEXT.labels.start,
-                now: BIRTH_TEXT.labels.now(formatWhole(height)),
-                you: '',
-                rewards: eraRewards(height),
-            },
-        });
-    }
-
     function onTip(tip: Tip): void {
         const supply = supplyAt(tip.height);
         setNow('block', formatWhole(tip.height), blockAge(tip));
@@ -423,7 +414,6 @@ export function mountHome(root: HTMLElement, site: string): () => void {
         const period = difficultyClock(tip.height, Date.now(), null);
         setFact('difficulty', formatWhole(period.blocks));
         charts.set({ id: 'difficulty', found: period.found, expected: null, averageSeconds: null, labels: NO_LABELS });
-        drawBirth(tip.height);
     }
 
     function onPrice(): void {
@@ -471,11 +461,9 @@ export function mountHome(root: HTMLElement, site: string): () => void {
                 if (floor !== undefined) setFact('tx', floor.toLocaleString('en-GB', { maximumFractionDigits: 1 }));
             })
             .catch(() => {});
-        import('./copy-birth.ts')
-            .then((words) => {
-                if (disposed) return;
-                birthWords = words;
-                drawBirth(heights.tip.height);
+        import('./copy-road.ts')
+            .then(({ roadScene }) => {
+                if (!disposed) charts.set(roadScene(Date.now(), null));
             })
             .catch(() => {});
         import('./copy-quantum.ts')

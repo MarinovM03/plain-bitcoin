@@ -511,7 +511,7 @@
     .tool.tool--block .tool__screen > .picture,
     .tool.tool--difficulty .tool__screen > .picture,
     .tool.tool--quantum .tool__screen > .picture,
-    .tool.tool--birth .tool__screen > .picture {
+    .tool.tool--road .tool__screen > .picture {
         height: auto;
     }
 

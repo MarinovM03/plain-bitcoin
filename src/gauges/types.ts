@@ -1,6 +1,6 @@
 import type { Fiat } from '../util/format.ts';
 
-export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block' | 'difficulty' | 'quantum' | 'birth';
+export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block' | 'difficulty' | 'quantum' | 'road';
 
 export type CharRole = 'hrp' | 'separator' | 'version' | 'program' | 'checksum' | 'prefix' | 'body' | 'unknown';
 
@@ -48,11 +48,18 @@ export type SceneData =
           };
       }
     | {
-          id: 'birth';
-          /** The block to mark, or null for the line alone; the tip is the newest block known. */
-          height: number | null;
-          tip: number;
-          labels: { start: string; now: string; you: string; rewards: readonly string[] };
+          id: 'road';
+          /** Where each era starts, 0 to 1 along the line from 1976 to today. */
+          eras: readonly { start: number; label: string }[];
+          dots: readonly number[];
+          /** Steps drawn as larger stops, by index into dots. */
+          big: readonly number[];
+          /** The step open under the road, or null. */
+          selected: number | null;
+          genesis: number;
+          /** Where you stand, or null before a birthday is typed. */
+          you: number | null;
+          labels: { start: string; genesis: string; now: string; you: string };
       }
     | {
           id: 'quantum';
