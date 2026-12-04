@@ -2,8 +2,9 @@ import { type Holding, parseHolding } from '../model/holding.ts';
 import { parseVisits, type Visits } from '../model/visit.ts';
 
 /**
- * The only things the site keeps, in this browser and never sent: My stack, only after a tap, and two home readings
- * for Since your last visit, until Forget turns them off. Nothing else is ever written.
+ * What the site keeps about you, in this browser and never sent: My stack, only after a tap, and two home readings
+ * for Since your last visit, until Forget turns them off. The only other thing written is the newest block seen
+ * (`last-block.ts`), which is public chain data.
  */
 const KEY = 'plain-bitcoin:my-stack';
 const VISITS_KEY = 'plain-bitcoin:visits';

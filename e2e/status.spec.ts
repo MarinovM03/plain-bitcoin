@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { HEIGHT_ANCHOR } from '../src/data/height.ts';
 import { TOOL_IDS } from '../src/tools/index.ts';
 import { STATUS, TOOLS } from '../src/ui/copy.ts';
 import { formatWhole } from '../src/util/format.ts';
@@ -69,6 +70,25 @@ test('offline, the status falls back to the labelled estimate and last close', a
     await page.goto('/?hero=still#/');
     await expect(page.locator('#status-block')).toHaveText(new RegExp(`${STATUS.estimated.trim()}$`));
     await expect(page.locator('#status-source')).toHaveText(/^last close /);
+    await expect(page.locator('#status')).toHaveAttribute('data-state', 'estimate');
+});
+
+test('the newest live block is kept, and offline the estimate counts on from it', async ({ page }) => {
+    await fakeHeightApi(page);
+    await fakePriceApi(page);
+    await page.goto('/?hero=still');
+    await expect(page.locator('#status')).toHaveAttribute('data-state', 'live');
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('plain-bitcoin:last-block') ?? 'null'));
+    expect(kept).toMatchObject({ height: FAKE_HEIGHT });
+
+    const later = { height: HEIGHT_ANCHOR.height + 1000, time: Math.floor(Date.now() / 1000) - 3630 };
+    await page.evaluate((block) => localStorage.setItem('plain-bitcoin:last-block', JSON.stringify(block)), later);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.route(/^https:\/\//, (route) => route.abort('internetdisconnected'));
+    await page.reload();
+    await expect(page.locator('#status-block')).toHaveText(
+        `${STATUS.block(formatWhole(later.height + 6))}${STATUS.estimated}`,
+    );
     await expect(page.locator('#status')).toHaveAttribute('data-state', 'estimate');
 });
 

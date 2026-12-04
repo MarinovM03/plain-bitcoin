@@ -141,7 +141,13 @@ test('the secrets guard clears a seed phrase or private key and sends nothing', 
     await page.waitForTimeout(500);
     expect(external).toEqual([]);
     expect(page.url()).toMatch(/\/address$/);
-    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+    expect(
+        await page.evaluate(
+            () =>
+                Object.keys(localStorage).filter((key) => key !== 'plain-bitcoin:last-block').length +
+                sessionStorage.length,
+        ),
+    ).toBe(0);
     expect(realProblems(problems)).toEqual([]);
 });
 
@@ -170,7 +176,8 @@ test('the guard sees through hidden characters, numbering and labels, and Enter 
     expect(page.url()).toMatch(/\/address$/);
     const stored = await page.evaluate(async () => {
         const databases = typeof indexedDB.databases === 'function' ? await indexedDB.databases() : [];
-        return localStorage.length + sessionStorage.length + databases.length + document.cookie.length;
+        const kept = Object.keys(localStorage).filter((key) => key !== 'plain-bitcoin:last-block');
+        return kept.length + sessionStorage.length + databases.length + document.cookie.length;
     });
     expect(stored).toBe(0);
     expect(realProblems(problems)).toEqual([]);
