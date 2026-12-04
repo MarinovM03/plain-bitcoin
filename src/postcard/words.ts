@@ -6,7 +6,6 @@ import { btcText, type Conversion, type FiatUnit, type Unit } from '../model/con
 import type { DcaResult } from '../model/dca.ts';
 import type { DifficultyClock } from '../model/difficulty.ts';
 import type { FeeCost, PaymentType } from '../model/fees.ts';
-import type { Flag } from '../model/flags.ts';
 import type { HalvingClock } from '../model/halving.ts';
 import {
     baseline,
@@ -29,7 +28,6 @@ import { CONVERT_TEXT } from '../ui/copy-convert.ts';
 import { DCA_TEXT } from '../ui/copy-dca.ts';
 import { DIFFICULTY_TEXT } from '../ui/copy-difficulty.ts';
 import { FEES_TEXT } from '../ui/copy-fees.ts';
-import { FLAGS_TEXT } from '../ui/copy-flags.ts';
 import { POSTCARD } from '../ui/copy-postcard.ts';
 import { POWER_TEXT } from '../ui/copy-power.ts';
 import { QUANTUM_TEXT } from '../ui/copy-quantum.ts';
@@ -865,25 +863,5 @@ export function birthPostcard(reading: BirthReading): Postcard {
         line: reading.headline,
         source: POSTCARD.birth.source(formatUtcStamp(reading.readAt)),
         signature: { kind: 'timeline', height: reading.height, tip: reading.tip },
-    });
-}
-
-/** The flags a message tripped, strongest first; the message itself never goes on the card. */
-export function flagsPostcard(flags: readonly Flag[]): Postcard {
-    const red = flags.filter((flag) => flag.severity !== 'low');
-    const strongest = red[0] ? FLAGS_TEXT.flags[red[0].id].title.toLowerCase() : null;
-    return card({
-        tool: 'flags',
-        route: 'flags',
-        kicker: POSTCARD.flags.kicker,
-        number: POSTCARD.flags.number(red.length),
-        line: POSTCARD.flags.line(strongest),
-        source: POSTCARD.flags.source,
-        signature: {
-            kind: 'flags',
-            items: flags
-                .slice(0, 5)
-                .map((flag) => ({ title: FLAGS_TEXT.flags[flag.id].title, severity: flag.severity })),
-        },
     });
 }

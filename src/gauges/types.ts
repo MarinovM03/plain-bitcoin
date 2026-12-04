@@ -1,16 +1,6 @@
 import type { Fiat } from '../util/format.ts';
 
-export type SceneId =
-    | 'power'
-    | 'dca'
-    | 'stack'
-    | 'address'
-    | 'fees'
-    | 'block'
-    | 'difficulty'
-    | 'quantum'
-    | 'birth'
-    | 'flags';
+export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block' | 'difficulty' | 'quantum' | 'birth';
 
 export type CharRole = 'hrp' | 'separator' | 'version' | 'program' | 'checksum' | 'prefix' | 'body' | 'unknown';
 
@@ -58,11 +48,6 @@ export type SceneData =
           };
       }
     | {
-          id: 'flags';
-          /** A message as its words, in order, each with the strongest flag that covers it. */
-          words: readonly { length: number; severity: 'high' | 'medium' | 'low' | null }[];
-      }
-    | {
           id: 'birth';
           /** The block to mark, or null for the line alone; the tip is the newest block known. */
           height: number | null;
@@ -80,10 +65,27 @@ export type SceneData =
               never: string;
               hidden: string;
               onChain: string;
+              /** Under the public key: `onChain`, or with the year when the first spend or first coins were read. */
+              keyOnChain?: string | undefined;
               isKey: string;
               need: string;
               behind: string;
           };
+          /** The address's most recent confirmed transactions, once the chain is read, and when its key went on chain. */
+          history?:
+              | {
+                    moves: readonly { time: number; spent: boolean }[];
+                    since: number | null;
+                    labels: {
+                        title: string;
+                        from: string;
+                        to: string;
+                        since: string;
+                        spent: string;
+                        received: string;
+                    };
+                }
+              | undefined;
       }
     | {
           id: 'difficulty';

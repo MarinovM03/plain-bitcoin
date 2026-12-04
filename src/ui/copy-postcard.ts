@@ -55,16 +55,6 @@ export const POSTCARD = {
             `Sending bitcoin right now: a ${type} payment costs about ${sats} sats (${money}) to make the next block.`,
         source: (stamp: string) => `Fee rates and price: mempool.space · ${stamp} · estimates, not promises`,
     },
-    flags: {
-        kicker: `${TOOLS.flags.name} · checked on my device`,
-        number: (count: number) =>
-            count === 0 ? 'No signs of a scam' : `${count} ${count === 1 ? 'sign' : 'signs'} of a scam`,
-        line: (strongest: string | null) =>
-            strongest === null
-                ? 'I checked a message on Plain Bitcoin. No signs of a scam, which still does not prove it is safe.'
-                : `I checked a message on Plain Bitcoin. The strongest warning: ${strongest}.`,
-        source: 'Checked in the browser against 16 warning signs · the message was never sent',
-    },
     birth: {
         kicker: (day: string) => `${TOOLS.birth.name} · ${day}`,
         number: (height: string) => `Block ${height}`,

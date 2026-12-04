@@ -6,7 +6,6 @@ import { renderConvert } from './convert-view.ts';
 import { ADDRESS, BIRTH, BLOCK, DIFFICULTY, FIELDS, PICTURE, POWER, QUANTUM, TOOL_PAGE, TOOLS } from './copy.ts';
 import { renderDcaDetail, renderDcaInputs, renderDcaKey, renderDcaMore } from './dca-view.ts';
 import { renderFeesDetail, renderFeesInputs, renderFeesMore } from './fees-view.ts';
-import { renderFlags } from './flags-view.ts';
 import { html, type SafeHtml } from './html.ts';
 import { renderLeft } from './left-view.ts';
 import { infoPanel, moreOptions, pictureFrame, resultBlock, shareSection, sourceLine } from './output.ts';
@@ -14,7 +13,7 @@ import { renderPowerDetail, renderPowerInputs, renderPowerMore, renderPowerYears
 import { renderQuantumCheck, renderQuantumDetail, renderQuantumInputs, renderQuantumMore } from './quantum-view.ts';
 import { renderStackDetail, renderStackInputs, renderStackKeep, renderStackMore } from './stack-view.ts';
 
-type CalculatorId = Exclude<ToolId, 'miner' | 'halving' | 'tx' | 'left' | 'convert' | 'block' | 'difficulty' | 'flags'>;
+type CalculatorId = Exclude<ToolId, 'miner' | 'halving' | 'tx' | 'left' | 'convert' | 'block' | 'difficulty'>;
 
 /** Pages that wait for something the visitor gives: what the answer and the source line say until then. */
 const IDLE: Partial<Record<CalculatorId, { empty: string; source: string }>> = {
@@ -207,7 +206,6 @@ function renderDifficulty(): SafeHtml {
 export function renderToolPage(id: Exclude<ToolId, 'miner' | 'halving' | 'tx'>): SafeHtml {
     if (id === 'block') return renderBlock();
     if (id === 'difficulty') return renderDifficulty();
-    if (id === 'flags') return renderFlags(toolHead(id));
     if (id === 'convert') return renderConvert(toolHead(id));
     return id === 'left' ? renderLeft() : renderCalculator(id);
 }

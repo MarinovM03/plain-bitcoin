@@ -36,8 +36,7 @@ async function ready(page: Page, id: ToolId): Promise<void> {
     }
     if (id === 'address') await page.locator('#address-input').fill('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
     if (id === 'quantum') await page.locator('#quantum-input').fill('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
-    if (id === 'flags' || id === 'birth') await expect(page.locator('main')).toHaveAttribute('data-ready', id);
-    if (id === 'flags') await page.locator('#flags-input').fill('Act now: send your seed phrase to support');
+    if (id === 'birth') await expect(page.locator('main')).toHaveAttribute('data-ready', id);
     if (id === 'birth') {
         await fakeBirthApi(page);
         await page.locator('[data-day]').first().click();

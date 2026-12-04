@@ -59,11 +59,6 @@ export const OG_PAGES: Record<ToolId, { number: string; line: string; alt: strin
         line: 'What went into the newest Bitcoin block, who found it, and what it paid.',
         alt: 'Plain Bitcoin postcard: The last block.',
     },
-    flags: {
-        number: 'Red-flag check',
-        line: 'Got a message about your bitcoin? Paste it and see the signs of a scam, checked on your own device.',
-        alt: 'Plain Bitcoin postcard: Red-flag check. The warning signs found in a message.',
-    },
     birth: {
         number: 'Birth block',
         line: 'Pick any day, your birthday or your first sats, and meet the Bitcoin block found that day.',
@@ -123,7 +118,6 @@ export const HOME = {
         dca: { amount: 50, unit: (amount: string) => `sats for ${amount} this week` },
         address: { figure: '0 bytes', unit: 'sent until you tap Look up' },
         quantum: { figure: 'Hash', unit: 'is all most addresses show of their public key' },
-        flags: { figure: '16', unit: 'warning signs it checks a message for, on your device' },
         birth: { figure: 'Block 0', unit: 'was found on 3 Jan 2009. Find the one from your day' },
         stack: { sats: 1_000_000 },
     },
@@ -251,11 +245,6 @@ export const TOOLS: Record<ToolId, { name: string; description: string; privacy:
         description: 'The Bitcoin block found on any day',
         privacy: 'Sends only the day you pick to mempool.space, and only when you tap Find the block.',
     },
-    flags: {
-        name: 'Red-flag check',
-        description: 'Spot the signs of a scam in any message',
-        privacy: 'Checked in your browser. Nothing you paste is sent anywhere or kept.',
-    },
 };
 
 export const TOOL_PAGE = {
@@ -280,7 +269,6 @@ export const PICTURE = {
     difficultyTitle: 'This period, block by block',
     quantumTitle: 'Where the key is',
     birthTitle: 'Your block in Bitcoin history',
-    flagsEmpty: 'Paste a message and it shows here, with every warning sign marked.',
     birthEmpty: 'Every block from the first one to today draws here, with your block marked.',
     quantumEmpty: 'Paste an address to see which of its keys are on chain.',
     difficultyEmpty: 'The 2,016 blocks of this period draw here once the height loads.',
@@ -364,18 +352,6 @@ export const BLOCK = {
     pick: 'Recent blocks, newest first',
     explorer: 'See this block on mempool.space',
     numbersHeading: 'The numbers',
-} as const;
-
-export const FLAGS = {
-    field: 'Paste the message: a DM, an email, a text',
-    placeholder: 'Hello, this is support…',
-    paste: 'Paste',
-    note: 'Checked in your browser. Nothing you paste leaves this page.',
-    empty: 'Paste a message to see its warning signs.',
-    listHeading: 'What it found',
-    markedTitle: 'The message, marked',
-    samplesLabel: 'Try a made-up scam',
-    samples: ['Fake support', 'Giveaway', 'Recovery offer'],
 } as const;
 
 export const BIRTH = {
