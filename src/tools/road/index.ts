@@ -179,6 +179,7 @@ export function mountRoad(root: HTMLElement, siteUrl: string): () => void {
     const youOf = (day: string) => ({
         ms: dayMs(day),
         label: ROAD_TEXT.picture.date(day.slice(0, 4)),
+        year: day.slice(0, 4),
     });
     const scene = () => roadScene(Date.now(), placed ? youOf(placed.day) : null, selected);
     const stops = scene();

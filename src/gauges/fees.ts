@@ -1,3 +1,4 @@
+import { TABLE } from '../ui/copy-table.ts';
 import { finite, gauge, label, labelSize, px, rect, safeView } from './marks.ts';
 import type { Gauge, Mark, SceneData, Viewport } from './types.ts';
 
@@ -27,7 +28,9 @@ export function feesLayout(data: SceneData, raw: Viewport): Gauge {
     return gauge(view, {
         marks,
         rebuild: `fees:${rows.length}`,
+        build: 'draw',
         className: 'gauge-fees',
         summary: rows.map((row) => `${row.name}=${px(finite(row.sats))}`).join(';'),
+        table: { head: [TABLE.fees.wait, TABLE.fees.cost], rows: rows.map((row) => [row.name, row.value]) },
     });
 }

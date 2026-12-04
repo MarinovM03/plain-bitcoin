@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addressLayout, foreignChars } from './address.ts';
-import { dcaFrame, dcaLayout, niceStep, yearTicks } from './dca.ts';
+import { dcaFrame, dcaLayout, niceStep, tableIndices, yearTicks } from './dca.ts';
 import { feesLayout } from './fees.ts';
 import { loadLayout } from './index.ts';
 import { powerFills, powerLayout } from './power.ts';
@@ -34,6 +34,29 @@ function sane(gauge: Gauge): void {
 const text = (gauge: Gauge, key: string) => gauge.marks.find((mark) => mark.key === key)?.text;
 
 describe('power gauge', () => {
+    it('puts both columns in a table for screen readers, with what they buy then and the cash needed', () => {
+        const data = {
+            id: 'power',
+            cash: 1000,
+            bitcoin: 2000,
+            cashLabel: '$1,000',
+            bitcoinLabel: '$2,000',
+            neededLabel: '$1,300',
+            cashThen: '$769',
+            bitcoinThen: '$1,538',
+            thenNote: 'in 2020 money',
+        } as const;
+        expect(powerLayout(data, VIEW).table).toEqual({
+            head: ['Item', 'Worth today', 'Buys in 2020 money'],
+            rows: [
+                ['Kept as cash', '$1,000', '$769'],
+                ['As bitcoin', '$2,000', '$1,538'],
+                ['Cash needed to keep up', '$1,300', ''],
+            ],
+        });
+        expect(powerLayout({ id: 'power', cash: 0, bitcoin: 0 }, VIEW).table).toBeUndefined();
+    });
+
     it('fills two columns on the same scale as the bars, switching to log at ten times', () => {
         expect(powerFills(1000, 2000)).toEqual({ fills: [0.5, 1], ghost: 0, log: false, decade: 0 });
         const big = powerFills(1000, 435_560);
@@ -55,8 +78,8 @@ describe('power gauge', () => {
             cashLabel: '$1,000',
             needed: 1300,
             neededLabel: '$1,300',
-            cashThen: '= $769',
-            bitcoinThen: '= $1,538',
+            cashThen: '$769',
+            bitcoinThen: '$1,538',
             thenNote: 'in 2020 money',
         } as const;
         const layout = powerLayout(data, VIEW);
@@ -113,6 +136,20 @@ function dcaData(length: number, scale = 1): SceneData {
 }
 
 describe('dca gauge', () => {
+    it('tables the last buy of each year, or of each month on a short chart, ending on the as-of day', () => {
+        const long = dcaLayout(dcaData(300), VIEW).table;
+        expect(long?.head).toEqual(['Date', 'Put in', 'Worth', 'All on day one']);
+        const years = new Set(Array.from({ length: 300 }, (_, i) => new Date(T0 + i * 7 * DAY).getUTCFullYear()));
+        expect(long?.rows).toHaveLength(years.size);
+        expect(long?.rows.at(-1)?.slice(1)).toEqual(['£15,000', '£18,000', '£29,950']);
+        const months = tableIndices(
+            Array.from({ length: 60 }, (_, i) => T0 + i * 7 * DAY),
+            60,
+        );
+        expect(months.length).toBeGreaterThan(12);
+        expect(months.at(-1)).toBe(59);
+    });
+
     it('draws three series in three inks, ending on the answer', () => {
         const gauge = dcaLayout(dcaData(300), VIEW);
         sane(gauge);
@@ -162,6 +199,27 @@ describe('address gauge', () => {
         checksumBad: false,
         kind: 'SegWit',
     } as const;
+
+    it('tables a proven address part by part, and a broken one as typed with the characters that cannot be right', () => {
+        expect(addressLayout(valid, VIEW).table?.rows).toEqual([
+            ['Network prefix', 'bc'],
+            ['Separator', '1'],
+            ['Version', 'q'],
+            ['Program', 'w508d6qejxtdg4y5r3zarvary0c5xw7k'],
+            ['Checksum', 'v8f3t4'],
+            ['Length', '42'],
+        ]);
+        const typo = addressLayout(
+            { ...valid, text: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3tb', state: 'invalid', suspect: 3 },
+            VIEW,
+        );
+        expect(typo.table?.rows).toEqual([
+            ['As typed', 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3tb'],
+            ['Cannot be right', 'q at character 4, b at character 42'],
+            ['Length', '42'],
+        ]);
+        expect(addressLayout({ ...valid, text: '', state: 'empty' }, VIEW).table).toBeUndefined();
+    });
 
     it('stands each character in its own cell and stamps the type once valid', () => {
         const gauge = addressLayout(valid, VIEW);
@@ -220,6 +278,11 @@ describe('fees gauge', () => {
     ];
 
     it('draws one bar per wait, as long as its cost against the dearest, with its name and cost', () => {
+        expect(feesLayout({ id: 'fees', rows }, VIEW).table).toEqual({
+            head: ['Wait', 'Cost'],
+            rows: rows.map((row) => [row.name, row.value]),
+        });
+        expect(feesLayout({ id: 'fees', rows }, VIEW).build).toBe('draw');
         const gauge = feesLayout({ id: 'fees', rows }, VIEW);
         sane(gauge);
         const width = (key: string) => Number(gauge.marks.find((mark) => mark.key === key)?.attrs.width);

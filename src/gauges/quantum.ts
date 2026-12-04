@@ -1,5 +1,33 @@
+import { TABLE } from '../ui/copy-table.ts';
+import { formatShortDay } from '../util/format.ts';
 import { circle, clamp, gauge, label, labelSize, line, polyline, rect, safeView } from './marks.ts';
-import type { Gauge, Mark, SceneData, Viewport } from './types.ts';
+import type { Gauge, Mark, PictureTable, SceneData, Viewport } from './types.ts';
+
+type Quantum = Extract<SceneData, { id: 'quantum' }>;
+
+function keyStates(data: Quantum): [string, string, string] {
+    const exposed = data.state === 'shown' || data.state === 'revealed';
+    return [
+        data.labels.never,
+        exposed ? (data.labels.keyOnChain ?? data.labels.onChain) : data.labels.hidden,
+        data.state === 'shown' ? data.labels.isKey : data.labels.onChain,
+    ];
+}
+
+function quantumTable(data: Quantum): PictureTable | undefined {
+    if (data.state === 'empty' || data.state === 'unknown') return undefined;
+    const states = keyStates(data);
+    const names = [data.labels.privateKey, data.labels.publicKey, data.labels.address];
+    const rows = names.map((name, i) => [name, states[i] ?? '']);
+    const history = data.history;
+    if (history) {
+        if (history.since !== null) rows.push([TABLE.quantum.since, formatShortDay(history.since * 1000)]);
+        const moves = [...history.moves].sort((a, b) => b.time - a.time);
+        for (const move of moves)
+            rows.push([formatShortDay(move.time * 1000), move.spent ? history.labels.spent : history.labels.received]);
+    }
+    return { head: [TABLE.item, TABLE.value], rows };
+}
 
 /**
  * Private key, public key and address, left to right, each made from the one before. The public key is a dashed
@@ -71,8 +99,7 @@ export function quantumLayout(data: SceneData, raw: Viewport): Gauge {
 
     if (!mini && data.state !== 'empty' && data.state !== 'unknown') {
         const under = top + tall + size * 1.7;
-        const publicState = exposed ? (data.labels.keyOnChain ?? data.labels.onChain) : data.labels.hidden;
-        const addressState = data.state === 'shown' ? data.labels.isKey : data.labels.onChain;
+        const [, publicState, addressState] = keyStates(data);
         marks.push(label('state0', at(0) + box / 2, under, data.labels.never, 'g-label', 'middle'));
         marks.push(
             label(
@@ -118,10 +145,11 @@ export function quantumLayout(data: SceneData, raw: Viewport): Gauge {
         build: 'grow',
         className: 'gauge-quantum',
         summary: `state=${data.state};exposed=${exposed};moves=${history?.moves.length ?? 0}`,
+        table: quantumTable(data),
     });
 }
 
-type History = NonNullable<Extract<SceneData, { id: 'quantum' }>['history']>;
+type History = NonNullable<Quantum['history']>;
 
 const STRIP_ROWS = 8;
 /** IBM Plex Mono advances 0.6em per glyph, so a label's width is known without measuring. */

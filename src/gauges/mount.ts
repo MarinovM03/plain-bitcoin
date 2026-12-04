@@ -17,7 +17,6 @@ export function mountPicture(root: ParentNode): Picture {
     const plot = find(root, '#picture-plot');
     const caption = find(root, '#picture-caption');
     const frame = plot.closest<HTMLElement>('.picture');
-    const callout = frame?.querySelector<HTMLElement>('.picture__callout') ?? null;
     let pending: SceneData | (() => SceneData) | null = null;
     let latest: SceneData | null = null;
     let drawn: { rev: number; width: number; height: number } | null = null;
@@ -29,7 +28,7 @@ export function mountPicture(root: ParentNode): Picture {
         const data = latest;
         const mine = rev;
         if (!data) return;
-        const [{ paintGauge, bindTips }, { loadLayout }] = await Promise.all([
+        const [{ paintGauge, paintTable }, { loadLayout }] = await Promise.all([
             import('./paint.ts'),
             import('./index.ts'),
         ]);
@@ -41,9 +40,9 @@ export function mountPicture(root: ParentNode): Picture {
         if (drawn && drawn.rev === mine && drawn.width === width && drawn.height === height) return;
         const gauge = layout(data, { width, height, mini: false });
         paintGauge(plot, gauge, reducedMotion());
+        paintTable(plot, gauge.table);
         drawn = { rev: mine, width, height };
         if (!frame) return;
-        if (callout) bindTips(plot, callout);
         frame.dataset.summary = gauge.summary;
         frame.dataset.settled = String(mine);
     }

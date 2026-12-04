@@ -1,7 +1,8 @@
 import { sampleIndices } from '../model/scale.ts';
-import { formatMoney } from '../util/format.ts';
+import { TABLE } from '../ui/copy-table.ts';
+import { formatMoney, formatShortDay } from '../util/format.ts';
 import { circle, finite, gauge, label, labelSize, line, polyline, safeView } from './marks.ts';
-import type { Gauge, Mark, SceneData, Viewport } from './types.ts';
+import type { Gauge, Mark, PictureTable, SceneData, Viewport } from './types.ts';
 
 export const PATH_SAMPLES = 360;
 const MAX_YEAR_TICKS = 6;
@@ -143,5 +144,33 @@ export function dcaLayout(data: SceneData, raw: Viewport): Gauge {
         className: 'dca-chart',
         alt: data.alt,
         summary: `marks=${frame.length};end=${finite(data.value[last] ?? 0).toFixed(2)};worth=${data.worth}`,
+        table: dcaTable(data, frame.length),
     });
+}
+
+/** The last mark of each year, or of each month when the chart spans two years or less, and always the as-of day. */
+export function tableIndices(t: readonly number[], length: number): number[] {
+    const first = new Date(t[0] ?? 0);
+    const end = new Date(t[length - 1] ?? 0);
+    const months = (end.getUTCFullYear() - first.getUTCFullYear()) * 12 + end.getUTCMonth() - first.getUTCMonth();
+    const period = (ms: number) => {
+        const day = new Date(ms);
+        return months > 24 ? day.getUTCFullYear() : day.getUTCFullYear() * 12 + day.getUTCMonth();
+    };
+    const picked: number[] = [];
+    for (let i = 0; i < length; i += 1) {
+        if (i === length - 1 || period(t[i] ?? 0) !== period(t[i + 1] ?? 0)) picked.push(i);
+    }
+    return picked;
+}
+
+function dcaTable(data: Extract<SceneData, { id: 'dca' | 'stack' }>, length: number): PictureTable {
+    const columns = (['invested', 'value', 'lump'] as const).filter((key) => data[key].length > 0);
+    return {
+        head: [TABLE.dca.date, ...columns.map((key) => TABLE.dca[key])],
+        rows: tableIndices(data.t, length).map((i) => [
+            formatShortDay(data.t[i] ?? 0),
+            ...columns.map((key) => formatMoney(finite(data[key][i] ?? 0), data.fiat)),
+        ]),
+    };
 }

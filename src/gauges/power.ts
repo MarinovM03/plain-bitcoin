@@ -1,7 +1,8 @@
 import { barScale } from '../model/scale.ts';
 import { GAUGE } from '../ui/copy.ts';
+import { TABLE } from '../ui/copy-table.ts';
 import { clamp, finite, gauge, label, labelSize, line, px, rect, safeView } from './marks.ts';
-import type { Gauge, Mark, SceneData, Viewport } from './types.ts';
+import type { Gauge, Mark, PictureTable, SceneData, Viewport } from './types.ts';
 
 export interface PowerFills {
     /** Share of the column each value fills, 0..1; the same scale as the bars below the fold unless the outline is tallest. */
@@ -25,6 +26,19 @@ export function powerFills(cash: number, bitcoin: number, needed = 0): PowerFill
         log: scale.log,
         decade: scale.decade,
     };
+}
+
+function powerTable(power: Extract<SceneData, { id: 'power' }>): PictureTable | undefined {
+    if (!power.cashLabel || !power.bitcoinLabel) return undefined;
+    const then = Boolean(power.thenNote);
+    const head = [TABLE.item, TABLE.power.today, ...(then ? [TABLE.power.buys(power.thenNote ?? '')] : [])];
+    const row = (name: string, today: string, past = '') => [name, today, ...(then ? [past] : [])];
+    const rows = [
+        row(GAUGE.power.cash, power.cashLabel, power.cashThen),
+        row(GAUGE.power.bitcoin, power.bitcoinLabel, power.bitcoinThen),
+    ];
+    if (power.neededLabel) rows.push(row(TABLE.power.needed, power.neededLabel));
+    return { head, rows };
 }
 
 /** Then and now as two solid columns on one baseline: cash kept, and the same money put into bitcoin. */
@@ -71,7 +85,7 @@ export function powerLayout(data: SceneData, raw: Viewport): Gauge {
     if (!mini) {
         const names = [GAUGE.power.cash, GAUGE.power.bitcoin];
         const values = [power.cashLabel ?? '', power.bitcoinLabel ?? ''];
-        const thens = [power.cashThen ?? '', power.bitcoinThen ?? ''];
+        const thens = [power.cashThen, power.bitcoinThen].map((value) => (value ? GAUGE.power.thenValue(value) : ''));
         const tones = ['g-label g-label--cool g-label--value', 'g-label g-label--btc g-label--value'];
         const outlined = ghost > fills[0];
         const ghostTop = base - ghost * span;
@@ -117,8 +131,8 @@ export function powerLayout(data: SceneData, raw: Viewport): Gauge {
         // Both columns scale with the amount, so a new amount keeps their shape; it regrows them instead.
         rebuild: `power:${log ? 'log' : 'linear'}:${fills[0] > 0 ? 'on' : 'off'}:${px(power.cash)}`,
         build: 'grow',
-        origin: [0, base],
         className: 'gauge-power',
         summary: `cash=${px(fills[0])};bitcoin=${px(fills[1])};ghost=${px(ghost)};log=${log}`,
+        table: powerTable(power),
     });
 }

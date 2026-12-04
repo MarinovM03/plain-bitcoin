@@ -1,6 +1,7 @@
 import { GAUGE } from '../ui/copy.ts';
+import { TABLE } from '../ui/copy-table.ts';
 import { gauge, label, labelSize, px, rect, safeView } from './marks.ts';
-import type { CharRole, Gauge, Mark, SceneData, Viewport } from './types.ts';
+import type { CharRole, Gauge, Mark, PictureTable, SceneData, Viewport } from './types.ts';
 
 const MAX_CHARS = 90;
 const PLACEHOLDER = 42;
@@ -139,5 +140,32 @@ export function addressLayout(data: SceneData, raw: Viewport): Gauge {
         build: state === 'valid' ? 'lock' : 'none',
         className: 'gauge-address',
         summary: `state=${state};chars=${empty ? 0 : count}`,
+        table: empty ? undefined : addressTable(chars, roles, state === 'valid', foreign, address?.suspect ?? null),
     });
+}
+
+/** Each part of a proven address with its characters; otherwise the text as typed and any character that cannot be right. */
+function addressTable(
+    chars: readonly string[],
+    roles: readonly CharRole[],
+    valid: boolean,
+    foreign: readonly boolean[],
+    suspect: number | null,
+): PictureTable {
+    const words = TABLE.address;
+    const rows: string[][] = [];
+    if (valid) {
+        for (const [i, char] of chars.entries()) {
+            const name = words.roles[roles[i] ?? 'unknown'];
+            const last = rows.at(-1);
+            if (last && last[0] === name) last[1] += char;
+            else rows.push([name, char]);
+        }
+    } else {
+        rows.push([words.typed, chars.join('')]);
+        const wrong = chars.flatMap((char, i) => (i === suspect || foreign[i] ? [words.at(char, i + 1)] : []));
+        if (wrong.length > 0) rows.push([words.wrong, wrong.join(', ')]);
+    }
+    rows.push([words.count, String(chars.length)]);
+    return { head: [words.part, words.characters], rows };
 }
