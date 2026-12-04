@@ -38,6 +38,23 @@
     font-size: var(--step-tiny);
 }
 
+.install {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+}
+
+.install[hidden],
+.install__steps[hidden] {
+    display: none;
+}
+
+.install__steps {
+    max-width: 38ch;
+    color: var(--ink-dim);
+    font-size: var(--step-small);
+}
+
 .footer__privacy {
     max-width: 38ch;
     color: var(--ink-dim);

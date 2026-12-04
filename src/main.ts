@@ -9,8 +9,9 @@ import { bindFields } from './ui/field-behaviour.ts';
 import { renderHalving } from './ui/halving-view.ts';
 import { mountHome, renderHome } from './ui/home.ts';
 import { html, type SafeHtml } from './ui/html.ts';
+import { watchInstall } from './ui/install.ts';
 import { renderMiner } from './ui/miner-view.ts';
-import { closeMenu, markCurrent, trackChrome } from './ui/shell.ts';
+import { closeMenu, markCurrent, trackChrome, watchMenuSearch } from './ui/shell.ts';
 import { mountStatus } from './ui/status.ts';
 import { renderToolPage } from './ui/tool-page.ts';
 import { renderTx } from './ui/tx-view.ts';
@@ -22,6 +23,8 @@ const SITE = import.meta.env.VITE_SITE_URL;
 const main = byId('main');
 const announcer = byId('announcer');
 trackChrome(find(document, '.topbar'));
+watchMenuSearch();
+watchInstall();
 startStage(afterFirstPaint);
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     afterFirstPaint(() => {

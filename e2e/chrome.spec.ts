@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { TOOL_GROUPS, TOOL_IDS } from '../src/tools/index.ts';
 import { FOOTER, NAV, pageTitle, SITE_NAME, TOOLS } from '../src/ui/copy.ts';
+import { MENU_SEARCH } from '../src/ui/copy-menu.ts';
 import { fakeHeightApi } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
 
@@ -55,6 +56,32 @@ test('the Machines menu opens every machine from any page, marks the current one
     await button.click();
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
+});
+
+test('the menu search narrows the machines as you type, and Enter opens the first one left', async ({ page }) => {
+    await page.goto('/?hero=still');
+    await page.getByRole('button', { name: NAV.menu }).click();
+    const menu = page.getByRole('navigation', { name: NAV.menuLabel });
+    const search = menu.getByRole('searchbox', { name: NAV.search });
+    const names = menu.locator('.menu__name:visible');
+    await search.fill('hal');
+    await expect(names).toHaveText([TOOLS.halving.name]);
+    await expect(page.locator('#menu-yours')).toBeHidden();
+    await search.fill('price');
+    await expect(names).toHaveText([TOOLS.convert.name]);
+    await search.fill('zzz');
+    await expect(names).toHaveCount(0);
+    await expect(menu.getByRole('status')).toHaveText(MENU_SEARCH.none('zzz'));
+    await search.fill('inflation');
+    await search.press('Enter');
+    await expect(page).toHaveURL(/\/power$/);
+    await expect(menu).toBeHidden();
+    await page.getByRole('button', { name: NAV.menu }).click();
+    await expect(search).toHaveValue('');
+    await expect(menu.locator('.menu__name')).toHaveCount(TOOL_IDS.length);
+    await search.fill('send');
+    await search.press('ArrowDown');
+    await expect(menu.locator(`a[href="/fees"]`)).toBeFocused();
 });
 
 test('the footer offers a follow link, every tool by name and the privacy line', async ({ page }) => {

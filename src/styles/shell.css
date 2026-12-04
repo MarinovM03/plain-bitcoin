@@ -142,6 +142,43 @@ main,
     padding: 1rem max(var(--gutter), env(safe-area-inset-left)) 1.5rem max(var(--gutter), env(safe-area-inset-right));
 }
 
+.menu__search {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.menu__input {
+    width: 100%;
+    min-height: var(--tap);
+    padding: 0 1rem;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-control);
+    background: var(--plate);
+    color: var(--ink);
+    font: inherit;
+    caret-color: var(--btc);
+}
+
+.menu__input::placeholder {
+    color: var(--ink-dim);
+}
+
+.menu__input:focus-visible {
+    border-color: var(--btc);
+    outline: none;
+}
+
+.menu__none {
+    margin: 0;
+    color: var(--ink-dim);
+    font-size: var(--step-small);
+}
+
+.menu__none[hidden],
+.menu__group[hidden] {
+    display: none;
+}
+
 .menu__heading {
     margin-bottom: 0.375rem;
     color: var(--ink-dim);
@@ -267,6 +304,10 @@ main,
         grid-template-columns: repeat(2, minmax(0, 1fr));
         column-gap: 2rem;
         padding-block: 1.5rem 2rem;
+    }
+
+    .menu__search {
+        grid-column: 1 / -1;
     }
 }
 
