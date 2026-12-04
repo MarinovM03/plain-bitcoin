@@ -39,6 +39,7 @@ import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { renderRoadAll, renderRoadCard, renderRoadStory } from '../../ui/road-steps.ts';
 import { find } from '../../util/dom.ts';
 import { formatDay, formatUtcClock, formatUtcStamp, formatWhole } from '../../util/format.ts';
+import { setHtml } from '../../util/trusted.ts';
 
 const ENTRIES = ROAD_STEPS;
 const WHENS = ENTRIES.map((entry) => entry.when);
@@ -155,7 +156,7 @@ export function mountRoad(root: HTMLElement, siteUrl: string): () => void {
     const aroundCards = find(root, '#road-around-cards');
     const also = find(root, '#road-also');
     const story = find(root, '#road-story');
-    story.innerHTML = renderRoadStory().value;
+    setHtml(story, renderRoadStory());
     const previousButton = find<HTMLButtonElement>(story, '#road-prev');
     const nextButton = find<HTMLButtonElement>(story, '#road-next-step');
     const count = find(story, '#road-count');
@@ -163,7 +164,7 @@ export function mountRoad(root: HTMLElement, siteUrl: string): () => void {
     const storyStatus = find(story, '#road-story-status');
     const eraButtons = [...story.querySelectorAll<HTMLButtonElement>('[data-era]')];
     const list = find(root, '#road-list');
-    list.innerHTML = renderRoadAll().value;
+    setHtml(list, renderRoadAll());
     const rows = [...list.querySelectorAll<HTMLButtonElement>('.road-row[data-step]')];
     const next = find(list, '#road-next');
     const plot = find(root, '#picture-plot');
@@ -220,7 +221,7 @@ export function mountRoad(root: HTMLElement, siteUrl: string): () => void {
         if (!entry) return;
         const era = eraOf(selected);
         const gap = placed ? gapFor(entry, placed.day) : null;
-        card.innerHTML = renderRoadCard(entry, ERA_NAMES[era as keyof typeof ERA_NAMES], gap, era).value;
+        setHtml(card, renderRoadCard(entry, ERA_NAMES[era as keyof typeof ERA_NAMES], gap, era));
         count.textContent = ROAD_TEXT.story.count(selected + 1, ENTRIES.length);
         previousButton.disabled = selected === 0;
         nextButton.disabled = selected === ENTRIES.length - 1;
@@ -253,12 +254,15 @@ export function mountRoad(root: HTMLElement, siteUrl: string): () => void {
     }
 
     function showAround(day: string): void {
-        aroundCards.innerHTML = html`${aroundOf(day).flatMap(({ label, index }) => {
-            const entry = ENTRIES[index];
-            if (!entry) return [];
-            const gap = gapFrom(entry.when, day).side === 'during' ? null : gapFor(entry, day);
-            return [renderRoadCard(entry, label, gap, eraOf(index))];
-        })}`.value;
+        setHtml(
+            aroundCards,
+            html`${aroundOf(day).flatMap(({ label, index }) => {
+                const entry = ENTRIES[index];
+                if (!entry) return [];
+                const gap = gapFrom(entry.when, day).side === 'during' ? null : gapFor(entry, day);
+                return [renderRoadCard(entry, label, gap, eraOf(index))];
+            })}`,
+        );
         const shared = ENTRIES[sameDayOfYear(day, WHENS)[0] ?? -1];
         also.hidden = shared === undefined;
         also.textContent = shared ? ROAD_TEXT.answer.also(dayAndMonth(day), shared) : '';

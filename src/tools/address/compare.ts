@@ -4,6 +4,7 @@ import { renderCompare } from '../../ui/compare-view.ts';
 import { ADDRESS_TEXT } from '../../ui/copy-address.ts';
 import { COMPARE } from '../../ui/copy-compare.ts';
 import { find } from '../../util/dom.ts';
+import { setHtml } from '../../util/trusted.ts';
 
 const LISTED = 6;
 
@@ -39,7 +40,7 @@ function why(result: Extract<Comparison, { kind: 'differ' }>): string {
 /** The second field on Address check: compares what it holds with the main field, in the browser only. */
 export function mountCompare(root: HTMLElement, mainInput: HTMLInputElement): { update: () => void } {
     const section = find(root, '#address-compare');
-    section.innerHTML = renderCompare().value;
+    setHtml(section, renderCompare());
     const input = find<HTMLInputElement>(root, '#compare-input');
     const pasteButton = find<HTMLButtonElement>(root, '#compare-paste');
     const guard = find(root, '#compare-guard');

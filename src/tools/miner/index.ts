@@ -12,7 +12,9 @@ import type { HeaderField } from '../../ui/miner-view.ts';
 import { rollText } from '../../ui/roll.ts';
 import { find } from '../../util/dom.ts';
 import { formatShortDay, formatUtcClock, formatUtcStamp, formatWhole, isoDayMs } from '../../util/format.ts';
+import { scriptUrl } from '../../util/trusted.ts';
 import type { HashBatch, WorkerOrder } from './protocol.ts';
+import workerUrl from './worker.ts?worker&url';
 
 /** How long to wait for the live tip before hashing the saved block instead. */
 const LIVE_WAIT_MS = 6_000;
@@ -171,7 +173,7 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
 
     function start(): void {
         if (!reading) return;
-        worker ??= new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+        worker ??= new Worker(scriptUrl(workerUrl), { type: 'module' });
         worker.onmessage = (event: MessageEvent<HashBatch>) => {
             if (running) onBatch(event.data);
         };

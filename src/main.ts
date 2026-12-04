@@ -17,6 +17,7 @@ import { renderToolPage } from './ui/tool-page.ts';
 import { renderTx } from './ui/tx-view.ts';
 import { afterFirstPaint, byId, find } from './util/dom.ts';
 import { prefersReducedMotion } from './util/motion.ts';
+import { scriptUrl, setHtml } from './util/trusted.ts';
 
 const SITE = import.meta.env.VITE_SITE_URL;
 
@@ -33,7 +34,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
             worker.controller?.postMessage({
                 keep: performance.getEntriesByType('resource').map((entry) => entry.name),
             });
-        worker.register('/sw.js').catch(() => {});
+        worker.register(scriptUrl('/sw.js')).catch(() => {});
         if (worker.controller) keep();
         else worker.addEventListener('controllerchange', keep, { once: true });
     });
@@ -95,7 +96,7 @@ function show({ route, initial, notFound }: RouteChange, view: number): void {
     if (!prerendered) {
         const page = renderRoute(route);
         const note = notFound ? html`<p class="route-note">${ROUTE.notFound}</p>` : '';
-        main.innerHTML = html`<div class="view${initial ? '' : ' view--enter'}">${note}${page}</div>`.value;
+        setHtml(main, html`<div class="view${initial ? '' : ' view--enter'}">${note}${page}</div>`);
     }
     document.title = pageTitle(route === 'home' ? undefined : TOOLS[route].name);
     document.documentElement.dataset.route = route;
