@@ -84,6 +84,46 @@ test('the menu search narrows the machines as you type, and Enter opens the firs
     await expect(menu.locator(`a[href="/fees"]`)).toBeFocused();
 });
 
+test('opening the menu with a mouse puts the cursor in the search, and the arrows walk the machines', async ({
+    page,
+    isMobile,
+}) => {
+    test.skip(isMobile, 'A touch screen keeps the keyboard down until the search is tapped');
+    await page.goto('/?hero=still');
+    await page.getByRole('button', { name: NAV.menu }).click();
+    const menu = page.getByRole('navigation', { name: NAV.menuLabel });
+    const search = menu.getByRole('searchbox', { name: NAV.search });
+    await expect(search).toBeFocused();
+    await page.keyboard.type('stack');
+    const shown = menu.locator('.menu__link:visible');
+    await expect(shown).toHaveCount(2);
+    await page.keyboard.press('ArrowDown');
+    await expect(shown.nth(0)).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(shown.nth(1)).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(shown.nth(1)).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await expect(search).toBeFocused();
+    await search.fill('');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('End');
+    await expect(menu.locator('.menu__link').last()).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(menu.locator('.menu__link').first()).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(menu).toBeHidden();
+});
+
+test('on a touch screen opening the menu leaves the keyboard down', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Touch only');
+    await page.goto('/?hero=still');
+    await page.getByRole('button', { name: NAV.menu }).click();
+    await expect(page.getByRole('navigation', { name: NAV.menuLabel })).toBeVisible();
+    await expect(page.locator('#menu-search')).not.toBeFocused();
+});
+
 test('the footer offers a follow link, every tool by name and the privacy line', async ({ page }) => {
     await page.goto('/?hero=still');
     const footer = page.getByRole('contentinfo');

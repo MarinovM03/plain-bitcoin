@@ -14,7 +14,7 @@ export function matches(query: string, text: string): boolean {
         .every((part) => words.some((word) => word.startsWith(part)));
 }
 
-/** Filters the menu as you type; Enter opens the first machine left, the down arrow moves into the list. */
+/** Filters the menu as you type; Enter opens the first machine left, and the arrows walk the machines still shown. */
 export function bindMenuSearch(menu: HTMLElement, input: HTMLInputElement): void {
     const links = [...menu.querySelectorAll<HTMLAnchorElement>('.menu__link[data-nav]')];
     const groups = [...menu.querySelectorAll<HTMLElement>('.menu__group')];
@@ -38,15 +38,32 @@ export function bindMenuSearch(menu: HTMLElement, input: HTMLInputElement): void
 
     input.addEventListener('input', apply);
     input.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            shown()[0]?.click();
-        } else if (event.key === 'ArrowDown') {
-            const first = shown()[0];
-            if (!first) return;
-            event.preventDefault();
-            first.focus();
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        shown()[0]?.click();
+    });
+    function stepTo(key: string): HTMLElement | undefined {
+        const list = shown();
+        const at = list.indexOf(document.activeElement as HTMLAnchorElement);
+        switch (key) {
+            case 'ArrowDown':
+                return list[Math.min(at + 1, list.length - 1)];
+            case 'ArrowUp':
+                return at <= 0 ? input : list[at - 1];
+            case 'Home':
+                return at >= 0 ? list[0] : undefined;
+            case 'End':
+                return at >= 0 ? list.at(-1) : undefined;
+            default:
+                return undefined;
         }
+    }
+
+    menu.addEventListener('keydown', (event) => {
+        const target = stepTo(event.key);
+        if (!target) return;
+        event.preventDefault();
+        target.focus();
     });
     menu.addEventListener('toggle', (event) => {
         if ((event as ToggleEvent).newState !== 'closed' || input.value === '') return;

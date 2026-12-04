@@ -39,6 +39,11 @@ export function watchMenuSearch(): void {
     const menu = document.getElementById('machines');
     const input = document.getElementById('menu-search');
     if (!menu || !(input instanceof HTMLInputElement)) return;
+    // Only with a mouse or trackpad: on a touch screen the keyboard would rise and cover the list.
+    const typing = window.matchMedia('(pointer: fine)');
+    menu.addEventListener('toggle', (event) => {
+        if ((event as ToggleEvent).newState === 'open' && typing.matches) input.focus();
+    });
     menu.addEventListener(
         'toggle',
         () => {
