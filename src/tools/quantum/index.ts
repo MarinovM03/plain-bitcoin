@@ -5,6 +5,7 @@ import {
     fetchAddressHistory,
     fetchChainStats,
 } from '../../data/address.ts';
+import { QUANTUM_SUPPLY } from '../../data/quantum-supply.ts';
 import { mountPicture } from '../../gauges/mount.ts';
 import type { SceneData } from '../../gauges/types.ts';
 import { type Address, type Analysis, analyseAddress } from '../../model/address.ts';
@@ -17,7 +18,15 @@ import { ADDRESS_TEXT } from '../../ui/copy-address.ts';
 import { QUANTUM_TEXT } from '../../ui/copy-quantum.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { find } from '../../util/dom.ts';
-import { formatBtcExact, formatSats, formatShortDay, formatUtcStamp, formatWhole } from '../../util/format.ts';
+import {
+    formatBtcExact,
+    formatDay,
+    formatSats,
+    formatShortDay,
+    formatUtcStamp,
+    formatWhole,
+    isoDayMs,
+} from '../../util/format.ts';
 
 const SETTLE_MS = 700;
 
@@ -42,8 +51,56 @@ function paragraph(text: string, className = 'note-line'): HTMLParagraphElement 
     return element;
 }
 
+const percentText = (percent: number) => `${percent.toFixed(1)}%`;
+
+/** How much of all issued bitcoin still has its public key off chain, as one bar split three ways. */
+function fillSupply(root: HTMLElement): void {
+    const section = find(root, '#quantum-supply');
+    const words = QUANTUM_TEXT.supply;
+    const [hidden] = QUANTUM_SUPPLY.parts;
+    const figure = document.createElement('p');
+    figure.className = 'quantum-supply__figure';
+    const number = document.createElement('span');
+    number.className = 'quantum-supply__number';
+    number.textContent = percentText(hidden.percent);
+    figure.append(number, ' ', words.line);
+    const bar = document.createElement('div');
+    bar.className = 'quantum-supply__bar';
+    bar.setAttribute('aria-hidden', 'true');
+    const legend = document.createElement('ul');
+    legend.className = 'quantum-supply__legend';
+    legend.setAttribute('aria-label', words.label);
+    for (const part of QUANTUM_SUPPLY.parts) {
+        const piece = document.createElement('span');
+        piece.className = `quantum-supply__part quantum-supply__part--${part.id}`;
+        piece.style.setProperty('--share', `${part.percent}%`);
+        bar.append(piece);
+        const item = document.createElement('li');
+        item.className = `quantum-supply__item quantum-supply__item--${part.id}`;
+        const amount = document.createElement('span');
+        amount.className = 'quantum-supply__amount';
+        amount.textContent = words.amount(part.millionBtc.toFixed(2), percentText(part.percent));
+        item.append(words.parts[part.id], ' ', amount);
+        legend.append(item);
+    }
+    const source = paragraph(words.source(formatDay(isoDayMs(QUANTUM_SUPPLY.asOf))), 'source-line');
+    const link = document.createElement('a');
+    link.href = QUANTUM_SUPPLY.source;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = `${words.method} `;
+    const arrow = document.createElement('span');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '↗';
+    link.append(arrow);
+    source.append(' ', link);
+    section.replaceChildren(heading('quantum-supply-heading', words.heading), figure, bar, legend, source);
+    section.hidden = false;
+}
+
 /** The explainer and the proposals, written in with DOM nodes once the page's code has loaded. */
 function fillMore(root: HTMLElement): void {
+    fillSupply(root);
     const about = find(root, '#quantum-about');
     about.replaceChildren(
         heading('quantum-about-heading', QUANTUM_TEXT.about.heading),

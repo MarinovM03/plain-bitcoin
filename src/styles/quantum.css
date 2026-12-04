@@ -301,3 +301,81 @@
         height: 21rem;
     }
 }
+
+.quantum-supply__figure {
+    margin: 0;
+    color: var(--ink-dim);
+    font-size: var(--step-body);
+    line-height: 1.4;
+}
+
+.quantum-supply__number {
+    color: var(--ink-cool);
+    font: 500 var(--step-title) / 1.1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+}
+
+.quantum-supply__bar {
+    display: flex;
+    height: 0.75rem;
+    overflow: hidden;
+    border-radius: var(--radius-control);
+    background: var(--well);
+}
+
+.quantum-supply__part {
+    flex: 0 0 var(--share);
+}
+
+.quantum-supply__part--hidden {
+    background: var(--ink-cool);
+}
+
+.quantum-supply__part--type {
+    background: var(--btc);
+}
+
+.quantum-supply__part--use {
+    background: repeating-linear-gradient(135deg, var(--btc) 0 3px, var(--well) 3px 6px);
+}
+
+.quantum-supply__legend {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--step-small);
+}
+
+.quantum-supply__item {
+    position: relative;
+    padding-left: 1.25rem;
+    color: var(--ink);
+}
+
+.quantum-supply__item::before {
+    content: "";
+    position: absolute;
+    top: 0.35em;
+    left: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 2px;
+    background: var(--ink-cool);
+}
+
+.quantum-supply__item--type::before {
+    background: var(--btc);
+}
+
+.quantum-supply__item--use::before {
+    background: repeating-linear-gradient(135deg, var(--btc) 0 3px, var(--well) 3px 6px);
+}
+
+.quantum-supply__amount {
+    display: block;
+    color: var(--ink-dim);
+    font-variant-numeric: tabular-nums;
+}
