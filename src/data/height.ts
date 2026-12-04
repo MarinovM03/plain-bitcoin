@@ -1,4 +1,5 @@
 import { TARGET_BLOCK_SECONDS } from '../model/supply.ts';
+import { type KeptBlock, readLastBlock, writeLastBlock } from '../util/last-block.ts';
 import anchor from './height-anchor.json' with { type: 'json' };
 
 export const HEIGHT_ANCHOR: { readonly height: number; readonly time: number } = {
@@ -177,6 +178,9 @@ export interface FeedOptions {
     isOnline: () => boolean;
     pollMs?: number;
     timeoutMs?: number;
+    /** The newest block seen live on an earlier visit, if this device kept one. */
+    kept?: KeptBlock | null;
+    keep?: (block: KeptBlock) => void;
 }
 
 export function createHeightFeed(options: FeedOptions): HeightFeed {
@@ -185,8 +189,10 @@ export function createHeightFeed(options: FeedOptions): HeightFeed {
     const listeners = new Set<(tip: Tip, change: TipChange) => void>();
     const owners = new Set<object>();
     const start = options.now();
+    const kept = options.kept ?? null;
+    const anchor = kept && kept.height > HEIGHT_ANCHOR.height ? kept : HEIGHT_ANCHOR;
     let tip: Tip = {
-        ...estimateTip(start),
+        ...estimateTip(start, anchor),
         source: 'checking',
         api: null,
         checkedAt: start,
@@ -226,6 +232,8 @@ export function createHeightFeed(options: FeedOptions): HeightFeed {
             const blocks = previous ? current.height - previous.height : 0;
             if (!previous || blocks > 0) seenAt = options.now();
             if (current.blocks.length > 0 && current.blocks !== previous?.blocks) blocksAt = options.now();
+            if (current.time !== null && current.height !== previous?.height)
+                options.keep?.({ height: current.height, time: current.time });
             publish(
                 {
                     height: current.height,
@@ -240,7 +248,7 @@ export function createHeightFeed(options: FeedOptions): HeightFeed {
                 { blocks },
             );
         } catch {
-            const estimate = estimateTip(options.now());
+            const estimate = estimateTip(options.now(), anchor);
             const keep = tip.height > estimate.height;
             publish(
                 {
@@ -297,6 +305,8 @@ export function heightFeed(): HeightFeed {
             fetch: (url, init) => window.fetch(url, init),
             now: () => Date.now(),
             isOnline: () => navigator.onLine,
+            kept: readLastBlock(Date.now()),
+            keep: writeLastBlock,
         });
         window.addEventListener('online', () => created.refresh());
         feed = created;

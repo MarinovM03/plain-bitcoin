@@ -751,7 +751,7 @@ export function roadFraction(ms: number, nowMs: number): number {
 /** The picture's data: the eras, a stop per step, the open step, and the typed date when there is one. */
 export function roadScene(
     nowMs: number,
-    you: { ms: number; label: string } | null,
+    you: { ms: number; label: string; year: string } | null,
     selected: number | null = null,
 ): SceneData {
     const place = (when: When) => roadFraction(dayMs(periodOf(when).start), nowMs);
@@ -760,6 +760,8 @@ export function roadScene(
         eras: ROAD_ERAS.map((era) => ({
             start: place(era.entries[0]?.when ?? '1976'),
             label: ROAD_TEXT.picture.eras[era.id],
+            from: (era.entries[0]?.when ?? '1976').slice(0, 4),
+            steps: era.entries.length,
         })),
         dots: ROAD_STEPS.map((entry) => place(entry.when)),
         big: ROAD_STEPS.flatMap((entry, index) => (entry.big ? [index] : [])),
@@ -771,6 +773,7 @@ export function roadScene(
             genesis: ROAD_TEXT.picture.genesis,
             now: ROAD_TEXT.picture.now,
             you: you === null ? '' : you.label,
+            youYear: you === null ? '' : you.year,
         },
     };
 }

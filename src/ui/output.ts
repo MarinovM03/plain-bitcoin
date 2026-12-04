@@ -15,7 +15,7 @@ export function resultBlock(options: { id: string; label: string; empty: string 
 }
 
 /**
- * A tool's picture: a flat drawing of the answer on an opaque plate, a caption in words, and a callout for a band.
+ * A tool's picture: a flat drawing of the answer on an opaque plate, and a caption in words.
  * A titled picture is the one the postcard carries, and says so.
  */
 export function pictureFrame(caption: string, head?: { title: string; key?: SafeHtml }, after?: SafeHtml): SafeHtml {
@@ -31,7 +31,6 @@ export function pictureFrame(caption: string, head?: { title: string; key?: Safe
     <div id="picture-plot" class="picture__plot"></div>
     <div class="picture__foot">
         <p id="picture-caption" class="picture__caption">${caption}</p>
-        <p class="picture__callout" aria-live="polite" hidden></p>
     </div>
     ${after ?? ''}
 </div>`;

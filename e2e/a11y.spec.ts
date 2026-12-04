@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { TOOL_IDS } from '../src/tools/index.ts';
 import { FOOTER, HOME, NAV, SITE_NAME, STATUS, TOOLS } from '../src/ui/copy.ts';
+import { TABLE } from '../src/ui/copy-table.ts';
 import { formatWhole } from '../src/util/format.ts';
 import { fakeDayBlockApi } from './day-block-api.ts';
 import { FAKE_HEIGHT, fakeHeaderApi, fakeHeightApi } from './height-api.ts';
@@ -89,6 +90,49 @@ for (const route of ROUTES) {
         ).toEqual([]);
     });
 }
+
+for (const route of ['power', 'dca', 'stack', 'fees', 'block', 'difficulty', 'quantum', 'road', 'address'] as const) {
+    test(`#/${route} puts the picture's numbers in a table for screen readers`, async ({ page }) => {
+        await open(page, route);
+        const table = page.getByRole('table', { name: TABLE.caption });
+        await expect(table).toHaveCount(1);
+        expect(await table.getByRole('row').count()).toBeGreaterThan(2);
+        await expect(table.getByRole('columnheader').first()).not.toBeEmpty();
+        await expect(table.getByRole('rowheader').first()).not.toBeEmpty();
+        const box = await page.locator('.picture__data').boundingBox();
+        expect(box?.width).toBeLessThanOrEqual(1);
+    });
+}
+
+test('a picture builds only when its shape changes, all on one clock, and never with reduced motion', async ({
+    page,
+}) => {
+    const svg = page.locator('#picture-plot svg');
+    const duration = (selector: string) =>
+        page
+            .locator(selector)
+            .first()
+            .evaluate((node) => getComputedStyle(node).animationDuration);
+    await page.goto('/power?hero=still');
+    await expect(page.locator('.picture')).toHaveAttribute('data-settled', '1');
+    await expect(svg).not.toHaveClass(/is-build/);
+    await page.getByLabel('Amount', { exact: true }).fill('250000');
+    await expect(svg).toHaveClass(/is-build--grow/);
+    expect(await duration('#picture-plot .gauge-body > rect.g-col')).toBe('0.64s');
+    expect(await duration('#picture-plot .gauge-body > text')).toBe('0.256s');
+    await expect(svg).not.toHaveClass(/is-build/);
+
+    await page.goto('/dca?hero=still');
+    await expect(page.locator('.picture')).toHaveAttribute('data-settled', '1');
+    await page.locator('[data-preset="fiveYears"]').click();
+    await expect(svg).toHaveClass(/is-build--draw/);
+    expect(await duration('#picture-plot .gauge-body')).toBe('0.64s');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('[data-preset="oneYear"]').click();
+    await expect(page.locator('.picture')).toHaveAttribute('data-settled', '3');
+    await expect(svg).not.toHaveClass(/is-build/);
+});
 
 test('no route scrolls sideways at phone, landscape, 200% zoom or desktop sizes', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Viewport sweep runs once, on desktop');

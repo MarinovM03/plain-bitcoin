@@ -17,6 +17,7 @@ describe('precacheFiles', () => {
                 'manifest.webmanifest',
                 'favicon.svg',
                 'og/block.png',
+                '.well-known/security.txt',
                 'og.png',
                 'sw.js',
                 '_headers',

@@ -50,7 +50,7 @@ export type SceneData =
     | {
           id: 'road';
           /** Where each era starts, 0 to 1 along the line from 1976 to today. */
-          eras: readonly { start: number; label: string }[];
+          eras: readonly { start: number; label: string; from: string; steps: number }[];
           dots: readonly number[];
           /** Steps drawn as larger stops, by index into dots. */
           big: readonly number[];
@@ -59,7 +59,7 @@ export type SceneData =
           genesis: number;
           /** Where you stand, or null before a birthday is typed. */
           you: number | null;
-          labels: { start: string; genesis: string; now: string; you: string };
+          labels: { start: string; genesis: string; now: string; you: string; youYear: string };
       }
     | {
           id: 'quantum';
@@ -125,10 +125,11 @@ export interface Mark {
 }
 
 /**
- * How a gauge arrives when its structure changes: bars grow from the baseline, lines draw left to right, the sat grid
- * zooms by ten, address characters lock into place. Arriving on a route never animates.
+ * How a gauge arrives when its structure changes, all on one duration and easing: bars grow from the baseline with
+ * their labels fading in after, lines and rows draw left to right, address characters lock into place. Arriving on a
+ * route never animates.
  */
-export type Build = 'grow' | 'draw' | 'zoom-in' | 'zoom-out' | 'lock' | 'none';
+export type Build = 'grow' | 'draw' | 'lock' | 'none';
 
 export interface Gauge {
     /** Size in CSS px; the SVG's viewBox is exactly this, so one unit is one pixel. */
@@ -138,13 +139,18 @@ export interface Gauge {
     /** Same key: the marks morph in place. New key: the gauge is rebuilt and plays its build. */
     rebuild: string;
     build: Build;
-    /** Point the zoom grows from, in px. */
-    origin: [number, number];
     className: string;
     /** Accessible name for a chart that carries its own meaning; empty means the DOM answer is the description. */
     alt: string;
     /** A short, plain summary of what is drawn, so tests can check the picture against the answer. */
     summary: string;
+    /** The drawn numbers as a table for screen readers; the first cell of each row names it. */
+    table?: PictureTable | undefined;
+}
+
+export interface PictureTable {
+    head: readonly string[];
+    rows: readonly (readonly string[])[];
 }
 
 export interface Viewport {

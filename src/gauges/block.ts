@@ -1,5 +1,7 @@
+import { TABLE } from '../ui/copy-table.ts';
+import { formatBtcExact } from '../util/format.ts';
 import { clamp, gauge, label, labelSize, px, rect, safeView } from './marks.ts';
-import type { Gauge, Mark, SceneData, Viewport } from './types.ts';
+import type { Gauge, Mark, PictureTable, SceneData, Viewport } from './types.ts';
 
 /** A fee share too small to see still gets a sliver, so the bar never hides that fees were paid. */
 const MIN_FEE_PX = 3;
@@ -150,5 +152,22 @@ export function blockLayout(data: SceneData, raw: Viewport): Gauge {
         build: 'grow',
         className: 'gauge-block',
         summary: summary(side, feeWidth),
+        table: blockTable(data),
     });
+}
+
+function blockTable(data: Block): PictureTable | undefined {
+    if (data.squares === 0) return undefined;
+    const bands = data.bands
+        ? data.labels.bands.map((band) => [TABLE.block.band(band.name), TABLE.block.rates(band.rates)])
+        : [];
+    return {
+        head: [TABLE.item, TABLE.value],
+        rows: [
+            ...bands,
+            [data.labels.reward, data.labels.rewardValue],
+            [TABLE.block.newCoins, formatBtcExact(data.newCoins)],
+            [TABLE.block.fees, data.fees === null ? TABLE.notReported : formatBtcExact(data.fees)],
+        ],
+    };
 }

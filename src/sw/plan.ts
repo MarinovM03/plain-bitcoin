@@ -13,6 +13,7 @@ export function precacheFiles(files: readonly string[]): string[] {
             (file) =>
                 !/^(sw\.js|_headers|robots\.txt|og\.png)$/.test(file) &&
                 !file.startsWith('og/') &&
+                !file.startsWith('.well-known/') &&
                 !/^assets\/hero-/.test(file) &&
                 !file.endsWith('.map') &&
                 !/(^|\/)index\.html$/.test(file),

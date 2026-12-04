@@ -125,7 +125,7 @@ describe('renderToolPage', () => {
             expect(markup).not.toContain('<canvas');
             for (const [tag] of markup.matchAll(/<div [^>]*data-machine[^>]*>/g))
                 expect(tag).toContain('aria-hidden="true"');
-            if (id !== 'convert' && id !== 'left') expect(markup).toContain('class="picture__callout"');
+            if (id !== 'convert' && id !== 'left') expect(markup).toContain('id="picture-caption"');
         }
     });
 

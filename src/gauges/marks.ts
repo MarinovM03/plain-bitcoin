@@ -87,7 +87,6 @@ export function gauge(view: Viewport, parts: Partial<Gauge> & Pick<Gauge, 'rebui
         height: view.height,
         marks: [],
         build: 'none' as Build,
-        origin: [0, 0],
         className: '',
         alt: '',
         ...parts,

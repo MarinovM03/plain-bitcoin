@@ -6,20 +6,32 @@ const VIEW = { width: 600, height: 160, mini: false };
 const scene = (you: number | null, selected: number | null = null): SceneData => ({
     id: 'road',
     eras: [
-        { start: 0, label: 'Ideas' },
-        { start: 0.34, label: 'Attempts' },
-        { start: 0.64, label: 'Bitcoin' },
+        { start: 0, label: 'Ideas', from: '1976', steps: 2 },
+        { start: 0.34, label: 'Attempts', from: '1989', steps: 1 },
+        { start: 0.64, label: 'Bitcoin', from: '2008', steps: 2 },
     ],
     dots: [0, 0.02, 0.5, 0.66, 0.99],
     big: [3],
     selected,
     genesis: 0.65,
     you,
-    labels: { start: '1976', genesis: '2009', now: 'Today', you: 'You: 1990' },
+    labels: { start: '1976', genesis: '2009', now: 'Today', you: 'You: 1990', youYear: you === null ? '' : '1990' },
 });
 const mark = (gauge: Gauge, key: string) => gauge.marks.find((entry) => entry.key === key);
 
 describe('road gauge', () => {
+    it('lists each era with its first year and steps, and the typed date once there is one', () => {
+        expect(roadLayout(scene(null), VIEW).table).toEqual({
+            head: ['Era', 'From', 'Steps'],
+            rows: [
+                ['Ideas', '1976', '2'],
+                ['Attempts', '1989', '1'],
+                ['Bitcoin', '2008', '2'],
+            ],
+        });
+        expect(roadLayout(scene(0.28), VIEW).table?.rows.at(-1)).toEqual(['Your date', '1990', '']);
+    });
+
     it('draws the three eras end to end, a dot per entry, and no mark before a birthday', () => {
         const gauge = roadLayout(scene(null), VIEW);
         expect(gauge.summary).toBe('eras=3;dots=5;you=none;sel=none');

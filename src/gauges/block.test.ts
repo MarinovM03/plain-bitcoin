@@ -57,6 +57,23 @@ function bandArea(gauge: Gauge, band: number, pitch: number): number {
 }
 
 describe('block gauge', () => {
+    it('tables the fee bands and the reward for screen readers, and nothing before a block is known', () => {
+        const table = blockLayout(DATA, WIDE).table;
+        expect(table?.head).toEqual(['Item', 'Value']);
+        expect(table?.rows[0]).toEqual(['Fee rate, lowest 10% of transactions', '1 to 2 sat/vB']);
+        expect(table?.rows.slice(-3)).toEqual([
+            ['Reward', '3.1614 BTC'],
+            ['New coins', '3.125 BTC'],
+            ['Fees', '0.0363631 BTC'],
+        ]);
+        expect(blockLayout({ ...DATA, bands: null, fees: null }, WIDE).table?.rows).toEqual([
+            ['Reward', '3.1614 BTC'],
+            ['New coins', '3.125 BTC'],
+            ['Fees', 'Not reported'],
+        ]);
+        expect(blockLayout({ ...DATA, squares: 0 }, WIDE).table).toBeUndefined();
+    });
+
     it('gives every band exactly its squares, filling from the bottom, lowest rate first', () => {
         const gauge = blockLayout(DATA, WIDE);
         sane(gauge);

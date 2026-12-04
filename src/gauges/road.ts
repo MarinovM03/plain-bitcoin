@@ -1,3 +1,4 @@
+import { TABLE } from '../ui/copy-table.ts';
 import { circle, clamp, gauge, label, labelSize, line, rect, safeView } from './marks.ts';
 import type { Gauge, Mark, SceneData, Viewport } from './types.ts';
 
@@ -66,5 +67,12 @@ export function roadLayout(data: SceneData, raw: Viewport): Gauge {
         build: 'draw',
         className: 'gauge-road',
         summary: `eras=${data.eras.length};dots=${data.dots.length};you=${data.you === null ? 'none' : data.you.toFixed(3)};sel=${data.selected ?? 'none'}`,
+        table: {
+            head: [TABLE.road.era, TABLE.road.from, TABLE.road.steps],
+            rows: [
+                ...data.eras.map((era) => [era.label, era.from, String(era.steps)]),
+                ...(data.labels.youYear ? [[TABLE.road.you, data.labels.youYear, '']] : []),
+            ],
+        },
     });
 }

@@ -245,6 +245,8 @@ test('a date on a step, and one shared with a step in another year, are both sai
 });
 
 test('every step sits folded in one list; a line opens its story with the source in a new tab', async ({ page }) => {
+    // It walks all of the steps one by one, which takes WebKit close to the default 30 s.
+    test.setTimeout(90_000);
     await open(page);
     const rows = page.locator('.road-row[data-step]');
     await expect(rows.first()).toBeHidden();

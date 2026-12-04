@@ -11,6 +11,8 @@ import { OG_IMAGE, OG_PAGES, pageTitle, SHARE, SITE_DESCRIPTION, SITE_NAME, TOOL
 import { renderHome } from './src/ui/home.ts';
 import { escapeHtml } from './src/ui/html.ts';
 import { renderAnnouncer, renderFooter, renderHeader, renderNoscript } from './src/ui/shell.ts';
+import { securityTxt } from './src/util/security-txt.ts';
+import { POLICY_NAME } from './src/util/trusted.ts';
 
 const DEFAULT_SITE_URL = 'https://plainbitcoin.org';
 
@@ -29,6 +31,8 @@ const CSP = [
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    "require-trusted-types-for 'script'",
+    `trusted-types ${POLICY_NAME}`,
 ].join('; ');
 
 const PERMISSIONS_POLICY = [
@@ -65,6 +69,8 @@ const HEADERS = `/*
   Referrer-Policy: no-referrer
   Permissions-Policy: ${PERMISSIONS_POLICY}
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
 
 /assets/*
@@ -79,6 +85,10 @@ const HEADERS = `/*
 /manifest.webmanifest
   Content-Type: application/manifest+json
   Cache-Control: no-cache
+
+/.well-known/security.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache
 `;
 
 function contentSecurityPolicy(): Plugin {
@@ -91,12 +101,17 @@ function contentSecurityPolicy(): Plugin {
     };
 }
 
-function cloudflareHeaders(): Plugin {
+function cloudflareHeaders(siteUrl: string): Plugin {
     return {
         name: 'plain-bitcoin:headers',
         apply: 'build',
         generateBundle() {
             this.emitFile({ type: 'asset', fileName: '_headers', source: HEADERS });
+            this.emitFile({
+                type: 'asset',
+                fileName: '.well-known/security.txt',
+                source: securityTxt(siteUrl, new Date()),
+            });
         },
     };
 }
@@ -261,7 +276,7 @@ export default defineConfig(({ mode }) => {
     return {
         base: '/',
         define: { 'import.meta.env.VITE_SITE_URL': JSON.stringify(siteUrl) },
-        plugins: [contentSecurityPolicy(), cloudflareHeaders(), shell(siteUrl), installable()],
+        plugins: [contentSecurityPolicy(), cloudflareHeaders(siteUrl), shell(siteUrl), installable()],
         build: {
             target: 'es2022',
             // The 3D library is one lazy chunk of about 520 kB before gzip; scripts/check-budgets.mjs holds its limit.

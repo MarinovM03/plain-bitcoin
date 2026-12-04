@@ -43,6 +43,19 @@ const mark = (gauge: Gauge, key: string) => gauge.marks.find((entry) => entry.ke
 const y = (gauge: Gauge, key: string) => Number(mark(gauge, key)?.attrs.y);
 
 describe('quantum gauge', () => {
+    it('tables each key with its state, then when the key went on chain and every move, newest first', () => {
+        expect(quantumLayout(scene('hidden'), VIEW).table?.rows).toEqual([
+            ['Private key', 'never shared'],
+            ['Public key', 'hidden'],
+            ['Address', 'on chain'],
+        ]);
+        const rows = quantumLayout(scene('revealed', HISTORY), TALL).table?.rows ?? [];
+        expect(rows[1]).toEqual(['Public key', 'on chain since 2021']);
+        expect(rows[3]?.[0]).toBe('Key on chain since');
+        expect(rows.slice(4).map((row) => row[1])).toEqual(['received', 'spent', 'received']);
+        expect(quantumLayout(scene('empty'), VIEW).table).toBeUndefined();
+    });
+
     it('draws the public key dashed while only its hash is on chain', () => {
         const gauge = quantumLayout(scene('hidden'), VIEW);
         expect(mark(gauge, 'box1')?.attrs.class).toBe('g-ghost');

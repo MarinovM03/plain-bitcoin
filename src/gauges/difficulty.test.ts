@@ -53,6 +53,22 @@ function sane(gauge: Gauge): void {
 }
 
 describe('difficulty gauge', () => {
+    it('tables the same counts the squares show, and the average time against the target', () => {
+        expect(difficultyLayout(DATA, DESK).table?.rows).toEqual([
+            ['Blocks found', '482'],
+            ['Behind a 10-minute pace', '47'],
+            ['Rest of the period', '1,487'],
+            ['Average time between blocks', '11 min 0 s'],
+            ['Target', '10 min'],
+        ]);
+        expect(difficultyLayout({ ...DATA, expected: 470, averageSeconds: null }, DESK).table?.rows).toEqual([
+            ['Blocks found', '482'],
+            ['Ahead of a 10-minute pace', '12'],
+            ['Rest of the period', '1,534'],
+        ]);
+        expect(difficultyLayout({ ...DATA, labels: { ...DATA.labels, found: '' } }, DESK).table).toBeUndefined();
+    });
+
     it('lays all 2,016 blocks out as a full rectangle and colours exactly the found ones and the ones behind', () => {
         for (const view of [DESK, PHONE]) {
             const gauge = difficultyLayout(DATA, view);

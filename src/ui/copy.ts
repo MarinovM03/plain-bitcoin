@@ -152,6 +152,8 @@ export const HOME = {
 export const NAV = {
     menu: 'Machines',
     menuLabel: 'Every machine',
+    search: 'Find a machine',
+    searchHint: 'Fees, price, halving…',
     groups: { now: 'Right now', yours: 'Your bitcoin' },
     home: 'Home',
 } as const;
@@ -532,6 +534,8 @@ export const FOOTER = {
     follow: 'Follow @PlainBTC on X',
     handle: '@PlainBTC',
     followUrl: 'https://x.com/PlainBTC',
+    install: 'Install the app',
+    installSteps: 'Tap the Share button, then Add to Home Screen.',
 } as const;
 
 export const NOSCRIPT = {

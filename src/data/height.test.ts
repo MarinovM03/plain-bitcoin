@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     createHeightFeed,
     estimateTip,
+    type FeedOptions,
     fetchTip,
     HEIGHT_ANCHOR,
     parseBlockTime,
@@ -112,12 +113,13 @@ describe('createHeightFeed', () => {
         vi.useRealTimers();
     });
 
-    function feed() {
+    function feed(extra: Partial<FeedOptions> = {}) {
         const created = createHeightFeed({
             fetch: fakeFetch(chain),
             now: () => Date.now(),
             isOnline: () => online,
             pollMs: 45_000,
+            ...extra,
         });
         created.subscribe((tip, change) => seen.push([tip, change]));
         return created;
@@ -128,6 +130,31 @@ describe('createHeightFeed', () => {
         expect(heights.tip).toMatchObject({ height: HEIGHT_ANCHOR.height + 10, source: 'checking' });
         await vi.advanceTimersByTimeAsync(120_000);
         expect(chain.calls).toEqual([]);
+    });
+
+    it('counts the estimate from a block this device kept, when it is newer than the bundled one', () => {
+        const kept = { height: HEIGHT_ANCHOR.height + 5, time: HEIGHT_ANCHOR.time + 600 };
+        expect(feed({ kept }).tip).toMatchObject({ height: HEIGHT_ANCHOR.height + 14, source: 'checking' });
+        const older = { height: HEIGHT_ANCHOR.height - 50, time: HEIGHT_ANCHOR.time - 30_000 };
+        expect(feed({ kept: older }).tip.height).toBe(HEIGHT_ANCHOR.height + 10);
+    });
+
+    it('keeps each new live block once, and an offline estimate after it counts from there', async () => {
+        const keep = vi.fn();
+        const kept = { height: HEIGHT_ANCHOR.height + 5, time: HEIGHT_ANCHOR.time + 600 };
+        const heights = feed({ kept, keep });
+        heights.setActive({}, true);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(keep).toHaveBeenCalledTimes(1);
+        expect(keep.mock.calls[0]?.[0]).toMatchObject({ height: HEIGHT_ANCHOR.height + 8 });
+        await vi.advanceTimersByTimeAsync(45_000);
+        expect(keep).toHaveBeenCalledTimes(1);
+        chain.height += 1;
+        await vi.advanceTimersByTimeAsync(45_000);
+        expect(keep).toHaveBeenCalledTimes(2);
+        online = false;
+        await vi.advanceTimersByTimeAsync(600_000 * 20);
+        expect(heights.tip).toMatchObject({ source: 'offline', height: HEIGHT_ANCHOR.height + 34 });
     });
 
     it('replaces the estimate with the live tip without calling it a new block', async () => {

@@ -1,7 +1,9 @@
-import type { Attrs, Build, Gauge, Mark } from './types.ts';
+import { TABLE } from '../ui/copy-table.ts';
+import type { Attrs, Build, Gauge, Mark, PictureTable } from './types.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
-const BUILD_MS = 900;
+/** The longest build in readout.css, label fade included; the build class comes off after it. */
+const BUILD_MS = 720;
 
 interface Painted {
     rebuild: string;
@@ -12,16 +14,6 @@ interface Painted {
 }
 
 const painted = new WeakMap<HTMLElement, Painted>();
-
-/** Grows or shrinks the sat grid by the direction its unit moved: a bigger unit zooms out, a smaller one in. */
-export function buildFor(previous: string | null, next: Gauge): Build {
-    if (previous === null || next.build === 'none') return 'none';
-    if (next.build !== 'zoom-in') return next.build;
-    const [kind, , from] = previous.split(':');
-    const [nextKind, , to] = next.rebuild.split(':');
-    if (kind !== nextKind) return 'none';
-    return Number(to) > Number(from) ? 'zoom-out' : 'zoom-in';
-}
 
 /** Inline styles go through CSSOM: the page's CSP forbids style attributes, but not script-set style properties. */
 function setStyle(node: SVGElement, value: string): void {
@@ -52,8 +44,6 @@ function create(mark: Mark): SVGElement {
 function frameSvg(svg: SVGSVGElement, frame: Gauge): void {
     svg.setAttribute('viewBox', `0 0 ${frame.width} ${frame.height}`);
     svg.setAttribute('class', `gauge-svg ${frame.className}`.trim());
-    svg.style.setProperty('--ox', `${frame.origin[0]}px`);
-    svg.style.setProperty('--oy', `${frame.origin[1]}px`);
     if (frame.alt) {
         svg.setAttribute('role', 'img');
         svg.setAttribute('aria-label', frame.alt);
@@ -123,42 +113,41 @@ export function paintGauge(element: HTMLElement, frame: Gauge, reduced: boolean)
     const previous = painted.get(element);
     const fresh = !previous || previous.rebuild !== frame.rebuild || previous.svg.parentNode !== element;
     if (fresh) {
-        const build = reduced || !previous ? 'none' : buildFor(previous.rebuild, frame);
+        const build: Build = reduced || !previous ? 'none' : frame.build;
         painted.set(element, rebuildAll(element, frame, build));
         return;
     }
     patch(previous, frame);
 }
 
-type TipKind = 'enter' | 'leave' | 'pin';
+function cell(tag: 'th' | 'td', text: string, scope?: 'col' | 'row'): HTMLTableCellElement {
+    const node = document.createElement(tag);
+    if (scope) node.scope = scope;
+    node.textContent = text;
+    return node;
+}
 
-/** A mouse peeks at a band by hovering; a click or tap pins its reading, and a second one lets it go. */
-export function bindTips(element: HTMLElement, callout: HTMLElement): void {
-    if (element.dataset.tips !== undefined) return;
-    element.dataset.tips = '';
-    let shown: Element | null = null;
-    let pinned: Element | null = null;
-    const show = (band: Element | null) => {
-        shown?.classList.remove('is-active');
-        shown = band;
-        shown?.classList.add('is-active');
-        callout.textContent = band?.getAttribute('data-tip') ?? '';
-        callout.hidden = band === null;
-    };
-    const handle = (event: Event, kind: TipKind) => {
-        const band = (event.target as Element | null)?.closest?.('[data-tip]') ?? null;
-        if (kind === 'pin') {
-            if (!band) return;
-            pinned =
-                pinned === band || pinned?.getAttribute('data-tip') === band.getAttribute('data-tip') ? null : band;
-            show(pinned);
-            return;
-        }
-        if ((event as PointerEvent).pointerType !== 'mouse') return;
-        show(kind === 'enter' && band ? band : pinned);
-    };
-    element.addEventListener('pointerover', (event) => handle(event, 'enter'));
-    element.addEventListener('pointerout', (event) => handle(event, 'leave'));
-    element.addEventListener('click', (event) => handle(event, 'pin'));
-    show(null);
+/** The picture's numbers as a table after the plot, hidden from sight and read by screen readers instead of the SVG. */
+export function paintTable(plot: HTMLElement, table: PictureTable | undefined): void {
+    const next = plot.nextElementSibling;
+    const old = next instanceof HTMLElement && next.classList.contains('picture__data') ? next : null;
+    if (!table || table.rows.length === 0) {
+        old?.remove();
+        return;
+    }
+    // A table box ignores a 1px width, so the hiding goes on a wrapper.
+    const wrapper = document.createElement('div');
+    wrapper.className = 'picture__data visually-hidden';
+    const element = document.createElement('table');
+    wrapper.append(element);
+    element.createCaption().textContent = TABLE.caption;
+    const headRow = element.createTHead().insertRow();
+    for (const text of table.head) headRow.append(cell('th', text, 'col'));
+    const body = element.createTBody();
+    for (const row of table.rows) {
+        const line = body.insertRow();
+        for (const [i, text] of row.entries()) line.append(i === 0 ? cell('th', text, 'row') : cell('td', text));
+    }
+    if (old) old.replaceWith(wrapper);
+    else plot.after(wrapper);
 }

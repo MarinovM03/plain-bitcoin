@@ -1,6 +1,7 @@
 import { SHARE } from '../ui/copy.ts';
-import { html } from '../ui/html.ts';
+import { html, type SafeHtml } from '../ui/html.ts';
 import { prefersReducedMotion } from '../util/motion.ts';
+import { setHtml } from '../util/trusted.ts';
 import { canvasBlob, renderPostcard } from './render.ts';
 import type { Postcard, PostcardFormat } from './types.ts';
 import { composeText, postcardFileName } from './words.ts';
@@ -64,7 +65,7 @@ interface Tray {
 
 let tray: Tray | null = null;
 
-function trayMarkup(): string {
+function trayMarkup(): SafeHtml {
     return html`<div class="tray__plate">
     <div class="tray__head">
         <p class="tray__title">${SHARE.tray}</p>
@@ -86,7 +87,7 @@ function trayMarkup(): string {
     </div>
     <p class="tray__status" role="status" aria-live="polite"></p>
     <p class="tray__note">${SHARE.madeHere}</p>
-</div>`.value;
+</div>`;
 }
 
 function say(message: string): void {
@@ -118,7 +119,7 @@ function build(site: string): Tray {
     const dialog = document.createElement('dialog');
     dialog.className = 'tray';
     dialog.setAttribute('aria-label', SHARE.tray);
-    dialog.innerHTML = trayMarkup();
+    setHtml(dialog, trayMarkup());
     document.body.append(dialog);
     const find = <T extends Element>(selector: string) => dialog.querySelector<T>(selector) as T;
     const made: Tray = {

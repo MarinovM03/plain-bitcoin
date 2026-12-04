@@ -1,5 +1,7 @@
+import { TABLE } from '../ui/copy-table.ts';
+import { formatWhole } from '../util/format.ts';
 import { clamp, gauge, label, labelSize, line, px, rect, safeView } from './marks.ts';
-import type { Gauge, Mark, SceneData, Viewport } from './types.ts';
+import type { Gauge, Mark, PictureTable, SceneData, Viewport } from './types.ts';
 
 const PERIOD = 2016;
 const TARGET_SECONDS = 600;
@@ -183,5 +185,24 @@ export function difficultyLayout(data: SceneData, raw: Viewport): Gauge {
         build: 'draw',
         className: 'gauge-difficulty',
         summary: summary(shape),
+        table: difficultyTable(data),
     });
+}
+
+function difficultyTable(data: Difficulty): PictureTable | undefined {
+    if (data.labels.found === '') return undefined;
+    const found = clamp(Math.round(data.found), 0, PERIOD);
+    const expected = data.expected === null ? found : clamp(Math.round(data.expected), 0, PERIOD);
+    const rows = [[TABLE.difficulty.found, formatWhole(found)]];
+    if (expected !== found)
+        rows.push([
+            expected > found ? TABLE.difficulty.behind : TABLE.difficulty.ahead,
+            formatWhole(Math.abs(expected - found)),
+        ]);
+    rows.push([TABLE.difficulty.left, formatWhole(PERIOD - Math.max(found, expected))]);
+    if (data.averageSeconds !== null) {
+        rows.push([TABLE.difficulty.average, data.labels.average]);
+        rows.push([TABLE.difficulty.target, TABLE.difficulty.targetValue]);
+    }
+    return { head: [TABLE.item, TABLE.value], rows };
 }

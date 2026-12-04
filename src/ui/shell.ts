@@ -23,8 +23,34 @@ function renderMenu(): SafeHtml {
         </section>`,
     );
     return html`<nav id="machines" class="menu" popover aria-label="${NAV.menuLabel}">
-    <div class="menu__inner">${groups}</div>
+    <div class="menu__inner">
+        <div class="menu__search">
+            <label class="visually-hidden" for="menu-search">${NAV.search}</label>
+            <input id="menu-search" class="menu__input" type="search" placeholder="${NAV.searchHint}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" />
+            <p id="menu-none" class="menu__none" role="status" hidden></p>
+        </div>
+        ${groups}
+    </div>
 </nav>`;
+}
+
+/** The search code loads the first time the menu opens, so it never weighs on the first page. */
+export function watchMenuSearch(): void {
+    const menu = document.getElementById('machines');
+    const input = document.getElementById('menu-search');
+    if (!menu || !(input instanceof HTMLInputElement)) return;
+    // Only with a mouse or trackpad: on a touch screen the keyboard would rise and cover the list.
+    const typing = window.matchMedia('(pointer: fine)');
+    menu.addEventListener('toggle', (event) => {
+        if ((event as ToggleEvent).newState === 'open' && typing.matches) input.focus();
+    });
+    menu.addEventListener(
+        'toggle',
+        () => {
+            import('./menu-search.ts').then(({ bindMenuSearch }) => bindMenuSearch(menu, input)).catch(() => {});
+        },
+        { once: true },
+    );
 }
 
 /** The bar: the name, every machine one tap away, @PlainBTC and the live facts. */
@@ -63,6 +89,10 @@ export function renderFooter(): SafeHtml {
             <p class="footer__privacy">${FOOTER.privacy}</p>
             <p class="footer__motion">${FOOTER.motion} ${FOOTER.timer}</p>
             ${followLink('footer__follow', FOOTER.follow)}
+            <div id="install" class="install" hidden>
+                <button id="install-button" class="button install__button" type="button">${FOOTER.install}</button>
+                <p id="install-steps" class="install__steps" hidden>${FOOTER.installSteps}</p>
+            </div>
         </div>
         <nav class="footer__tools" aria-label="${FOOTER.toolsLabel}">
             <ul class="footer__list">${links}</ul>
