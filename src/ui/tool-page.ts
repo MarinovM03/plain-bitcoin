@@ -1,17 +1,27 @@
 import type { ToolId } from '../tools/index.ts';
 import type { Month } from '../util/month.ts';
 import { renderAddressDetail, renderAddressInputs, renderAddressMore } from './address-view.ts';
+import { renderBirthFind, renderBirthInputs, renderBirthMore } from './birth-view.ts';
 import { renderConvert } from './convert-view.ts';
-import { ADDRESS, BLOCK, DIFFICULTY, FIELDS, PICTURE, POWER, TOOL_PAGE, TOOLS } from './copy.ts';
+import { ADDRESS, BIRTH, BLOCK, DIFFICULTY, FIELDS, PICTURE, POWER, QUANTUM, TOOL_PAGE, TOOLS } from './copy.ts';
 import { renderDcaDetail, renderDcaInputs, renderDcaKey, renderDcaMore } from './dca-view.ts';
 import { renderFeesDetail, renderFeesInputs, renderFeesMore } from './fees-view.ts';
+import { renderFlags } from './flags-view.ts';
 import { html, type SafeHtml } from './html.ts';
 import { renderLeft } from './left-view.ts';
 import { infoPanel, moreOptions, pictureFrame, resultBlock, shareSection, sourceLine } from './output.ts';
 import { renderPowerDetail, renderPowerInputs, renderPowerMore, renderPowerYears } from './power-view.ts';
+import { renderQuantumCheck, renderQuantumDetail, renderQuantumInputs, renderQuantumMore } from './quantum-view.ts';
 import { renderStackDetail, renderStackInputs, renderStackKeep, renderStackMore } from './stack-view.ts';
 
-type CalculatorId = Exclude<ToolId, 'miner' | 'halving' | 'tx' | 'left' | 'convert' | 'block' | 'difficulty'>;
+type CalculatorId = Exclude<ToolId, 'miner' | 'halving' | 'tx' | 'left' | 'convert' | 'block' | 'difficulty' | 'flags'>;
+
+/** Pages that wait for something the visitor gives: what the answer and the source line say until then. */
+const IDLE: Partial<Record<CalculatorId, { empty: string; source: string }>> = {
+    address: { empty: ADDRESS.empty, source: ADDRESS.sourceIdle },
+    quantum: { empty: QUANTUM.empty, source: QUANTUM.sourceIdle },
+    birth: { empty: BIRTH.empty, source: BIRTH.sourceIdle },
+};
 
 interface Calculator {
     inputs: SafeHtml;
@@ -73,6 +83,29 @@ function calculator(id: CalculatorId): Calculator {
                 detail: renderAddressDetail(),
                 caption: PICTURE.addressEmpty,
             };
+        case 'birth':
+            return {
+                inputs: renderBirthInputs(),
+                more: [BIRTH.samplesLabel, renderBirthMore()],
+                detail: html`<div id="birth-detail" class="tool__more" hidden>
+    <section class="details" aria-labelledby="birth-numbers-heading">
+        <h2 id="birth-numbers-heading" class="details__title">${BLOCK.numbersHeading}</h2>
+        <dl id="birth-numbers" class="stats stats--grid"></dl>
+    </section>
+</div>`,
+                caption: PICTURE.birthEmpty,
+                head: { title: PICTURE.birthTitle },
+                afterResult: renderBirthFind(),
+            };
+        case 'quantum':
+            return {
+                inputs: renderQuantumInputs(),
+                more: [ADDRESS.samplesLabel, renderQuantumMore()],
+                detail: renderQuantumDetail(),
+                caption: PICTURE.quantumEmpty,
+                head: { title: PICTURE.quantumTitle },
+                afterResult: renderQuantumCheck(),
+            };
     }
 }
 
@@ -97,7 +130,7 @@ function page(id: CalculatorId, screen: SafeHtml, below: SafeHtml): SafeHtml {
 }
 
 function renderCalculator(id: CalculatorId): SafeHtml {
-    const address = id === 'address';
+    const address = id === 'address' || id === 'quantum';
     const parts = calculator(id);
     return page(
         id,
@@ -107,7 +140,7 @@ function renderCalculator(id: CalculatorId): SafeHtml {
         ${resultBlock({
             id: 'tool-result',
             label: address ? ADDRESS.resultLabel : TOOL_PAGE.resultLabel,
-            empty: address ? ADDRESS.empty : TOOL_PAGE.resultEmpty,
+            empty: IDLE[id]?.empty ?? TOOL_PAGE.resultEmpty,
         })}
         ${parts.afterResult ?? ''}
         ${infoPanel(id)}
@@ -116,7 +149,7 @@ function renderCalculator(id: CalculatorId): SafeHtml {
         ${shareSection()}
         <form class="tool__more" novalidate>${moreOptions(...parts.more)}</form>`,
         html`${parts.detail}
-        ${sourceLine(TOOLS[id].privacy, address ? ADDRESS.sourceIdle : TOOL_PAGE.sourcePending)}`,
+        ${sourceLine(TOOLS[id].privacy, IDLE[id]?.source ?? TOOL_PAGE.sourcePending)}`,
     );
 }
 
@@ -174,6 +207,7 @@ function renderDifficulty(): SafeHtml {
 export function renderToolPage(id: Exclude<ToolId, 'miner' | 'halving' | 'tx'>): SafeHtml {
     if (id === 'block') return renderBlock();
     if (id === 'difficulty') return renderDifficulty();
+    if (id === 'flags') return renderFlags(toolHead(id));
     if (id === 'convert') return renderConvert(toolHead(id));
     return id === 'left' ? renderLeft() : renderCalculator(id);
 }

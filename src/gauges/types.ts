@@ -1,6 +1,16 @@
 import type { Fiat } from '../util/format.ts';
 
-export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block' | 'difficulty';
+export type SceneId =
+    | 'power'
+    | 'dca'
+    | 'stack'
+    | 'address'
+    | 'fees'
+    | 'block'
+    | 'difficulty'
+    | 'quantum'
+    | 'birth'
+    | 'flags';
 
 export type CharRole = 'hrp' | 'separator' | 'version' | 'program' | 'checksum' | 'prefix' | 'body' | 'unknown';
 
@@ -45,6 +55,34 @@ export type SceneData =
               rewardValue: string;
               newCoins: string;
               fees: string;
+          };
+      }
+    | {
+          id: 'flags';
+          /** A message as its words, in order, each with the strongest flag that covers it. */
+          words: readonly { length: number; severity: 'high' | 'medium' | 'low' | null }[];
+      }
+    | {
+          id: 'birth';
+          /** The block to mark, or null for the line alone; the tip is the newest block known. */
+          height: number | null;
+          tip: number;
+          labels: { start: string; now: string; you: string; rewards: readonly string[] };
+      }
+    | {
+          id: 'quantum';
+          /** `empty` before an address is in: the three boxes with no state. */
+          state: 'hidden' | 'shown' | 'revealed' | 'unknown' | 'empty';
+          labels: {
+              privateKey: string;
+              publicKey: string;
+              address: string;
+              never: string;
+              hidden: string;
+              onChain: string;
+              isKey: string;
+              need: string;
+              behind: string;
           };
       }
     | {

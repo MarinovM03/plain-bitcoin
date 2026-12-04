@@ -6,7 +6,8 @@ import { type FeeRates, feeCosts, PAYMENT_TYPES, type PaymentType, paymentSize, 
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { type FeesText, feesText } from '../../postcard/words.ts';
-import { FEES, PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
+import { PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
+import { FEES_TEXT } from '../../ui/copy-fees.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { parseAmount } from '../../util/amount-input.ts';
 import { find } from '../../util/dom.ts';
@@ -79,7 +80,7 @@ export function mountFees(root: HTMLElement, siteUrl: string): () => void {
         }
         const flat = next.rows.every((row) => row.sats === next.rows[0]?.sats);
         picture.set({ id: 'fees', rows: next.rows }, flat ? PICTURE.feesFlat : PICTURE.fees);
-        source.textContent = FEES.source(formatUtcClock(readAt), quote.source);
+        source.textContent = FEES_TEXT.source(formatUtcClock(readAt), quote.source);
         panel.hidden = false;
         share.setEnabled(true);
         share.refresh();
@@ -94,7 +95,7 @@ export function mountFees(root: HTMLElement, siteUrl: string): () => void {
             readAt = Date.now();
             render();
         } catch {
-            if (!disposed && !rates) say(FEES.failed);
+            if (!disposed && !rates) say(FEES_TEXT.failed);
         }
     }
 
@@ -110,7 +111,7 @@ export function mountFees(root: HTMLElement, siteUrl: string): () => void {
         if (change.blocks > 0) void refresh();
     });
     const stopPrices = prices.subscribe(render);
-    say(FEES.loading);
+    say(FEES_TEXT.loading);
     void refresh();
 
     return () => {

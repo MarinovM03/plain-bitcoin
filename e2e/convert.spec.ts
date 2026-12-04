@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { CONVERT, FIELDS, SHARE, TOOL_PAGE } from '../src/ui/copy.ts';
+import { CONVERT_TEXT } from '../src/ui/copy-convert.ts';
 import { realProblems } from './console.ts';
 import { fakeHeightApi } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
@@ -46,7 +47,7 @@ test('converts 100,000 sats at the live price, asking only the price API', async
     await expect(page.getByLabel(FIELDS.dollars, { exact: true })).toBeChecked();
     await expect(page.locator('#status-usd')).toHaveText('$76,777');
     await expect(page.locator('#status')).not.toContainText('£');
-    await expect(page.locator('#convert-point')).toHaveText(CONVERT.counter);
+    await expect(page.locator('#convert-point')).toHaveText(CONVERT_TEXT.counter);
     await expect(page.locator('[data-machine="sats"]')).toHaveAttribute('aria-hidden', 'true');
     await expect(page.locator('#status-source')).toHaveText(/^mempool\.space \d\d:\d\d UTC$/);
     await expect(page.locator('#convert-ref-sat')).toHaveText('1 sat ≈ $0.00077');
@@ -128,12 +129,12 @@ test('refuses impossible amounts and pasted garbage calmly', async ({ page }) =>
     await expect(page.locator('#tool-result')).toHaveText('100,000 sats = $76.78');
     const field = fields(page);
     await field.btc.fill('21000001');
-    await expect(page.locator('#convert-note')).toHaveText(CONVERT.tooBig);
+    await expect(page.locator('#convert-note')).toHaveText(CONVERT_TEXT.tooBig);
     await expect(field.sats).toHaveValue('');
     await expect(page.locator('[data-share="print"]')).toBeDisabled();
 
     await field.btc.fill('');
-    await expect(page.locator('#tool-result')).toHaveText(CONVERT.empty);
+    await expect(page.locator('#tool-result')).toHaveText(CONVERT_TEXT.empty);
     await expect(page.locator('#convert-note')).toBeHidden();
     const blocked = await page.evaluate(() => {
         const input = document.querySelector<HTMLInputElement>('#convert-sats');
@@ -147,7 +148,7 @@ test('refuses impossible amounts and pasted garbage calmly', async ({ page }) =>
         return paste.defaultPrevented;
     });
     expect(blocked).toBe(true);
-    await expect(page.locator('#convert-note')).toHaveText(CONVERT.invalid);
+    await expect(page.locator('#convert-note')).toHaveText(CONVERT_TEXT.invalid);
     await expect(field.sats).toHaveValue('');
 
     await field.sats.pressSequentially('-12a3');
@@ -172,7 +173,7 @@ test('offline, it converts at the bundled last close and says so', async ({ page
     const dollars = ((100_000 * latest.USD) / 1e8).toFixed(2);
     await expect(page.locator('#tool-result')).toHaveText(`100,000 sats = $${dollars}`);
     await pick(page, FIELDS.euros);
-    await expect(page.locator('#convert-note')).toHaveText(CONVERT.noEuro);
+    await expect(page.locator('#convert-note')).toHaveText(CONVERT_TEXT.noEuro);
     await expect(page.locator('#tool-result')).toHaveText(`100,000 sats = $${dollars}`);
     await expect(fields(page).fiat).toHaveValue('');
     expect(realProblems(problems).filter((text) => !text.includes('net::ERR_INTERNET_DISCONNECTED'))).toEqual([]);

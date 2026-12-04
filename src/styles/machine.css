@@ -509,7 +509,10 @@
 
     /* These plots set their own height, so the frame fits the drawing with no tall plate around it. */
     .tool.tool--block .tool__screen > .picture,
-    .tool.tool--difficulty .tool__screen > .picture {
+    .tool.tool--difficulty .tool__screen > .picture,
+    .tool.tool--quantum .tool__screen > .picture,
+    .tool.tool--birth .tool__screen > .picture,
+    .tool.tool--flags .tool__screen > .picture {
         height: auto;
     }
 

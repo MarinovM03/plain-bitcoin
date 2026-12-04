@@ -340,6 +340,93 @@ function drawEpoch(context: Context, box: Box, signature: Extract<Signature, { k
     }
 }
 
+/** Quantum check: the three boxes of the page, the public key solid orange once it is on chain. */
+function drawKeys(context: Context, box: Box, signature: Extract<Signature, { kind: 'keys' }>): void {
+    const gap = Math.min(40, box.w * 0.07);
+    const width = (box.w - gap * 2) / 3;
+    const tall = Math.min(110, box.h * 0.45);
+    const top = box.y + (box.h - tall) / 2;
+    const exposed = signature.state !== 'hidden';
+    const names = [signature.labels.privateKey, signature.labels.publicKey, signature.labels.address];
+    for (let i = 0; i < 3; i++) {
+        const x = box.x + i * (width + gap);
+        context.beginPath();
+        context.roundRect(x, top, width, tall, 10);
+        if (i === 1 && !exposed) {
+            context.setLineDash([8, 6]);
+            context.strokeStyle = TOKENS.inkCool;
+            context.lineWidth = 2;
+            context.stroke();
+            context.setLineDash([]);
+        } else {
+            context.fillStyle = i === 0 ? TOKENS.well : i === 1 ? TOKENS.btc : mix(TOKENS.well, TOKENS.inkCool, 0.7);
+            context.fill();
+        }
+        small(
+            context,
+            names[i] ?? '',
+            x + width / 2,
+            top + tall / 2 + 5,
+            i === 1 && exposed ? TOKENS.plate : TOKENS.ink,
+            'center',
+        );
+        if (i < 2) {
+            context.strokeStyle = signature.state === 'shown' && i === 1 ? TOKENS.btc : TOKENS.inkDim;
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(x + width + 4, top + tall / 2);
+            context.lineTo(x + width + gap - 4, top + tall / 2);
+            context.stroke();
+        }
+    }
+}
+
+/** Birth block: every block from 0 to the tip as a line of eras, the chosen block in orange. */
+function drawTimeline(context: Context, box: Box, signature: Extract<Signature, { kind: 'timeline' }>): void {
+    const tip = Math.max(1, signature.tip);
+    const bar = Math.min(40, box.h * 0.22);
+    const top = box.y + (box.h - bar) / 2;
+    const x = (height: number) => box.x + (Math.min(tip, Math.max(0, height)) / tip) * box.w;
+    const eras = Math.floor(tip / 210_000) + 1;
+    for (let era = 0; era < eras; era++) {
+        const from = x(era * 210_000);
+        const to = x((era + 1) * 210_000);
+        context.fillStyle = mix(TOKENS.well, TOKENS.inkWarm, 0.22 + Math.min(era, 4) * 0.12);
+        context.fillRect(from, top, Math.max(0, to - from - 3), bar);
+    }
+    const at = x(signature.height);
+    context.strokeStyle = TOKENS.btc;
+    context.lineWidth = 4;
+    context.beginPath();
+    context.moveTo(at, top - 18);
+    context.lineTo(at, top + bar + 18);
+    context.stroke();
+    context.fillStyle = TOKENS.btc;
+    context.beginPath();
+    context.arc(at, top + bar / 2, 10, 0, Math.PI * 2);
+    context.fill();
+    small(context, 'Block 0', box.x, top + bar + 44);
+    small(context, formatWhole(tip), box.x + box.w, top + bar + 44, TOKENS.ink, 'right');
+}
+
+/** Red-flag check: the signs found as a list, an orange dot for a red flag and a blue one for a warning. */
+function drawFlags(context: Context, box: Box, signature: Extract<Signature, { kind: 'flags' }>): void {
+    const items = signature.items.slice(0, 5);
+    const pitch = Math.min(52, box.h / Math.max(1, items.length));
+    const colours = { high: TOKENS.btc, medium: TOKENS.inkCool, low: TOKENS.inkDim };
+    items.forEach((item, index) => {
+        const y = box.y + index * pitch + pitch / 2;
+        context.fillStyle = colours[item.severity];
+        context.beginPath();
+        context.arc(box.x + 9, y, 8, 0, Math.PI * 2);
+        context.fill();
+        context.font = font('display', 26);
+        context.fillStyle = TOKENS.ink;
+        context.textAlign = 'left';
+        context.fillText(item.title, box.x + 32, y + 9, box.w - 32);
+    });
+}
+
 function drawSignature(context: Context, box: Box, signature: Signature): void {
     context.save();
     context.beginPath();
@@ -372,6 +459,15 @@ function drawSignature(context: Context, box: Box, signature: Signature): void {
             break;
         case 'block':
             drawBlock(context, box, signature);
+            break;
+        case 'flags':
+            drawFlags(context, box, signature);
+            break;
+        case 'timeline':
+            drawTimeline(context, box, signature);
+            break;
+        case 'keys':
+            drawKeys(context, box, signature);
             break;
         case 'epoch':
             drawEpoch(context, box, signature);

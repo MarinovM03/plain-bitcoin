@@ -13,7 +13,10 @@ export type PostcardTool =
     | 'convert'
     | 'dca'
     | 'stack'
-    | 'address';
+    | 'address'
+    | 'quantum'
+    | 'birth'
+    | 'flags';
 
 export type PostcardFormat = 'wide' | 'square';
 
@@ -41,6 +44,16 @@ export type Signature =
       }
     /** One difficulty period block by block: found so far, and how many a 10-minute pace would have found. */
     | { kind: 'epoch'; found: number; expected: number | null }
+    /** Quantum check: which of the private key, public key and address are on chain. */
+    | {
+          kind: 'keys';
+          state: 'hidden' | 'shown' | 'revealed';
+          labels: { privateKey: string; publicKey: string; address: string };
+      }
+    /** Birth block: every block from 0 to the tip as a line, with one marked. */
+    | { kind: 'timeline'; height: number; tip: number }
+    /** Red-flag check: the signs found, strongest first, never the message itself. */
+    | { kind: 'flags'; items: { title: string; severity: 'high' | 'medium' | 'low' }[] }
     | { kind: 'blank' };
 
 /** One printed answer. Every field is text the page already shows, or data it already drew. */

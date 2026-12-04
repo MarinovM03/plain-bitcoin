@@ -28,6 +28,21 @@ export const INFO: Record<ToolId, readonly string[]> = {
         'This page counts the blocks from the newest height, and reads the estimate of the change and its date from mempool.space once per new block.',
         'The estimate assumes the pace so far holds until the change.',
     ],
+    flags: [
+        'Scams about bitcoin follow a few patterns: asking for your seed words, rushing you, a giveaway that wants you to send first, a link that borrows a known name.',
+        'This page checks a message for 16 of those signs, with fixed rules, on your own device. Each flag quotes the words that tripped it and says why.',
+        'No flags does not mean safe: a careful scammer avoids these words. When in doubt, do not reply, and ask someone you trust.',
+    ],
+    birth: [
+        'Every block carries a time, set by the miner who found it. This finds the first block whose time falls on the day you pick, in UTC.',
+        'Miners write a few words into the first transaction of each block. In the very first block, Satoshi Nakamoto put a newspaper headline.',
+        'The day you pick is sent to mempool.space, a public API, only when you tap Find the block. Nothing else about you is.',
+    ],
+    quantum: [
+        'Every coin is locked to a public key. Most addresses show only a hash of that key; the key itself goes on chain when the address spends.',
+        'A quantum computer big enough to work back from a public key to its private key does not exist yet. If one is built, coins whose key is already on chain would be the ones exposed.',
+        'The address type is read in your browser. Whether the address has spent, and what it holds, comes from mempool.space only when you tap Check on chain.',
+    ],
     tx: [
         'Miners fill each block with the transactions that pay the most per byte, so a transaction waits in line by its fee rate.',
         'This page reads the waiting line from mempool.space every 30 seconds while it is open.',

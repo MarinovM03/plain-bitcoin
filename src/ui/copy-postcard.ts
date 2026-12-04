@@ -55,6 +55,33 @@ export const POSTCARD = {
             `Sending bitcoin right now: a ${type} payment costs about ${sats} sats (${money}) to make the next block.`,
         source: (stamp: string) => `Fee rates and price: mempool.space · ${stamp} · estimates, not promises`,
     },
+    flags: {
+        kicker: `${TOOLS.flags.name} · checked on my device`,
+        number: (count: number) =>
+            count === 0 ? 'No signs of a scam' : `${count} ${count === 1 ? 'sign' : 'signs'} of a scam`,
+        line: (strongest: string | null) =>
+            strongest === null
+                ? 'I checked a message on Plain Bitcoin. No signs of a scam, which still does not prove it is safe.'
+                : `I checked a message on Plain Bitcoin. The strongest warning: ${strongest}.`,
+        source: 'Checked in the browser against 16 warning signs · the message was never sent',
+    },
+    birth: {
+        kicker: (day: string) => `${TOOLS.birth.name} · ${day}`,
+        number: (height: string) => `Block ${height}`,
+        source: (stamp: string) => `Block: mempool.space · ${stamp}`,
+    },
+    quantum: {
+        kicker: (type: string) => `${TOOLS.quantum.name} · ${type} address`,
+        line: {
+            hidden: 'Only a hash of my public key is on chain, so these coins are not exposed to a quantum computer.',
+            shown: 'In a Taproot address the address is the public key, so the key is on chain from the start.',
+            revealed: 'My address has spent before, so its public key is on chain. Time to move to a fresh one.',
+        },
+        source: (stamp: string | null) =>
+            stamp === null
+                ? 'Decided in the browser from the address type · nothing sent'
+                : `Spends checked on mempool.space · ${stamp}`,
+    },
     difficulty: {
         kicker: (height: string) => `${TOOLS.difficulty.name} · block ${height}`,
         line: (headline: string, change: string | null) =>

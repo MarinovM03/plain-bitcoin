@@ -59,6 +59,21 @@ export const OG_PAGES: Record<ToolId, { number: string; line: string; alt: strin
         line: 'What went into the newest Bitcoin block, who found it, and what it paid.',
         alt: 'Plain Bitcoin postcard: The last block.',
     },
+    flags: {
+        number: 'Red-flag check',
+        line: 'Got a message about your bitcoin? Paste it and see the signs of a scam, checked on your own device.',
+        alt: 'Plain Bitcoin postcard: Red-flag check. The warning signs found in a message.',
+    },
+    birth: {
+        number: 'Birth block',
+        line: 'Pick any day, your birthday or your first sats, and meet the Bitcoin block found that day.',
+        alt: 'Plain Bitcoin postcard: Birth block. A line from the first block to today, with one block marked.',
+    },
+    quantum: {
+        number: 'Quantum check',
+        line: 'Is the public key of your bitcoin hidden, or already on chain? Check any address.',
+        alt: 'Plain Bitcoin postcard: Quantum check. Private key, public key and address, and which of them is on chain.',
+    },
     power: {
         number: 'Inflation melt',
         line: 'Watch old cash shrink to inflation, and see what bitcoin did instead.',
@@ -107,6 +122,9 @@ export const HOME = {
         convert: { unit: 'sats for one dollar' },
         dca: { amount: 50, unit: (amount: string) => `sats for ${amount} this week` },
         address: { figure: '0 bytes', unit: 'sent until you tap Look up' },
+        quantum: { figure: 'Hash', unit: 'is all most addresses show of their public key' },
+        flags: { figure: '16', unit: 'warning signs it checks a message for, on your device' },
+        birth: { figure: 'Block 0', unit: 'was found on 3 Jan 2009. Find the one from your day' },
         stack: { sats: 1_000_000 },
     },
     sats: (count: string) => `${count} sats`,
@@ -222,6 +240,22 @@ export const TOOLS: Record<ToolId, { name: string; description: string; privacy:
         description: 'Is this Bitcoin address typed right?',
         privacy: 'Checked in your browser. Your address is only sent if you tap Look up. Never asks for keys or seeds.',
     },
+    quantum: {
+        name: 'Quantum check',
+        description: 'Is your public key hidden or on chain?',
+        privacy:
+            'Decides the address type in your browser. Spends and balance come from mempool.space only if you tap Check on chain.',
+    },
+    birth: {
+        name: 'Birth block',
+        description: 'The Bitcoin block found on any day',
+        privacy: 'Sends only the day you pick to mempool.space, and only when you tap Find the block.',
+    },
+    flags: {
+        name: 'Red-flag check',
+        description: 'Spot the signs of a scam in any message',
+        privacy: 'Checked in your browser. Nothing you paste is sent anywhere or kept.',
+    },
 };
 
 export const TOOL_PAGE = {
@@ -244,6 +278,11 @@ export const PICTURE = {
     feesTitle: 'What each wait costs',
     blockTitle: 'Inside the block',
     difficultyTitle: 'This period, block by block',
+    quantumTitle: 'Where the key is',
+    birthTitle: 'Your block in Bitcoin history',
+    flagsEmpty: 'Paste a message and it shows here, with every warning sign marked.',
+    birthEmpty: 'Every block from the first one to today draws here, with your block marked.',
+    quantumEmpty: 'Paste an address to see which of its keys are on chain.',
     difficultyEmpty: 'The 2,016 blocks of this period draw here once the height loads.',
     blockEmpty: 'The block draws here once it loads: a square for each transaction, and the reward.',
     stack: 'The orange line is what these coins were worth at each daily close, ending at the price now.',
@@ -327,6 +366,39 @@ export const BLOCK = {
     numbersHeading: 'The numbers',
 } as const;
 
+export const FLAGS = {
+    field: 'Paste the message: a DM, an email, a text',
+    placeholder: 'Hello, this is support…',
+    paste: 'Paste',
+    note: 'Checked in your browser. Nothing you paste leaves this page.',
+    empty: 'Paste a message to see its warning signs.',
+    listHeading: 'What it found',
+    markedTitle: 'The message, marked',
+    samplesLabel: 'Try a made-up scam',
+    samples: ['Fake support', 'Giveaway', 'Recovery offer'],
+} as const;
+
+export const BIRTH = {
+    field: 'A day: your birthday, your first sats, any day',
+    find: 'Find the block',
+    note: 'This asks a public API (mempool.space) for the block found that day. It will see the day and your IP address.',
+    empty: 'Pick a day, then tap Find the block.',
+    sourceIdle: 'Nothing is sent until you tap Find the block.',
+    samplesLabel: 'Try a day',
+    samples: [
+        { label: 'The first block', day: '2009-01-03' },
+        { label: 'First halving day', day: '2012-11-28' },
+        { label: 'Taproot day', day: '2021-11-14' },
+        { label: 'Latest halving day', day: '2024-04-20' },
+    ],
+} as const;
+
+export const QUANTUM = {
+    empty: 'Paste an address to see where its public key stands.',
+    lookUp: 'Check on chain',
+    sourceIdle: 'Decided in your browser from the address type. Nothing is sent until you tap Check on chain.',
+} as const;
+
 export const DIFFICULTY = {
     loading: 'Reading the newest height from mempool.space…',
     numbersHeading: 'The numbers',
@@ -338,25 +410,12 @@ export const FEES = {
     inputs: 'Coins it spends',
     outputs: 'Outputs',
     speeds: { next: 'Next block', halfHour: 'About 30 minutes', hour: 'About an hour', noRush: 'No rush' },
-    headline: (type: string, sats: string, money: string) =>
-        `A ${type} payment costs about ${sats} sats (${money}) to make the next block.`,
-    headlineNoPrice: (type: string, sats: string) =>
-        `A ${type} payment costs about ${sats} sats to make the next block.`,
-    detail: (rate: string, vbytes: string, wait: string) =>
-        `At ${rate} sat/vB for about ${vbytes} virtual bytes. ${wait}`,
-    wait: (sats: string, money: string) => `No rush: about ${sats} sats (${money}).`,
-    waitNoPrice: (sats: string) => `No rush: about ${sats} sats.`,
-    loading: 'Reading the fee rates from mempool.space…',
-    failed: "Couldn't reach mempool.space for the fee rates. Try again in a moment.",
     tableHeading: 'Every wait',
-    columns: { wait: 'Wait', rate: 'sat/vB', sats: 'Sats', money: 'Dollars' },
     howHeading: 'How it is worked out',
     formula:
         'Fee = fee rate × size. Size ≈ fixed part + 68 vB per SegWit coin spent (57.5 Taproot, 148 legacy) + 31 vB per SegWit output (43 Taproot, 34 legacy).',
     outputsNote: 'Two outputs is the usual payment: one to the person you pay, one back to you as change.',
     caution: 'These are estimates. Blocks come every 10 minutes on average, sometimes much later, and fees can jump.',
-    source: (clock: string, price: string) =>
-        `Fee rates: mempool.space, read at ${clock}, every 30 seconds while this page is open. Price: ${price}.`,
 } as const;
 
 export const STACK = {
@@ -367,21 +426,8 @@ export const STACK = {
     forget: 'Forget it',
     notKept:
         'Kept only if you tap Keep, and only in this browser. The site never sees it: no account, no server, no tracking.',
-    kept: (day: string) => `Kept on this device since ${day}. Changes save as you type.`,
-    keepFailed: "This browser won't let the site keep it. Private windows often block it.",
-    forgotten: 'Forgotten. Your stack is no longer kept on this device.',
-    empty: 'Type how much bitcoin you hold.',
-    headline: (amount: string, worth: string) => `${amount} is worth ${worth} now.`,
-    up: (money: string, percent: string) => `up ${money} (${percent})`,
-    down: (money: string, percent: string) => `down ${money} (${percent})`,
-    flat: 'no change',
-    sinceVisit: (move: string, day: string) => `That is ${move} since your last visit on ${day}.`,
-    sinceSaved: (move: string, day: string) => `That is ${move} since you kept it on ${day}.`,
-    notKeptDetail: 'Keep it on this device and your next visit shows how far it moved.',
     numbersHeading: 'The last year',
     rows: { yearAgo: 'A year ago', high: 'Highest close', low: 'Lowest close' },
-    rowValue: (money: string, day: string) => `${money} on ${day}`,
-    source: (price: string, day: string) => `Price: ${price}. The year: Coin Metrics daily closes to ${day}.`,
 } as const;
 
 export const POWER = {
@@ -402,34 +448,11 @@ export const CONVERT = {
     fields: { sats: 'Sats', btc: 'Bitcoin (BTC)', usd: 'Dollars (USD)', eur: 'Euros (EUR)', gbp: 'Pounds (GBP)' },
     currencyLabel: 'Money',
     othersLabel: 'The same amount in other units',
-    noEuro: 'There is no euro price offline. It shows once a live price answers.',
     scrub: 'Drag from 1 sat to 1 BTC',
     scrubLow: '1 sat',
     scrubHigh: '1 BTC',
-    point: (perPoint: string) => `One point in the stack is ${perPoint}.`,
-    pointRounded: (perPoint: string, points: string) =>
-        `One point in the stack is ${perPoint}. ${points} points, rounded.`,
     pointEmpty: 'Type an amount and the counter rolls to it.',
-    counter:
-        'The top row is the amount in bitcoin, written out in full: whole coins on the orange drums, then the eight digits after the point, which are sats. The row under it is the same amount in money.',
     unitsLine: '1 BTC = 100,000,000 sats',
-    perSat: (fiat: string) => `1 sat ≈ ${fiat}`,
-    labelLive: (clock: string) => `live price, ${clock}`,
-    empty: 'Type an amount, or drag the line.',
-    tooBig: 'That is more than 21,000,000 BTC, the most there will ever be.',
-    tooSmall: 'That is less than 1 sat, the smallest amount bitcoin can send.',
-    invalid: 'Only plain numbers, like 100,000 or 0.01.',
-    headline: (from: string, to: string) => `${from} = ${to}`,
-    detail: (other: string) => `Also ${other}.`,
-    live: (api: string, stamp: string) => `${api}, ${stamp}`,
-    notUpdating: (api: string, stamp: string) => `${api}, ${stamp}, not updating`,
-    lastClose: (day: string) => `last close, ${day}`,
-    asOf: (price: string) => `price: ${price}`,
-    sourceLabel: 'Price: ',
-    sourceLive: (stamp: string) => `, checked ${stamp}. `,
-    sourceFallback: 'mempool.space, with CoinGecko if it does not answer',
-    sourceClose: (day: string) => ` daily close for ${day}, used until a live price answers. `,
-    sourceUnits: '1 BTC = 100,000,000 sats.',
 } as const;
 
 export const DCA = {
@@ -504,26 +527,11 @@ export const LEFT_PAGE = {
     halvingDate: 'Estimated date',
     max: 'Most there will ever be',
     pending: 'Counting',
-    ago: (age: string) => `${age} ago`,
-    unknownTime: 'Time not known',
-    estimatedTime: (age: string) => `About ${age} ago (estimated)`,
-    halvingAt: (height: string, blocks: string) => `Block ${height}, in ${blocks} blocks`,
-    halvingDay: (day: string) => `About ${day}, assuming 10-minute blocks`,
     steps: 'Supply grows in steps: once per block, never in between.',
     honesty:
         'This counts what the schedule has issued. Some coins were never claimed or can never be spent, and many are lost. Nobody can count lost coins precisely, so this tool does not try.',
-    heightLabel: 'Block height: ',
-    heightLive: (stamp: string) => `, checked ${stamp}. `,
-    heightFallback: 'mempool.space, with blockstream.info if it does not answer',
-    heightOffline: (height: string, stamp: string) =>
-        `estimated offline from block ${height} (${stamp}) at one block every 10 minutes. `,
-    supplyLabel: 'Supply: ',
-    supplySource: "worked out from Bitcoin's issuance schedule, 50 BTC a block halving every 210,000 blocks.",
-    kicker: (height: string) => `Live on block ${height}`,
-    kickerEstimate: (height: string) => `Estimated block ${height}`,
     zoom: 'Zoom from all 21 million to single coins',
     zoomAll: 'All 21,000,000 bitcoin, one cell each.',
-    zoomCoins: 'Down at the layer being mined now. Each cell is one whole bitcoin.',
     explain:
         'Every bitcoin there will ever be is one cell of this block, stacked in 250 layers of 84,000. Issued coins are orange and fill it from the bottom. On the top layer, the one being mined now, the darker orange cells are the coins of that layer still to come; the empty frame above is every layer after it.',
 } as const;
@@ -547,34 +555,21 @@ export const NOSCRIPT = {
 } as const;
 
 export const MINER = {
-    kicker: (height: string) => `Live on block ${height}`,
-    kickerSaved: (height: string) => `Saved block ${height}`,
     lead: 'Your device hashes the newest real block, exactly the way miners do. Every spark in the well is one of your hashes. The deeper it lands, the more zero bits it starts with.',
     resultLabel: 'Your best hash',
     zeroBits: 'zero bits',
     none: 'Press Start',
-    needs: (needed: string) => `A block needs about ${needed}. Every extra zero bit is twice as hard.`,
     start: 'Start hashing',
-    stop: 'Stop',
     check: 'Check the real block',
-    checking: 'Checking…',
     stats: {
         count: 'Hashes tried',
         rate: 'Your speed',
         network: 'The whole network',
         odds: 'Alone at your speed, one block every',
     },
-    years: (count: string) => `${count} years`,
     bestHash: 'Your best hash so far',
-    realHash: (height: string) => `Block ${height} with its real nonce, hashed on your device`,
-    realOk: (zeros: string, needed: string) =>
-        `${zeros} zero bits. It beats the target of about ${needed}, so the block is valid.`,
-    realBad: 'This hash does not beat the target.',
     sparks: 'Each spark is a real hash. At full speed one spark stands for many; every hash 12 zero bits or deeper gets its own.',
     loading: 'Reading the newest block header from mempool.space.',
-    offline: (day: string) => `Couldn't reach mempool.space. Using a real block saved on ${day}.`,
-    source: (api: string, clock: string) => `Header from ${api}, read at ${clock}. Hashed on your device.`,
-    sourceSaved: (day: string) => `Header saved from mempool.space on ${day}. Hashed on your device.`,
     howHeading: 'How it works',
     steps: [
         {
@@ -611,11 +606,9 @@ export const MINER = {
         bits: 'Difficulty bits',
         nonce: 'Winning nonce',
     },
-    hashLabel: 'Hash, newest byte first',
 } as const;
 
 export const HALVING = {
-    kicker: (height: string) => `Live on block ${height}`,
     kickerEstimate: (height: string) => `Estimated block ${height}`,
     resultLabel: 'Blocks to the next halving',
     unit: 'blocks',
@@ -629,14 +622,8 @@ export const HALVING = {
     erasHeading: 'Every era',
     tableLabel: 'Table of every era, scrolls sideways',
     columns: { era: 'Era', blocks: 'Blocks', reward: 'Reward', ends: 'Ends' },
-    endsAbout: (year: string) => `about ${year}`,
-    endsDone: (year: string) => year,
-    eraNow: 'now',
     explain:
         'Every 210,000 blocks the new bitcoin paid to whoever finds a block halves. Each ring of the clock is one era, half as thick as the one inside it. The bead is the newest block.',
-    source: (api: string, clock: string) =>
-        `Height from ${api}, read at ${clock}. Dates are estimates from block times.`,
-    sourceEstimate: 'Height estimated at one block every 10 minutes: mempool.space did not answer.',
 } as const;
 
 export const TX = {
@@ -649,28 +636,12 @@ export const TX = {
     follow: 'Follow',
     pick: 'Pick a live one',
     consent: 'Following asks mempool.space for this one transaction. Nothing else is sent.',
-    looking: 'Asking mempool.space…',
-    invalid: 'A transaction id is 64 letters and numbers, 0 to 9 and a to f.',
-    notFound: 'mempool.space does not know this transaction. It may be too new, dropped, or mistyped.',
-    failed: "Couldn't reach mempool.space. Try again in a moment.",
-    next: 'Pays enough for the very next block.',
-    away: (blocks: string) => `About ${blocks} blocks back in the line.`,
-    behind: 'Pays less than everything in the next few blocks, so it may wait a long time.',
-    confirmed: (height: string, count: string) => `Confirmed in block ${height}. ${count} confirmations so far.`,
-    confirmedOne: (height: string) => `Confirmed in block ${height}, just now.`,
-    detail: (fee: string, vsize: string) => `It pays ${fee} sats for ${vsize} virtual bytes.`,
     zoom: 'Zoom from the whole line to your block',
     zoomAll: 'The next blocks on the left, the newest mined blocks on the right.',
-    zoomClose: (tx: boolean) =>
-        tx ? 'Close up on the block your transaction is in.' : 'Close up on the next block to be mined.',
     lineHeading: 'The next blocks',
-    lineLabel: (index: string, floor: string, count: string) =>
-        `Block +${index}: from ${floor} sat/vB, ${count} transactions`,
     linePending: 'Reading the waiting line…',
     explain:
         'Miners fill each block with the transactions that pay the most per byte. Left of the orange line, each glass block is one the waiting line would fill right now, the nearest first, each dot about 25 transactions. Right of it are the real blocks just mined. Your transaction is the bright bead, placed by its fee rate.',
-    source: (clock: string) =>
-        `Waiting line from mempool.space, read at ${clock}. Updated every 30 seconds while this page is open.`,
 } as const;
 
 export function pageTitle(page?: string): string {

@@ -18,5 +18,8 @@
 @import "./address.css";
 @import "./block.css";
 @import "./difficulty.css";
+@import "./quantum.css";
+@import "./birth.css";
+@import "./flags.css";
 @import "./footer.css";
 @import "./tray.css";

@@ -73,6 +73,31 @@
     fill: var(--edge);
 }
 
+.g-era {
+    fill: color-mix(in srgb, var(--ink-warm) 22%, var(--well));
+}
+
+.g-era--1 {
+    fill: color-mix(in srgb, var(--ink-warm) 34%, var(--well));
+}
+
+.g-era--2 {
+    fill: color-mix(in srgb, var(--ink-warm) 46%, var(--well));
+}
+
+.g-era--3 {
+    fill: color-mix(in srgb, var(--ink-warm) 58%, var(--well));
+}
+
+.g-era--4,
+.g-era--5 {
+    fill: color-mix(in srgb, var(--ink-warm) 70%, var(--well));
+}
+
+.g-word {
+    fill: var(--edge);
+}
+
 .g-cut {
     stroke: var(--void);
 }

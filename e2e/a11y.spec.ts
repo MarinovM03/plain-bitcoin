@@ -3,6 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { TOOL_IDS } from '../src/tools/index.ts';
 import { FOOTER, HOME, NAV, SITE_NAME, STATUS, TOOLS } from '../src/ui/copy.ts';
 import { formatWhole } from '../src/util/format.ts';
+import { fakeBirthApi } from './birth-api.ts';
 import { FAKE_HEIGHT, fakeHeaderApi, fakeHeightApi } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
 
@@ -20,6 +21,9 @@ const TILE_ORDER = [
     'dca',
     'power',
     'address',
+    'quantum',
+    'birth',
+    'flags',
 ] as const;
 const NOW_ORDER = ['block', 'price', 'fees', 'halving', 'left', 'stack'] as const;
 const TAPROOT = 'bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0';
@@ -35,6 +39,13 @@ const SIZES = [
 async function open(page: Page, route: string) {
     await page.goto(`/${route}?hero=still`);
     if (route === 'address') await page.locator('#address-input').fill(TAPROOT);
+    if (route === 'quantum') await page.locator('#quantum-input').fill(TAPROOT);
+    if (route === 'flags' || route === 'birth') await expect(page.locator('main')).toHaveAttribute('data-ready', route);
+    if (route === 'flags') await page.locator('[data-sample]').first().click();
+    if (route === 'birth') {
+        await fakeBirthApi(page);
+        await page.locator('[data-day]').first().click();
+    }
     if (route === 'miner') {
         await page.locator('#miner-run').click();
         await expect(page.locator('#miner-best')).toHaveAttribute('data-roll', /^\d+$/);

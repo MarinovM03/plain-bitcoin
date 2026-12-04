@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { SAVED_HEADER } from '../src/data/header.ts';
-import { MINER, TOOLS } from '../src/ui/copy.ts';
+import { TOOLS } from '../src/ui/copy.ts';
+import { MINER_TEXT } from '../src/ui/copy-miner.ts';
 import { formatWhole } from '../src/util/format.ts';
 import { fakeHeaderApi, fakeHeightApi } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
@@ -18,7 +19,7 @@ test('the miner hashes a real header on the device and checks the real block', a
     await expect(run).toBeEnabled();
     expect(headers).toHaveLength(1);
     await expect(page.locator('#header-nonce')).toHaveText(formatWhole(953641893));
-    await expect(page.locator('#miner-needs')).toHaveText(MINER.needs('78'));
+    await expect(page.locator('#miner-needs')).toHaveText(MINER_TEXT.needs('78'));
 
     await run.click();
     await expect(run).toHaveAttribute('aria-pressed', 'true');
@@ -34,7 +35,7 @@ test('the miner hashes a real header on the device and checks the real block', a
 
     await page.locator('#miner-check').click();
     await expect(page.locator('#real-hash')).toHaveText(SAVED_HEADER.hash);
-    await expect(page.locator('#real-verdict')).toHaveText(MINER.realOk('79', '78'));
+    await expect(page.locator('#real-verdict')).toHaveText(MINER_TEXT.realOk('79', '78'));
     await expect(page.locator('.share-bar [data-share="print"]')).toBeEnabled();
 });
 
@@ -42,7 +43,9 @@ test('with mempool.space out of reach the miner hashes the saved block and says 
     await page.route(/^https:\/\/(mempool\.space|blockstream\.info)\//, (route) => route.abort());
     await page.goto('/miner?hero=still');
     await expect(page.locator('#miner-run')).toBeEnabled({ timeout: 10_000 });
-    await expect(page.locator('#miner-kicker-text')).toHaveText(MINER.kickerSaved(formatWhole(SAVED_HEADER.height)));
+    await expect(page.locator('#miner-kicker-text')).toHaveText(
+        MINER_TEXT.kickerSaved(formatWhole(SAVED_HEADER.height)),
+    );
     await expect(page.locator('#tool-source')).toContainText('saved');
 });
 
@@ -52,8 +55,10 @@ test('offline, the saved block is ready at once instead of after the wait for a 
     });
     await page.goto('/miner?hero=still');
     await expect(page.locator('#miner-run')).toBeEnabled({ timeout: 3_000 });
-    await expect(page.locator('#miner-needs')).toHaveText(MINER.needs('78'));
-    await expect(page.locator('#miner-kicker-text')).toHaveText(MINER.kickerSaved(formatWhole(SAVED_HEADER.height)));
+    await expect(page.locator('#miner-needs')).toHaveText(MINER_TEXT.needs('78'));
+    await expect(page.locator('#miner-kicker-text')).toHaveText(
+        MINER_TEXT.kickerSaved(formatWhole(SAVED_HEADER.height)),
+    );
 });
 
 test('the scene box is hidden from assistive tech and the canvas never takes a pointer', async ({ page }) => {

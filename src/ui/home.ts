@@ -51,6 +51,9 @@ const GALLERY: readonly { group: GroupId; tiles: readonly Tile[] }[] = [
             { id: 'dca', chart: 'dca', size: 'small' },
             { id: 'power', chart: 'power', size: 'small' },
             { id: 'address', chart: 'address', size: 'small' },
+            { id: 'quantum', chart: 'quantum', size: 'small' },
+            { id: 'birth', chart: 'birth', size: 'small' },
+            { id: 'flags', chart: 'flags', size: 'end' },
         ],
     },
 ];
@@ -67,10 +70,20 @@ const FACT_UNITS: Record<ToolId, string> = {
     convert: HOME.facts.convert.unit,
     dca: HOME.facts.dca.unit(formatAmount(HOME.facts.dca.amount, 'USD')),
     address: HOME.facts.address.unit,
+    quantum: HOME.facts.quantum.unit,
+    birth: HOME.facts.birth.unit,
+    flags: HOME.facts.flags.unit,
     stack: HOME.now.stack.unit,
 };
 
 const PLAN_MONTHS = 72;
+/** Tiles whose fact never changes, so it is written into the page instead of waiting for data. */
+const STATIC_FIGURES: Partial<Record<ToolId, string>> = {
+    address: HOME.facts.address.figure,
+    quantum: HOME.facts.quantum.figure,
+    birth: HOME.facts.birth.figure,
+    flags: HOME.facts.flags.figure,
+};
 const NO_LABELS = { found: '', gap: '', left: '', pace: '', average: '', target: '' };
 const YEAR_MONTHS = 13;
 const HASH_TICK_MS = 150;
@@ -90,7 +103,7 @@ function renderTile(tile: Tile): SafeHtml {
             <span class="tile__text">
                 <span class="tile__name">${TOOLS[id].name}</span>
                 <span class="tile__line">${TOOLS[id].description}</span>
-                <span class="tile__fact"><span class="tile__figure" data-fact="${id}">${id === 'address' ? HOME.facts.address.figure : HOME.pending}</span> <span class="tile__unit" data-unit="${id}">${FACT_UNITS[id]}</span></span>
+                <span class="tile__fact"><span class="tile__figure" data-fact="${id}">${STATIC_FIGURES[id] ?? HOME.pending}</span> <span class="tile__unit" data-unit="${id}">${FACT_UNITS[id]}</span></span>
             </span>
         </a>
     </li>`;
@@ -378,6 +391,23 @@ export function mountHome(root: HTMLElement, site: string): () => void {
         );
     }
 
+    let birthWords: typeof import('./copy-birth.ts') | null = null;
+    function drawBirth(height: number): void {
+        if (!birthWords) return;
+        const { BIRTH_TEXT, eraRewards } = birthWords;
+        charts.set({
+            id: 'birth',
+            height: null,
+            tip: height,
+            labels: {
+                start: BIRTH_TEXT.labels.start,
+                now: BIRTH_TEXT.labels.now(formatWhole(height)),
+                you: '',
+                rewards: eraRewards(height),
+            },
+        });
+    }
+
     function onTip(tip: Tip): void {
         const supply = supplyAt(tip.height);
         setNow('block', formatWhole(tip.height), blockAge(tip));
@@ -396,6 +426,7 @@ export function mountHome(root: HTMLElement, site: string): () => void {
         const period = difficultyClock(tip.height, Date.now(), null);
         setFact('difficulty', formatWhole(period.blocks));
         charts.set({ id: 'difficulty', found: period.found, expected: null, averageSeconds: null, labels: NO_LABELS });
+        drawBirth(tip.height);
     }
 
     function onPrice(): void {
@@ -441,6 +472,31 @@ export function mountHome(root: HTMLElement, site: string): () => void {
                 queue?.set(queueInput());
                 const floor = line.floors[0];
                 if (floor !== undefined) setFact('tx', floor.toLocaleString('en-GB', { maximumFractionDigits: 1 }));
+            })
+            .catch(() => {});
+        import('./copy-birth.ts')
+            .then((words) => {
+                if (disposed) return;
+                birthWords = words;
+                drawBirth(heights.tip.height);
+            })
+            .catch(() => {});
+        Promise.all([import('../model/flags.ts'), import('./copy-flags.ts')])
+            .then(([{ findFlags, markedPieces }, { FLAGS_TEXT }]) => {
+                if (disposed) return;
+                const sample = FLAGS_TEXT.samples[0];
+                const words = markedPieces(sample, findFlags(sample)).flatMap((piece) =>
+                    piece.text
+                        .split(/\s+/)
+                        .filter((word) => word !== '')
+                        .map((word) => ({ length: word.length, severity: piece.severity })),
+                );
+                charts.set({ id: 'flags', words });
+            })
+            .catch(() => {});
+        import('./copy-quantum.ts')
+            .then(({ QUANTUM_TEXT }) => {
+                if (!disposed) charts.set({ id: 'quantum', state: 'hidden', labels: QUANTUM_TEXT.picture });
             })
             .catch(() => {});
         Promise.all([import('../data/power.ts'), import('../model/power.ts'), import('../model/melt.ts')])

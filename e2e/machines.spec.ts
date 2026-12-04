@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { halvingClock } from '../src/model/halving.ts';
 import { LEFT_PAGE, TOOLS, TX } from '../src/ui/copy.ts';
+import { LEFT_TEXT } from '../src/ui/copy-left.ts';
+import { TX_TEXT } from '../src/ui/copy-tx.ts';
 import { formatWhole } from '../src/util/format.ts';
 import { FAKE_HEIGHT, FAKE_TXID, fakeHeightApi } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
@@ -37,12 +39,12 @@ test('following a transaction places it in the waiting line, and only after a ta
 
     await page.locator('#tx-id').fill('not a txid');
     await page.getByRole('button', { name: TX.follow }).click();
-    await expect(page.locator('#tx-sentence')).toHaveText(TX.invalid);
+    await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.invalid);
 
     await page.getByRole('button', { name: TX.pick }).click();
     await expect(page.locator('#tx-id')).toHaveValue(FAKE_TXID);
     await expect(page.locator('#tx-rate')).toHaveAttribute('data-roll', '2.5');
-    await expect(page.locator('#tx-sentence')).toHaveText(TX.away('2'));
+    await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.away('2'));
     await expect(page.locator('#tx-line .line-list__mine')).toHaveCount(1);
     await expect(page.locator('.share-bar [data-share="print"]')).toBeEnabled();
 });
@@ -51,7 +53,7 @@ test('a transaction mempool.space does not know says so plainly', async ({ page 
     await page.goto('/tx?hero=still');
     await page.locator('#tx-id').fill('f'.repeat(64));
     await page.getByRole('button', { name: TX.follow }).click();
-    await expect(page.locator('#tx-sentence')).toHaveText(TX.notFound);
+    await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.notFound);
 });
 
 test('Bitcoin left zooms the block from all 21 million to single coins', async ({ page }) => {
@@ -59,7 +61,7 @@ test('Bitcoin left zooms the block from all 21 million to single coins', async (
     await expect(page.locator('main[data-ready="left"]')).toBeAttached();
     const zoom = page.locator('#left-zoom');
     await zoom.fill('100');
-    await expect(page.locator('#left-zoom-line')).toHaveText(LEFT_PAGE.zoomCoins);
+    await expect(page.locator('#left-zoom-line')).toHaveText(LEFT_TEXT.zoomCoins);
     await zoom.fill('0');
     await expect(page.locator('#left-zoom-line')).toHaveText(LEFT_PAGE.zoomAll);
 });

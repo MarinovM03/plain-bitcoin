@@ -7,6 +7,7 @@ import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { halvingPostcard } from '../../postcard/words.ts';
 import { HALVING } from '../../ui/copy.ts';
+import { HALVING_TEXT } from '../../ui/copy-halving.ts';
 import { halvingLines, SCRUB_ERAS, SCRUB_STEP, scrubLine } from '../../ui/halving-view.ts';
 import { rollText } from '../../ui/roll.ts';
 import { find } from '../../util/dom.ts';
@@ -54,10 +55,10 @@ export function mountHalving(root: HTMLElement, siteUrl: string): () => void {
 
     function endOf(era: number, current: ReturnType<typeof clock>): string {
         const past = PAST_HALVINGS[era];
-        if (past) return HALVING.endsDone(String(new Date(isoDayMs(past)).getUTCFullYear()));
+        if (past) return HALVING_TEXT.endsDone(String(new Date(isoDayMs(past)).getUTCFullYear()));
         const eraNow = Math.floor(tip.height / HALVING_INTERVAL);
         const ms = current.estimatedAt + (era - eraNow) * HALVING_INTERVAL * current.pace * 1000;
-        return HALVING.endsAbout(String(new Date(ms).getUTCFullYear()));
+        return HALVING_TEXT.endsAbout(String(new Date(ms).getUTCFullYear()));
     }
 
     function renderEras(): void {
@@ -68,7 +69,7 @@ export function mountHalving(root: HTMLElement, siteUrl: string): () => void {
             if (era === eraNow) row.className = 'era-table__now';
             const first = era * HALVING_INTERVAL;
             row.append(
-                cell(era === eraNow ? `${era + 1} · ${HALVING.eraNow}` : String(era + 1)),
+                cell(era === eraNow ? `${era + 1} · ${HALVING_TEXT.eraNow}` : String(era + 1)),
                 cell(`${formatWhole(first)} – ${formatWhole(first + HALVING_INTERVAL - 1)}`),
                 cell(formatBtcExact(subsidy(first))),
                 cell(endOf(era, current)),
@@ -81,15 +82,15 @@ export function mountHalving(root: HTMLElement, siteUrl: string): () => void {
     function render(): void {
         const current = clock();
         const height = formatWhole(tip.height);
-        kicker.textContent = tip.source === 'live' ? HALVING.kicker(height) : HALVING.kickerEstimate(height);
+        kicker.textContent = tip.source === 'live' ? HALVING_TEXT.kicker(height) : HALVING.kickerEstimate(height);
         rollText(blocks, formatWhole(current.blocks));
         const lines = halvingLines(current);
         sentence.textContent = lines.sentence;
         when.textContent = lines.when;
         source.textContent =
             tip.source === 'live' && tip.api
-                ? HALVING.source(tip.api, formatUtcClock(tip.checkedAt))
-                : HALVING.sourceEstimate;
+                ? HALVING_TEXT.source(tip.api, formatUtcClock(tip.checkedAt))
+                : HALVING_TEXT.sourceEstimate;
         if (!scrubbing) {
             scrub.value = String(Math.round(tip.height / SCRUB_STEP));
             showScrub(tip.height);

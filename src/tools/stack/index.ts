@@ -7,8 +7,10 @@ import { type Holding, type HoldingFiat, keep, type PriceMark, valueSeries, visi
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { priceLabel, type StackText, stackText } from '../../postcard/words.ts';
-import { CONVERT, PICTURE, STACK, TOOL_PAGE } from '../../ui/copy.ts';
+import { PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
+import { CONVERT_TEXT } from '../../ui/copy-convert.ts';
 import { DCA_TEXT } from '../../ui/copy-dca.ts';
+import { STACK_TEXT } from '../../ui/copy-stack.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { STACK_ROWS } from '../../ui/stack-view.ts';
 import { find } from '../../util/dom.ts';
@@ -89,14 +91,14 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
     function showKeep(): void {
         forgetButton.hidden = holding === null;
         keepButton.hidden = holding !== null;
-        if (holding) keepNote.textContent = STACK.kept(formatShortDay(holding.savedAt));
+        if (holding) keepNote.textContent = STACK_TEXT.kept(formatShortDay(holding.savedAt));
     }
 
     function save(next: Holding): void {
         holding = next;
         if (writeHolding(next)) return;
         holding = null;
-        keepNote.textContent = STACK.keepFailed;
+        keepNote.textContent = STACK_TEXT.keepFailed;
     }
 
     function say(message: string): void {
@@ -118,17 +120,17 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
     }
 
     const MESSAGES: Record<Exclude<Parsed, { ok: true }>['reason'], string> = {
-        empty: STACK.empty,
-        invalid: CONVERT.invalid,
-        'too-small': CONVERT.tooSmall,
-        'too-big': CONVERT.tooBig,
-        'no-price': STACK.empty,
+        empty: STACK_TEXT.empty,
+        invalid: CONVERT_TEXT.invalid,
+        'too-small': CONVERT_TEXT.tooSmall,
+        'too-big': CONVERT_TEXT.tooBig,
+        'no-price': STACK_TEXT.empty,
     };
 
     function render(): void {
         const reading = parsed();
         if (!reading.ok || reading.value === 0) {
-            say(reading.ok ? STACK.empty : MESSAGES[reading.reason]);
+            say(reading.ok ? STACK_TEXT.empty : MESSAGES[reading.reason]);
             return;
         }
         const sats = reading.value;
@@ -162,7 +164,7 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
             );
         }
         const fx = currency === 'GBP' ? ` ${DCA_TEXT.fxNote}` : '';
-        source.textContent = `${STACK.source(priceLabel(quote), closesTo ?? HOME_PENDING)}${fx}`;
+        source.textContent = `${STACK_TEXT.source(priceLabel(quote), closesTo ?? HOME_PENDING)}${fx}`;
         share.setEnabled(true);
         share.refresh();
         status.textContent = `${text.headline} ${text.detail}`;
@@ -204,7 +206,7 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
         forgetHolding();
         holding = null;
         showKeep();
-        keepNote.textContent = STACK.forgotten;
+        keepNote.textContent = STACK_TEXT.forgotten;
         render();
         keepButton.focus();
     });

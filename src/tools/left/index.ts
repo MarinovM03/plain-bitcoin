@@ -5,6 +5,7 @@ import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { leftPostcard } from '../../postcard/words.ts';
 import { LEFT_PAGE } from '../../ui/copy.ts';
+import { LEFT_TEXT } from '../../ui/copy-left.ts';
 import { ZOOM_STEPS } from '../../ui/left-view.ts';
 import { afterFirstPaint, find, link } from '../../util/dom.ts';
 import { formatBtc, formatBtcExact, formatDay, formatPpm, formatUtcStamp, formatWhole } from '../../util/format.ts';
@@ -35,7 +36,7 @@ export function mountLeft(root: HTMLElement, siteUrl: string): () => void {
     zoom.addEventListener('input', () => {
         held = Number(zoom.value) / ZOOM_STEPS;
         zoom.style.setProperty('--at', String(held));
-        zoomLine.textContent = held === 0 ? LEFT_PAGE.zoomAll : LEFT_PAGE.zoomCoins;
+        zoomLine.textContent = held === 0 ? LEFT_PAGE.zoomAll : LEFT_TEXT.zoomCoins;
         showWall();
     });
     let ticker = 0;
@@ -54,22 +55,22 @@ export function mountLeft(root: HTMLElement, siteUrl: string): () => void {
 
     function lastBlock(now = Date.now()): string {
         const age = tipAge(tip, now);
-        if (age === null) return LEFT_PAGE.unknownTime;
-        return tip.source === 'live' ? LEFT_PAGE.ago(age) : LEFT_PAGE.estimatedTime(age);
+        if (age === null) return LEFT_TEXT.unknownTime;
+        return tip.source === 'live' ? LEFT_TEXT.ago(age) : LEFT_TEXT.estimatedTime(age);
     }
 
     function renderSource(): void {
-        const parts: (string | Node)[] = [LEFT_PAGE.heightLabel];
+        const parts: (string | Node)[] = [LEFT_TEXT.heightLabel];
         if (tip.source === 'live' && tip.api) {
-            parts.push(link(tip.api, `https://${tip.api}/`), LEFT_PAGE.heightLive(formatUtcStamp(tip.checkedAt)));
+            parts.push(link(tip.api, `https://${tip.api}/`), LEFT_TEXT.heightLive(formatUtcStamp(tip.checkedAt)));
         } else if (tip.source === 'offline') {
             parts.push(
-                LEFT_PAGE.heightOffline(formatWhole(HEIGHT_ANCHOR.height), formatUtcStamp(HEIGHT_ANCHOR.time * 1000)),
+                LEFT_TEXT.heightOffline(formatWhole(HEIGHT_ANCHOR.height), formatUtcStamp(HEIGHT_ANCHOR.time * 1000)),
             );
         } else {
-            parts.push(link(LEFT_PAGE.heightFallback, MEMPOOL), '. ');
+            parts.push(link(LEFT_TEXT.heightFallback, MEMPOOL), '. ');
         }
-        parts.push(LEFT_PAGE.supplyLabel, LEFT_PAGE.supplySource);
+        parts.push(LEFT_TEXT.supplyLabel, LEFT_TEXT.supplySource);
         source.replaceChildren(...parts);
     }
 
@@ -81,12 +82,12 @@ export function mountLeft(root: HTMLElement, siteUrl: string): () => void {
         cell('reward').textContent = formatBtcExact(supply.subsidy);
         cell('height').textContent = formatWhole(supply.height);
         cell('last').textContent = lastBlock();
-        cell('halving').textContent = LEFT_PAGE.halvingAt(
+        cell('halving').textContent = LEFT_TEXT.halvingAt(
             formatWhole(supply.nextHalving),
             formatWhole(supply.blocksToHalving),
         );
         cell('next-reward').textContent = formatBtcExact(supply.nextSubsidy);
-        cell('halving-date').textContent = LEFT_PAGE.halvingDay(
+        cell('halving-date').textContent = LEFT_TEXT.halvingDay(
             formatDay(estimatedHalvingTime(supply.blocksToHalving, Date.now())),
         );
         cell('max').textContent = formatBtcExact(MAX_SUPPLY);
@@ -94,7 +95,7 @@ export function mountLeft(root: HTMLElement, siteUrl: string): () => void {
         renderSource();
 
         const height = formatWhole(supply.height);
-        kicker.textContent = tip.source === 'live' ? LEFT_PAGE.kicker(height) : LEFT_PAGE.kickerEstimate(height);
+        kicker.textContent = tip.source === 'live' ? LEFT_TEXT.kicker(height) : LEFT_TEXT.kickerEstimate(height);
         showWall();
         share.setEnabled(true);
     }

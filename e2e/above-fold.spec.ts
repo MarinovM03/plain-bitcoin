@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { TOOL_IDS, type ToolId } from '../src/tools/index.ts';
 import { TOOLS } from '../src/ui/copy.ts';
+import { fakeBirthApi } from './birth-api.ts';
 import { fakeHeaderApi, fakeHeightApi } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
 
@@ -34,6 +35,15 @@ async function ready(page: Page, id: ToolId): Promise<void> {
         return;
     }
     if (id === 'address') await page.locator('#address-input').fill('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
+    if (id === 'quantum') await page.locator('#quantum-input').fill('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
+    if (id === 'flags' || id === 'birth') await expect(page.locator('main')).toHaveAttribute('data-ready', id);
+    if (id === 'flags') await page.locator('#flags-input').fill('Act now: send your seed phrase to support');
+    if (id === 'birth') {
+        await fakeBirthApi(page);
+        await page.locator('[data-day]').first().click();
+        await expect(page.locator('#tool-result-figure')).toHaveText(/\d/);
+        await page.evaluate(() => window.scrollTo(0, 0));
+    }
     const answer = id === 'left' ? '#left-figure' : '#tool-result-figure';
     await expect(page.locator(answer)).toHaveText(/\d|[A-Z][a-z]/);
     if (
@@ -43,7 +53,9 @@ async function ready(page: Page, id: ToolId): Promise<void> {
         id === 'fees' ||
         id === 'stack' ||
         id === 'block' ||
-        id === 'difficulty'
+        id === 'difficulty' ||
+        id === 'quantum' ||
+        id === 'birth'
     )
         await expect(page.locator('#picture-plot > svg.gauge-svg')).toHaveCount(1);
 }
