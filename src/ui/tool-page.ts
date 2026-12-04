@@ -1,9 +1,8 @@
 import type { ToolId } from '../tools/index.ts';
 import type { Month } from '../util/month.ts';
 import { renderAddressDetail, renderAddressInputs, renderAddressMore } from './address-view.ts';
-import { renderBirthFind, renderBirthInputs, renderBirthMore } from './birth-view.ts';
 import { renderConvert } from './convert-view.ts';
-import { ADDRESS, BIRTH, BLOCK, DIFFICULTY, FIELDS, PICTURE, POWER, QUANTUM, TOOL_PAGE, TOOLS } from './copy.ts';
+import { ADDRESS, BLOCK, DIFFICULTY, FIELDS, PICTURE, POWER, QUANTUM, ROAD, TOOL_PAGE, TOOLS } from './copy.ts';
 import { renderDcaDetail, renderDcaInputs, renderDcaKey, renderDcaMore } from './dca-view.ts';
 import { renderFeesDetail, renderFeesInputs, renderFeesMore } from './fees-view.ts';
 import { html, type SafeHtml } from './html.ts';
@@ -17,6 +16,7 @@ import {
     renderQuantumKeys,
     renderQuantumMore,
 } from './quantum-view.ts';
+import { renderRoadAfter, renderRoadInputs, renderRoadList, renderRoadMore, renderRoadStory } from './road-view.ts';
 import { renderStackDetail, renderStackInputs, renderStackKeep, renderStackMore } from './stack-view.ts';
 
 type CalculatorId = Exclude<ToolId, 'miner' | 'halving' | 'tx' | 'left' | 'convert' | 'block' | 'difficulty'>;
@@ -25,7 +25,7 @@ type CalculatorId = Exclude<ToolId, 'miner' | 'halving' | 'tx' | 'left' | 'conve
 const IDLE: Partial<Record<CalculatorId, { empty: string; source: string }>> = {
     address: { empty: ADDRESS.empty, source: ADDRESS.sourceIdle },
     quantum: { empty: QUANTUM.empty, source: QUANTUM.sourceIdle },
-    birth: { empty: BIRTH.empty, source: BIRTH.sourceIdle },
+    road: { empty: ROAD.empty, source: ROAD.sourceIdle },
 };
 
 interface Calculator {
@@ -89,19 +89,15 @@ function calculator(id: CalculatorId): Calculator {
                 detail: renderAddressDetail(),
                 caption: PICTURE.addressEmpty,
             };
-        case 'birth':
+        case 'road':
             return {
-                inputs: renderBirthInputs(),
-                more: [BIRTH.samplesLabel, renderBirthMore()],
-                detail: html`<div id="birth-detail" class="tool__more" hidden>
-    <section class="details" aria-labelledby="birth-numbers-heading">
-        <h2 id="birth-numbers-heading" class="details__title">${BLOCK.numbersHeading}</h2>
-        <dl id="birth-numbers" class="stats stats--grid"></dl>
-    </section>
-</div>`,
-                caption: PICTURE.birthEmpty,
-                head: { title: PICTURE.birthTitle },
-                afterResult: renderBirthFind(),
+                inputs: renderRoadInputs(),
+                more: [ROAD.samplesLabel, renderRoadMore()],
+                detail: renderRoadList(),
+                caption: PICTURE.roadEmpty,
+                head: { title: PICTURE.roadTitle },
+                afterResult: renderRoadAfter(),
+                inPicture: renderRoadStory(),
             };
         case 'quantum':
             return {

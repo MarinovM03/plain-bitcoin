@@ -103,6 +103,10 @@
     color: var(--btc);
 }
 
+.now__figure[data-now="quantum"] {
+    color: var(--ink-cool);
+}
+
 .now__unit {
     color: var(--ink-dim);
     font-size: var(--step-tiny);
@@ -152,15 +156,23 @@
     }
 }
 
+.now__cell:last-child {
+    grid-column: span 2;
+}
+
 @media (min-width: 48rem) {
     .now__list {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
-@media (min-width: 64rem) {
+@media (min-width: 80rem) {
     .now__list {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    .now__cell:last-child {
+        grid-column: auto;
     }
 }
 

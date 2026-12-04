@@ -55,10 +55,12 @@ export const POSTCARD = {
             `Sending bitcoin right now: a ${type} payment costs about ${sats} sats (${money}) to make the next block.`,
         source: (stamp: string) => `Fee rates and price: mempool.space · ${stamp} · estimates, not promises`,
     },
-    birth: {
-        kicker: (day: string) => `${TOOLS.birth.name} · ${day}`,
-        number: (height: string) => `Block ${height}`,
-        source: (stamp: string) => `Block: mempool.space · ${stamp}`,
+    road: {
+        kicker: (date: string) => `${TOOLS.road.name} · ${date}`,
+        before: (date: string, age: string) => `${date} was ${age} before Bitcoin's first block was found.`,
+        after: (date: string, age: string) => `${date} was ${age} after Bitcoin's first block was found.`,
+        same: (date: string) => `${date} is the day Bitcoin's first block was found.`,
+        source: 'Dates: the sources listed on each step of the road',
     },
     quantum: {
         kicker: (type: string) => `${TOOLS.quantum.name} · ${type} address`,

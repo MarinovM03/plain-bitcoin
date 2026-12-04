@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchBirthBlock, NoBlockYet, parseBlockAtTime, parseBlockEntry, parseCoinbaseScript } from './birth.ts';
+import { fetchDayBlock, NoBlockYet, parseBlockAtTime, parseBlockEntry, parseCoinbaseScript } from './day-block.ts';
 
 const HASH = `${'0'.repeat(16)}14f8d8773d458f5a2decb8293043fa72cda035e583f14ce7`;
 const TXID = 'a'.repeat(64);
@@ -46,7 +46,7 @@ describe('parsers', () => {
     });
 });
 
-describe('fetchBirthBlock', () => {
+describe('fetchDayBlock', () => {
     it('finds the block after the last one before midnight, with its miner words, sending only the moment', async () => {
         const { fetch, calls } = fakeFetch({
             '/api/v1/mining/blocks/timestamp/1431388799': { height: 356001 },
@@ -54,7 +54,7 @@ describe('fetchBirthBlock', () => {
             [`/api/block/${HASH}/txid/0`]: TXID,
             [`/api/tx/${TXID}`]: COINBASE,
         });
-        await expect(fetchBirthBlock(fetch, '2015-05-12')).resolves.toMatchObject({
+        await expect(fetchDayBlock(fetch, '2015-05-12')).resolves.toMatchObject({
             height: 356002,
             pool: 'Eligius',
             message: 'Eligius',
@@ -68,7 +68,7 @@ describe('fetchBirthBlock', () => {
 
     it('goes straight to block 0 on or before Bitcoin’s first day', async () => {
         const { fetch, calls } = fakeFetch({ '/api/v1/blocks/0': [{ ...ENTRY, height: 0 }] });
-        await expect(fetchBirthBlock(fetch, '1990-06-01')).resolves.toMatchObject({ height: 0, message: null });
+        await expect(fetchDayBlock(fetch, '1990-06-01')).resolves.toMatchObject({ height: 0, message: null });
         expect(calls[0]).toBe('https://mempool.space/api/v1/blocks/0');
     });
 
@@ -77,14 +77,14 @@ describe('fetchBirthBlock', () => {
             '/api/v1/mining/blocks/timestamp/1431388799': { height: 356001 },
             '/api/v1/blocks/356002': [{ ...ENTRY, height: 356001 }],
         });
-        await expect(fetchBirthBlock(fetch, '2015-05-12')).rejects.toBeInstanceOf(NoBlockYet);
+        await expect(fetchDayBlock(fetch, '2015-05-12')).rejects.toBeInstanceOf(NoBlockYet);
     });
 
     it('fails on a network error instead of calling it no block, and refuses a day that does not exist', async () => {
         const { fetch } = fakeFetch({ '/api/v1/mining/blocks/timestamp/1431388799': { height: 356001 } });
-        const error = await fetchBirthBlock(fetch, '2015-05-12').catch((reason: unknown) => reason);
+        const error = await fetchDayBlock(fetch, '2015-05-12').catch((reason: unknown) => reason);
         expect(error).toBeInstanceOf(Error);
         expect(error).not.toBeInstanceOf(NoBlockYet);
-        await expect(fetchBirthBlock(fetch, '2015-02-30')).rejects.toThrow('Not a day');
+        await expect(fetchDayBlock(fetch, '2015-02-30')).rejects.toThrow('Not a day');
     });
 });

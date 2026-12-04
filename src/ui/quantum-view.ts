@@ -55,6 +55,7 @@ export function renderQuantumMore(): SafeHtml {
 /** Filled by the page's own code once it loads, so these words stay off the first load. */
 export function renderQuantumDetail(): SafeHtml {
     return html`<div class="tool__more quantum-more">
+    <section id="quantum-supply" class="details quantum-supply" aria-labelledby="quantum-supply-heading" hidden></section>
     <section id="quantum-about" class="details" aria-labelledby="quantum-about-heading" hidden></section>
     <section id="quantum-proposals" class="details" aria-labelledby="quantum-proposals-heading" hidden></section>
 </div>`;

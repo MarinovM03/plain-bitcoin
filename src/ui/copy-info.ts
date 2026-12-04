@@ -28,10 +28,10 @@ export const INFO: Record<ToolId, readonly string[]> = {
         'This page counts the blocks from the newest height, and reads the estimate of the change and its date from mempool.space once per new block.',
         'The estimate assumes the pace so far holds until the change.',
     ],
-    birth: [
-        'Every block carries a time, set by the miner who found it. This finds the first block whose time falls on the day you pick, in UTC.',
-        'Miners write a few words into the first transaction of each block. In the very first block, Satoshi Nakamoto put a newspaper headline.',
-        'The day you pick is sent to mempool.space, a public API, only when you tap Find the block. Nothing else about you is.',
+    road: [
+        'Bitcoin was not one idea. It joined public keys, signatures, hash trees, time-stamp chains and proof of work, each worked out by others over 30 years.',
+        'Every entry links to its source: the paper, the mailing list post, the standard or the block itself. Dates are as precise as the source allows.',
+        'The date you type is placed on the road in this browser. For a day from 3 Jan 2009 on, Find the block asks mempool.space for the first block of that day, and only when you tap it.',
     ],
     quantum: [
         'Every coin is locked to a public key. Most addresses show only a hash of that key; the key itself goes on chain when the address spends.',

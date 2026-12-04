@@ -15,7 +15,7 @@ export type PostcardTool =
     | 'stack'
     | 'address'
     | 'quantum'
-    | 'birth';
+    | 'road';
 
 export type PostcardFormat = 'wide' | 'square';
 
@@ -49,8 +49,8 @@ export type Signature =
           state: 'hidden' | 'shown' | 'revealed';
           labels: { privateKey: string; publicKey: string; address: string };
       }
-    /** Birth block: every block from 0 to the tip as a line, with one marked. */
-    | { kind: 'timeline'; height: number; tip: number }
+    /** Road to Bitcoin: 1976 to today as a line in three eras, each 0 to 1 along it, a dot per entry and you. */
+    | { kind: 'road'; eras: readonly number[]; dots: readonly number[]; you: number }
     | { kind: 'blank' };
 
 /** One printed answer. Every field is text the page already shows, or data it already drew. */

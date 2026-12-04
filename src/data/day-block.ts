@@ -1,9 +1,9 @@
-import { coinbaseText, dayStart, GENESIS_DAY } from '../model/birth.ts';
+import { coinbaseText, dayStart, GENESIS_DAY } from '../model/day-block.ts';
 import { type Fetch, getText, TIMEOUT_MS } from './height.ts';
 
-export const BIRTH_ORIGIN = 'https://mempool.space';
+export const DAY_BLOCK_ORIGIN = 'https://mempool.space';
 
-export interface BirthBlock {
+export interface DayBlock {
     height: number;
     hash: string;
     /** Seconds since the epoch, as the miner wrote it. */
@@ -31,7 +31,7 @@ export function parseBlockAtTime(json: unknown): number | null {
 }
 
 /** One block from a `/api/v1/blocks/{height}` list, checked against the height asked for. */
-export function parseBlockEntry(json: unknown, height: number): Omit<BirthBlock, 'message'> | null {
+export function parseBlockEntry(json: unknown, height: number): Omit<DayBlock, 'message'> | null {
     if (!Array.isArray(json)) return null;
     const entry = json.find(
         (item: unknown) =>
@@ -61,12 +61,12 @@ export function parseCoinbaseScript(json: unknown): string | null {
 }
 
 async function json(fetchImpl: Fetch, path: string, timeoutMs: number): Promise<unknown> {
-    return JSON.parse(await getText(fetchImpl, `${BIRTH_ORIGIN}${path}`, timeoutMs));
+    return JSON.parse(await getText(fetchImpl, `${DAY_BLOCK_ORIGIN}${path}`, timeoutMs));
 }
 
 async function message(fetchImpl: Fetch, hash: string, timeoutMs: number): Promise<string | null> {
     try {
-        const txid = (await getText(fetchImpl, `${BIRTH_ORIGIN}/api/block/${hash}/txid/0`, timeoutMs)).trim();
+        const txid = (await getText(fetchImpl, `${DAY_BLOCK_ORIGIN}/api/block/${hash}/txid/0`, timeoutMs)).trim();
         if (!HASH.test(txid)) return null;
         const script = parseCoinbaseScript(await json(fetchImpl, `/api/tx/${txid}`, timeoutMs));
         return script === null ? null : coinbaseText(script);
@@ -79,7 +79,7 @@ async function message(fetchImpl: Fetch, hash: string, timeoutMs: number): Promi
  * The first block of a UTC day: the one after the last block before that midnight. On or before Bitcoin's first day
  * it is block 0. Only the day is sent, as a moment in time; the miner's words come from the block's first transaction.
  */
-export async function fetchBirthBlock(fetchImpl: Fetch, day: string, timeoutMs = TIMEOUT_MS): Promise<BirthBlock> {
+export async function fetchDayBlock(fetchImpl: Fetch, day: string, timeoutMs = TIMEOUT_MS): Promise<DayBlock> {
     const start = dayStart(day);
     if (start === null) throw new Error('Not a day');
     let height = 0;

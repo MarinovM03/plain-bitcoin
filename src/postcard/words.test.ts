@@ -23,6 +23,7 @@ import {
     powerText,
     priceLabel,
     quantumPostcard,
+    roadPostcard,
     stackText,
     todayPostcard,
 } from './words.ts';
@@ -366,6 +367,33 @@ describe('quantumPostcard', () => {
         expect(quantumPostcard({ ...reading, state: 'revealed', sinceYear: '2019' }).line).toContain('since 2019');
         expect(quantumPostcard({ ...reading, state: 'hidden', sinceYear: '2019' }).line).toBe(
             POSTCARD.quantum.line.hidden,
+        );
+    });
+});
+
+describe('roadPostcard', () => {
+    const reading = {
+        date: '14 May 1990',
+        side: 'before' as const,
+        age: '18 years',
+        eras: [0, 0.3, 0.6],
+        dots: [0.1],
+        you: 0.28,
+    };
+
+    it('prints the date and the same figure the page shows', () => {
+        const card = roadPostcard(reading);
+        expect(card.kicker).toBe(POSTCARD.road.kicker('14 May 1990'));
+        expect(card.number).toBe('18 years');
+        expect(card.line).toBe(POSTCARD.road.before('14 May 1990', '18 years'));
+    });
+
+    it('words a date after the first block, and the first block itself', () => {
+        expect(roadPostcard({ ...reading, date: '1 Jan 2020', side: 'after', age: '10 years' }).line).toBe(
+            POSTCARD.road.after('1 Jan 2020', '10 years'),
+        );
+        expect(roadPostcard({ ...reading, date: '3 Jan 2009', side: 'same', age: '0 days' }).line).toBe(
+            POSTCARD.road.same('3 Jan 2009'),
         );
     });
 });

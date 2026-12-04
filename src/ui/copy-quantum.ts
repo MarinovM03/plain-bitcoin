@@ -136,6 +136,20 @@ export const QUANTUM_TEXT = {
         shown: 'In Taproot the address is the public key itself, so the key is on chain from the start.',
         unknown: 'No rules yet for this kind of address, so the picture cannot say where its key stands.',
     },
+    supply: {
+        heading: 'All bitcoin',
+        line: 'of all bitcoin has never shown its public key on chain. Only a hash of the key is there.',
+        label: 'Issued bitcoin by whether its public key is on chain',
+        parts: {
+            hidden: 'Key never shown',
+            type: 'Key shown by the address type: the earliest coins, bare multisig and Taproot',
+            use: 'Key shown because the address has spent and still holds coins',
+        },
+        amount: (million: string, percent: string) => `${million} million BTC, ${percent}`,
+        source: (date: string) =>
+            `An estimate by Glassnode, published ${date}. Other counts differ by what they include.`,
+        method: "Glassnode's method",
+    },
     about: {
         heading: 'Why the public key matters',
         lines: [

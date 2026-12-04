@@ -1,9 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
-import { ADDRESS, QUANTUM, TOOLS } from '../src/ui/copy.ts';
+import { QUANTUM_SUPPLY } from '../src/data/quantum-supply.ts';
+import { ADDRESS, HOME, QUANTUM, TOOLS } from '../src/ui/copy.ts';
 import { ADDRESS_TEXT } from '../src/ui/copy-address.ts';
 import { POSTCARD } from '../src/ui/copy-postcard.ts';
 import { QUANTUM_TEXT } from '../src/ui/copy-quantum.ts';
-import { formatShortDay } from '../src/util/format.ts';
+import { formatDay, formatShortDay, isoDayMs } from '../src/util/format.ts';
 import { realProblems } from './console.ts';
 import { fakeHeightApi, isStatusFeed } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
@@ -228,6 +229,38 @@ test('explains why the key matters and links the proposals in a new tab', async 
         await expect(link).toHaveAttribute('target', '_blank');
     }
     await expect(page.locator('#quantum-proposals')).toContainText(QUANTUM_TEXT.reviewed);
+});
+
+test('shows how much of all bitcoin has a hidden key, split three ways, with its source', async ({ page }) => {
+    const supply = page.locator('#quantum-supply');
+    await expect(supply.getByRole('heading', { name: QUANTUM_TEXT.supply.heading })).toBeVisible();
+    await expect(supply.locator('.quantum-supply__number')).toHaveText('69.8%');
+    const items = supply.locator('.quantum-supply__item');
+    await expect(items).toHaveCount(3);
+    await expect(items.nth(0)).toContainText(QUANTUM_TEXT.supply.amount('13.99', '69.8%'));
+    await expect(items.nth(1)).toContainText(QUANTUM_TEXT.supply.parts.type);
+    await expect(items.nth(2)).toContainText(QUANTUM_TEXT.supply.amount('4.12', '20.6%'));
+    const widths = await supply
+        .locator('.quantum-supply__part')
+        .evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().width));
+    expect(widths[0] ?? 0).toBeGreaterThan(((widths[1] ?? 0) + (widths[2] ?? 0)) * 2);
+    await expect(supply).toContainText(QUANTUM_TEXT.supply.source(formatDay(isoDayMs(QUANTUM_SUPPLY.asOf))));
+    const link = supply.getByRole('link', { name: QUANTUM_TEXT.supply.method });
+    await expect(link).toHaveAttribute('href', QUANTUM_SUPPLY.source);
+    await expect(link).toHaveAttribute('target', '_blank');
+});
+
+test('Bitcoin right now and the home tile carry the same share and its date', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-fact="quantum"]')).toHaveText('69.8%');
+    const date = formatDay(isoDayMs(QUANTUM_SUPPLY.asOf));
+    const cell = page.locator('.now__item[href="/quantum"]');
+    await expect(cell.locator('.now__label')).toHaveText(HOME.now.quantum.label);
+    await expect(cell.locator('[data-now="quantum"]')).toHaveText('69.8%');
+    await expect(cell.locator('[data-now-unit="quantum"]')).toHaveText(HOME.now.quantum.unit(date));
+    await expect(page.locator('[data-unit="quantum"]')).toHaveText(
+        HOME.facts.quantum.unit(formatDay(isoDayMs(QUANTUM_SUPPLY.asOf))),
+    );
 });
 
 test('the postcard never carries the address', async ({ page }) => {
