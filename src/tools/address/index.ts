@@ -110,6 +110,7 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
     const about = find(root, '#address-about');
     const multisig = find(root, '#address-multisig');
     const lookupButton = find<HTMLButtonElement>(root, '#address-lookup');
+    const lookupLabel = find(lookupButton, '.button__label');
     const lookupStatus = find(root, '#address-lookup-status');
     const chain = find(root, '#address-chain');
     const explorer = find<HTMLAnchorElement>(root, '#address-explorer');
@@ -162,7 +163,7 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
         chain.replaceChildren();
         lookupStatus.hidden = true;
         lookupStatus.textContent = '';
-        lookupButton.textContent = ADDRESS.lookUp;
+        lookupLabel.textContent = ADDRESS.lookUp;
     }
 
     function renderParts(analysis: Address | InvalidAddress | null): void {
@@ -387,7 +388,7 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
         const controller = new AbortController();
         lookup = controller;
         lookupButton.disabled = true;
-        lookupButton.textContent = ADDRESS_TEXT.lookingUp;
+        lookupLabel.textContent = ADDRESS_TEXT.lookingUp;
         try {
             const stats = await fetchChainStats(window.fetch.bind(window), address.text, controller.signal);
             if (lookup === controller) showStats(stats, Date.now());
@@ -399,7 +400,7 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
         } finally {
             if (lookup === controller) {
                 lookupButton.disabled = false;
-                lookupButton.textContent = ADDRESS.lookUp;
+                lookupLabel.textContent = ADDRESS.lookUp;
             }
         }
     }

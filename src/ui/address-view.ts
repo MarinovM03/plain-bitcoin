@@ -1,7 +1,7 @@
 import type { CharRole } from '../gauges/types.ts';
 import { ADDRESS } from './copy.ts';
 import { html, type SafeHtml } from './html.ts';
-import { noteLine } from './output.ts';
+import { lookupButton, noteLine } from './output.ts';
 
 export const ADDRESS_SAMPLES: Record<keyof typeof ADDRESS.samples, string> = {
     p2tr: 'bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0',
@@ -63,7 +63,7 @@ export function renderAddressDetail(): SafeHtml {
     <section class="details lookup" aria-labelledby="lookup-heading">
         <h2 id="lookup-heading" class="details__title">${ADDRESS.lookupHeading}</h2>
         <p class="lookup__note">${ADDRESS.apiNote}</p>
-        <button id="address-lookup" class="button button--block" type="button" disabled>${ADDRESS.lookUp}</button>
+        ${lookupButton('address-lookup', ADDRESS.lookUp)}
         <p id="address-lookup-status" class="source-line" role="status" hidden></p>
         <dl id="address-chain" class="stats" hidden></dl>
         <a id="address-explorer" class="lookup__link" href="https://mempool.space/" target="_blank" rel="noopener noreferrer" hidden>${ADDRESS.explorer} <span aria-hidden="true">↗</span></a>
