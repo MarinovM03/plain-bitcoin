@@ -67,6 +67,12 @@ export const POSTCARD = {
             shown: 'In a Taproot address the address is the public key, so the key is on chain from the start.',
             revealed: 'My address has spent before, so its public key is on chain. Time to move to a fresh one.',
         },
+        lineSince: {
+            shown: (year: string) =>
+                `In a Taproot address the address is the public key, so mine has been on chain since ${year}.`,
+            revealed: (year: string) =>
+                `My address has spent before, so its public key has been on chain since ${year}. Time to move to a fresh one.`,
+        },
         source: (stamp: string | null) =>
             stamp === null
                 ? 'Decided in the browser from the address type · nothing sent'

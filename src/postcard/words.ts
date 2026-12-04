@@ -826,20 +826,26 @@ export interface QuantumReading {
     /** The address type in plain words, e.g. "Taproot". The address itself never goes on the postcard. */
     type: string;
     checkedAt: number | null;
+    /** The year the key went on chain, only when the address's first spend or first coins were read. */
+    sinceYear: string | null;
 }
 
 export function quantumPostcard(reading: QuantumReading): Postcard {
     const labels = QUANTUM_TEXT.picture;
+    const { state, sinceYear } = reading;
     return card({
         tool: 'quantum',
         route: 'quantum',
         kicker: POSTCARD.quantum.kicker(reading.type),
-        number: QUANTUM_TEXT.figures[reading.state],
-        line: POSTCARD.quantum.line[reading.state],
+        number: QUANTUM_TEXT.figures[state],
+        line:
+            sinceYear !== null && state !== 'hidden'
+                ? POSTCARD.quantum.lineSince[state](sinceYear)
+                : POSTCARD.quantum.line[state],
         source: POSTCARD.quantum.source(reading.checkedAt === null ? null : formatUtcStamp(reading.checkedAt)),
         signature: {
             kind: 'keys',
-            state: reading.state,
+            state,
             labels: { privateKey: labels.privateKey, publicKey: labels.publicKey, address: labels.address },
         },
     });
