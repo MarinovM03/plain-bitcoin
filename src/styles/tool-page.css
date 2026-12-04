@@ -168,7 +168,6 @@
 }
 
 .picture__foot {
-    position: relative;
     padding: 0 0.875rem 0.625rem;
 }
 
@@ -176,21 +175,6 @@
     color: var(--ink-dim);
     font-size: var(--step-tiny);
     line-height: 1.4;
-}
-
-.picture__callout {
-    position: absolute;
-    inset: 0;
-    padding: 0 0.875rem 0.625rem;
-    background: var(--void);
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    line-height: 1.4;
-}
-
-.picture__callout[hidden] {
-    display: none;
 }
 
 @media (max-width: 40rem) and (max-height: 50rem) {
@@ -256,8 +240,7 @@
         margin: 1.25rem 1.25rem 0.75rem;
     }
 
-    .picture__foot,
-    .picture__callout {
+    .picture__foot {
         padding: 0 1.25rem 1rem;
     }
 
