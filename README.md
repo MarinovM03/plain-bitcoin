@@ -8,22 +8,22 @@ The home page opens with five live numbers, each a link into the machine it come
 
 ## The machines
 
-| Machine              | What it answers                                                                                    | Address       |
-| -------------------- | -------------------------------------------------------------------------------------------------- | ------------- |
-| Be a miner           | Hash a real block header on your own device and see how close you get                              | `/miner`      |
-| Bitcoin left         | How much is mined, how much is still to come, zoomed from 21M to one coin                          | `/left`       |
-| Halving clock        | When the block reward halves next, and every era before and after                                  | `/halving`    |
-| Difficulty clock     | When mining gets harder or easier next, and by about how much, block by block                      | `/difficulty` |
-| Follow a transaction | Where one transaction waits in line for a block, by its fee rate                                   | `/tx`         |
-| Send now?            | What a payment costs to send right now, for every wait, in sats and dollars                        | `/fees`       |
-| The last block       | What the newest block holds, who found it, and how its reward splits into new coins and fees       | `/block`      |
-| Inflation melt       | What old dollars or pounds buy today, next to the same money in bitcoin                            | `/power`      |
-| Sats converter       | Sats, bitcoin, dollars, euros and pounds, both ways                                                | `/convert`    |
-| Steady stacking      | What buying a little every week or month since a date would be worth today                         | `/dca`        |
-| My stack             | What the bitcoin you hold is worth now, and since your last visit                                  | `/stack`      |
-| Address check        | What kind of address it is, whether it is typed right, and its balance                             | `/address`    |
-| Quantum check        | Whether an address's public key is hidden, shown by design, or revealed by a past spend            | `/quantum`    |
-| Road to Bitcoin      | Where any date falls among the ideas and steps that led to Bitcoin, each with its source           | `/road`       |
+| Machine              | What it answers                                                                              | Address       |
+| -------------------- | -------------------------------------------------------------------------------------------- | ------------- |
+| Be a miner           | Hash a real block header on your own device and see how close you get                        | `/miner`      |
+| Bitcoin left         | How much is mined, how much is still to come, zoomed from 21M to one coin                    | `/left`       |
+| Halving clock        | When the block reward halves next, and every era before and after                            | `/halving`    |
+| Difficulty clock     | When mining gets harder or easier next, and by about how much, block by block                | `/difficulty` |
+| Follow a transaction | Where one transaction waits in line for a block, by its fee rate                             | `/tx`         |
+| Send now?            | What a payment costs to send right now, for every wait, in sats and dollars                  | `/fees`       |
+| The last block       | What the newest block holds, who found it, and how its reward splits into new coins and fees | `/block`      |
+| Inflation melt       | What old dollars or pounds buy today, next to the same money in bitcoin                      | `/power`      |
+| Sats converter       | Sats, bitcoin, dollars, euros and pounds, both ways                                          | `/convert`    |
+| Steady stacking      | What buying a little every week or month since a date would be worth today                   | `/dca`        |
+| My stack             | What the bitcoin you hold is worth now, and since your last visit                            | `/stack`      |
+| Address check        | What kind of address it is, whether it is typed right, and its balance                       | `/address`    |
+| Quantum check        | Whether an address's public key is hidden, shown by design, or revealed by a past spend      | `/quantum`    |
+| Road to Bitcoin      | Where any date falls among the ideas and steps that led to Bitcoin, each with its source     | `/road`       |
 
 The machines you play with are drawn in 3D from real data: the miner's well fills with your own hashes, the 21M block is lit up to the coins issued so far, the halving rings count down, the waiting line shows the next blocks and the ones just mined, and the converter rolls its drums as you type. The machines you read have a large flat chart instead: what each wait costs, the newest block's reward and fee rates, this difficulty period block by block, cash next to bitcoin, the plan's worth day by day, the address in cells, which of an address's keys are on chain, and the road to Bitcoin from 1976 to today with your date on it. Every page has its plain name, the inputs, a big answer that updates as you type, a short How this works panel that also says what stays private, and its source and as-of time. Old `#/` links still open their page.
 
