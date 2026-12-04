@@ -9,6 +9,44 @@ export const QUANTUM_TEXT = {
         invalid: 'Not valid',
         xpub: 'xpub',
     },
+    badge: {
+        p2pkh: 'Legacy · P2PKH',
+        p2sh: 'Script · P2SH',
+        p2wpkh: 'Native SegWit · P2WPKH',
+        p2wsh: 'SegWit script · P2WSH',
+        p2tr: 'Taproot · P2TR',
+        future: 'Future SegWit',
+    },
+    badgeKey: {
+        hidden: 'key behind a hash',
+        shown: 'key in the address',
+        revealed: 'key revealed by a spend',
+        unknown: 'no rules yet',
+    },
+    testnet: 'Test network',
+    parts: {
+        label: 'Inside the address',
+        hashKey: (bytes: number) =>
+            `Marked: a ${bytes}-byte hash of the public key. The key itself is not in the address.`,
+        hashScript: (bytes: number) =>
+            `Marked: a ${bytes}-byte hash of the script. The keys in it stay off chain until it spends.`,
+        key: 'Marked: the public key itself, 32 bytes. Anyone can read it.',
+        mixed: (what: string) =>
+            `The hash of the ${what} is mixed into these characters with a checksum, so it has no place of its own.`,
+        future: 'A program for a SegWit version that has no rules yet.',
+    },
+    since: {
+        revealed: (date: string) => `Key on chain since ${date}, when the address first spent.`,
+        revealedEarlier: (date: string) =>
+            `Key on chain since ${date} or earlier: the oldest spend among its most recent transactions.`,
+        revealedBefore: (date: string) =>
+            `Key on chain since before ${date}: the address spent before its most recent transactions.`,
+        shown: (date: string) => `Key on chain since ${date}, when the address first received coins.`,
+        shownEarlier: (date: string) =>
+            `Key on chain since ${date} or earlier: the oldest of its most recent transactions.`,
+    },
+    history: (received: string, spent: string, one: [boolean, boolean]) =>
+        `Received coins ${received} ${one[0] ? 'time' : 'times'}, spent ${spent} ${one[1] ? 'time' : 'times'}.`,
     hiddenByType: {
         headline: 'This kind of address keeps its public key hidden until it spends.',
         detail: 'Only a hash of the key is in the address. Check it on chain to see whether it has spent before.',
@@ -40,7 +78,7 @@ export const QUANTUM_TEXT = {
         detail: 'Nobody can say how its key will be used. Do not send coins to it.',
     },
     waiting: 'A spend from this address is waiting to confirm, which puts its key on chain now.',
-    testnet:
+    testnetNote:
         'This is a test network address. The answer comes from its type; only mainnet addresses can be checked on chain.',
     xpub: {
         headline: 'An extended public key shows every public key in a wallet.',
@@ -60,6 +98,11 @@ export const QUANTUM_TEXT = {
         never: 'never shared',
         hidden: 'hidden',
         onChain: 'on chain',
+        onChainSince: (year: string) => `on chain since ${year}`,
+        history: (count: string, all: boolean) => (all ? `All ${count} transactions` : `Last ${count} transactions`),
+        spent: 'spent',
+        received: 'received',
+        sinceMark: 'key on chain',
         isKey: 'is the key',
         need: 'What a quantum computer would need',
         behind: 'Hidden behind the hash',

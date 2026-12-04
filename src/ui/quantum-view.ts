@@ -12,15 +12,22 @@ export function renderQuantumInputs(): SafeHtml {
         <button id="quantum-paste" class="address-field__paste" type="button" hidden>${ADDRESS.paste}</button>
     </div>
 </div>
-<p id="quantum-guard" class="guard-line" role="status" hidden></p>`;
+<p id="quantum-guard" class="guard-line" role="status" hidden></p>
+<p id="quantum-type" class="key-type" hidden></p>`;
 }
 
 /** The one step that leaves the browser sits right under the answer, with what it sends said first. */
 export function renderQuantumCheck(): SafeHtml {
-    return html`<div class="quantum-check">
+    return html`<figure id="quantum-parts" class="quantum-parts" hidden>
+    <p id="quantum-parts-text" class="quantum-parts__text"></p>
+    <figcaption id="quantum-parts-note" class="quantum-parts__note"></figcaption>
+</figure>
+<div class="quantum-check">
     <p class="lookup__note">${ADDRESS.apiNote}</p>
     <button id="quantum-lookup" class="button button--block" type="button" disabled>${QUANTUM.lookUp}</button>
     <p id="quantum-status" class="source-line" role="status" hidden></p>
+    <p id="quantum-since" class="quantum-since" hidden></p>
+    <p id="quantum-history" class="quantum-history" hidden></p>
 </div>`;
 }
 

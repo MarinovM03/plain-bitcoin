@@ -1,4 +1,4 @@
-import { clamp, gauge, label, labelSize, line, polyline, rect, safeView } from './marks.ts';
+import { circle, clamp, gauge, label, labelSize, line, polyline, rect, safeView } from './marks.ts';
 import type { Gauge, Mark, SceneData, Viewport } from './types.ts';
 
 /**
@@ -11,12 +11,14 @@ export function quantumLayout(data: SceneData, raw: Viewport): Gauge {
     const { width: w, height: h, mini } = view;
     const size = labelSize(view);
     const exposed = data.state === 'shown' || data.state === 'revealed';
+    const history = !mini && data.history && data.history.moves.length > 0 ? data.history : null;
+    const area = history ? Math.max(h * 0.5, h - size * STRIP_ROWS) : h;
     const gap = clamp(w * 0.07, 14, 44);
     const box = (w - gap * 2) / 3;
-    const tall = clamp(mini ? h * 0.5 : h * 0.34, 28, 84);
+    const tall = clamp(mini ? h * 0.5 : area * 0.34, 28, 84);
     const above = mini ? 0 : size * 2.6;
     const below = mini ? 0 : size * 2.6;
-    const top = Math.max(0, (h - above - tall - below) / 2) + above;
+    const top = Math.max(0, (area - above - tall - below) / 2) + above;
     const middle = top + tall / 2;
     const xs = [0, box + gap, (box + gap) * 2];
     const at = (i: number) => xs[i] ?? 0;
@@ -69,7 +71,7 @@ export function quantumLayout(data: SceneData, raw: Viewport): Gauge {
 
     if (!mini && data.state !== 'empty' && data.state !== 'unknown') {
         const under = top + tall + size * 1.7;
-        const publicState = exposed ? data.labels.onChain : data.labels.hidden;
+        const publicState = exposed ? (data.labels.keyOnChain ?? data.labels.onChain) : data.labels.hidden;
         const addressState = data.state === 'shown' ? data.labels.isKey : data.labels.onChain;
         marks.push(label('state0', at(0) + box / 2, under, data.labels.never, 'g-label', 'middle'));
         marks.push(
@@ -108,11 +110,56 @@ export function quantumLayout(data: SceneData, raw: Viewport): Gauge {
             marks.push(line('pointer', at(1) + box / 2, noteY + size * 0.4, at(1) + box / 2, top - 2, 'g-rule--btc'));
     }
 
+    if (history) marks.push(...timeStrip(history, w, area, size));
+
     return gauge(view, {
         marks,
-        rebuild: `quantum:${data.state}`,
+        rebuild: `quantum:${data.state}:${history ? 'history' : 'keys'}`,
         build: 'grow',
         className: 'gauge-quantum',
-        summary: `state=${data.state};exposed=${exposed}`,
+        summary: `state=${data.state};exposed=${exposed};moves=${history?.moves.length ?? 0}`,
     });
+}
+
+type History = NonNullable<Extract<SceneData, { id: 'quantum' }>['history']>;
+
+const STRIP_ROWS = 8;
+/** IBM Plex Mono advances 0.6em per glyph, so a label's width is known without measuring. */
+const MONO_ADVANCE = 0.6;
+
+/** The address's recent transactions on a line from the oldest read to the newest: spends orange, coins in blue. */
+function timeStrip(history: History, w: number, top: number, size: number): Mark[] {
+    const times = history.moves.map((move) => move.time);
+    const first = Math.min(...times);
+    const last = Math.max(...times);
+    const span = Math.max(1, last - first);
+    const inset = 6;
+    const x = (time: number) => inset + ((time - first) / span) * (w - inset * 2);
+    const titleY = top + size * 1.6;
+    const axis = top + size * 5;
+    const dot = size * 0.35;
+    const receivedX = w - history.labels.received.length * size * MONO_ADVANCE;
+    const spentEnd = receivedX - dot * 2 - size * 1.4;
+    const spentX = spentEnd - history.labels.spent.length * size * MONO_ADVANCE;
+    const marks: Mark[] = [
+        label('history-title', 0, titleY, history.labels.title, 'g-label g-label--ink'),
+        circle('legend-spent', spentX - dot * 2, titleY - size * 0.35, dot, 'g-dot--btc'),
+        label('legend-spent-text', spentX, titleY, history.labels.spent, 'g-label'),
+        circle('legend-received', receivedX - dot * 2, titleY - size * 0.35, dot, 'g-dot--cool'),
+        label('legend-received-text', receivedX, titleY, history.labels.received, 'g-label'),
+        line('history-axis', 0, axis, w, axis, 'g-rule g-rule--faint'),
+        label('history-from', 0, axis + size * 2.2, history.labels.from, 'g-label'),
+        label('history-to', w, axis + size * 2.2, history.labels.to, 'g-label', 'end'),
+    ];
+    const ordered = [...history.moves].sort((a, b) => Number(a.spent) - Number(b.spent));
+    ordered.forEach((move, i) => {
+        marks.push(circle(`move${i}`, x(move.time), axis, 4, move.spent ? 'g-dot--btc' : 'g-dot--cool'));
+    });
+    if (history.since !== null && history.since >= first && history.since <= last) {
+        const at = x(history.since);
+        const anchor = at < w * 0.25 ? 'start' : at > w * 0.75 ? 'end' : 'middle';
+        marks.push(line('since', at, axis - size * 1.1, at, axis + size * 0.8, 'g-rule--btc'));
+        marks.push(label('since-label', at, axis - size * 1.6, history.labels.since, 'g-label g-label--btc', anchor));
+    }
+    return marks;
 }
