@@ -6,6 +6,7 @@ import type { DcaResult } from '../model/dca.ts';
 import { difficultyClock } from '../model/difficulty.ts';
 import type { PowerResult } from '../model/power.ts';
 import { supplyAt } from '../model/supply.ts';
+import { POSTCARD } from '../ui/copy-postcard.ts';
 import { siteAddress } from './site.ts';
 import {
     addressText,
@@ -21,6 +22,7 @@ import {
     postcardFileName,
     powerText,
     priceLabel,
+    quantumPostcard,
     stackText,
     todayPostcard,
 } from './words.ts';
@@ -350,6 +352,21 @@ describe('addressText', () => {
     it('masks to the first and last four', () => {
         expect(maskAddress('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4')).toBe('bc1q…f3t4');
         expect(maskAddress('short')).toBe('short');
+    });
+});
+
+describe('quantumPostcard', () => {
+    const reading = { type: 'Taproot', checkedAt: Date.UTC(2026, 11, 4), sinceYear: null };
+
+    it('adds the year the key went on chain only when it is known, and never to a hidden key', () => {
+        expect(quantumPostcard({ ...reading, state: 'shown' }).line).toBe(POSTCARD.quantum.line.shown);
+        expect(quantumPostcard({ ...reading, state: 'shown', sinceYear: '2021' }).line).toBe(
+            POSTCARD.quantum.lineSince.shown('2021'),
+        );
+        expect(quantumPostcard({ ...reading, state: 'revealed', sinceYear: '2019' }).line).toContain('since 2019');
+        expect(quantumPostcard({ ...reading, state: 'hidden', sinceYear: '2019' }).line).toBe(
+            POSTCARD.quantum.line.hidden,
+        );
     });
 });
 

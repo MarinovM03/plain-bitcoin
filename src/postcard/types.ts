@@ -15,8 +15,7 @@ export type PostcardTool =
     | 'stack'
     | 'address'
     | 'quantum'
-    | 'birth'
-    | 'flags';
+    | 'birth';
 
 export type PostcardFormat = 'wide' | 'square';
 
@@ -52,8 +51,6 @@ export type Signature =
       }
     /** Birth block: every block from 0 to the tip as a line, with one marked. */
     | { kind: 'timeline'; height: number; tip: number }
-    /** Red-flag check: the signs found, strongest first, never the message itself. */
-    | { kind: 'flags'; items: { title: string; severity: 'high' | 'medium' | 'low' }[] }
     | { kind: 'blank' };
 
 /** One printed answer. Every field is text the page already shows, or data it already drew. */

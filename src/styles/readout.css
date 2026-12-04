@@ -94,10 +94,6 @@
     fill: color-mix(in srgb, var(--ink-warm) 70%, var(--well));
 }
 
-.g-word {
-    fill: var(--edge);
-}
-
 .g-cut {
     stroke: var(--void);
 }
@@ -188,6 +184,12 @@
 
 .g-cell--btc {
     fill: var(--btc);
+}
+
+.g-dot--cool {
+    fill: var(--ink-cool);
+    stroke: var(--void);
+    stroke-width: 1.5;
 }
 
 .g-dot--btc {

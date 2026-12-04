@@ -1,4 +1,4 @@
-import type { ChainStats } from '../data/address.ts';
+import type { AddressHistory, ChainStats } from '../data/address.ts';
 import type { AddressType } from './address.ts';
 
 /**
@@ -39,4 +39,31 @@ export function keyCheck(type: AddressType, stats: ChainStats | null): KeyCheck 
         balance: stats.balance,
         spendWaiting: stats.pendingTxCount > 0 && stats.pendingChange < 0,
     };
+}
+
+export interface KeySince {
+    /** Seconds since the epoch. */
+    time: number;
+    /**
+     * `first`: the whole history was read, so this is when it happened. `earliest`: the oldest such move among the
+     * newest transactions read; it may have happened before. `before`: none of those moves was read, so it happened
+     * before this, the oldest transaction read.
+     */
+    certainty: 'first' | 'earliest' | 'before';
+}
+
+/**
+ * When the key went on chain: for a revealed key, the address's first spend; for Taproot, its first coins, since the
+ * address is the key. Null when the key is not on chain or nothing was read.
+ */
+export function keySince(state: KeyState, history: AddressHistory | null): KeySince | null {
+    if (!history || (state !== 'revealed' && state !== 'shown')) return null;
+    const oldest = (moves: readonly { time: number }[]) =>
+        moves.reduce<number | null>((first, move) => (first === null || move.time < first ? move.time : first), null);
+    const relevant = oldest(
+        history.moves.filter((move) => (state === 'revealed' ? move.spent : move.received || move.spent)),
+    );
+    if (relevant !== null) return { time: relevant, certainty: history.complete ? 'first' : 'earliest' };
+    const read = oldest(history.moves);
+    return read !== null && !history.complete ? { time: read, certainty: 'before' } : null;
 }

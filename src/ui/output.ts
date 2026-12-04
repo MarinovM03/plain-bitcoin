@@ -18,7 +18,7 @@ export function resultBlock(options: { id: string; label: string; empty: string 
  * A tool's picture: a flat drawing of the answer on an opaque plate, a caption in words, and a callout for a band.
  * A titled picture is the one the postcard carries, and says so.
  */
-export function pictureFrame(caption: string, head?: { title: string; key?: SafeHtml }): SafeHtml {
+export function pictureFrame(caption: string, head?: { title: string; key?: SafeHtml }, after?: SafeHtml): SafeHtml {
     const top = head
         ? html`<div class="picture__head">
         <h2 class="picture__title">${head.title}</h2>
@@ -33,7 +33,15 @@ export function pictureFrame(caption: string, head?: { title: string; key?: Safe
         <p id="picture-caption" class="picture__caption">${caption}</p>
         <p class="picture__callout" aria-live="polite" hidden></p>
     </div>
+    ${after ?? ''}
 </div>`;
+}
+
+const SEARCH_MARK = html`<svg class="button__mark" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.25"/><path d="M12.5 12.5 17 17"/></svg>`;
+
+/** A deliberate lookup on a public API: the same outlined button wherever an address is sent. */
+export function lookupButton(id: string, label: string): SafeHtml {
+    return html`<button id="${id}" class="button button--lookup" type="button" disabled>${SEARCH_MARK}<span class="button__label">${label}</span></button>`;
 }
 
 const INFO_MARK = html`<svg class="info__mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><circle class="info__ring" cx="11" cy="11" r="10"/><circle class="info__glyph" cx="11" cy="6.75" r="1.4"/><rect class="info__glyph" x="9.75" y="9.5" width="2.5" height="7.5" rx="1.25"/></svg>`;

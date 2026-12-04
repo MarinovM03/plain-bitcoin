@@ -409,24 +409,6 @@ function drawTimeline(context: Context, box: Box, signature: Extract<Signature, 
     small(context, formatWhole(tip), box.x + box.w, top + bar + 44, TOKENS.ink, 'right');
 }
 
-/** Red-flag check: the signs found as a list, an orange dot for a red flag and a blue one for a warning. */
-function drawFlags(context: Context, box: Box, signature: Extract<Signature, { kind: 'flags' }>): void {
-    const items = signature.items.slice(0, 5);
-    const pitch = Math.min(52, box.h / Math.max(1, items.length));
-    const colours = { high: TOKENS.btc, medium: TOKENS.inkCool, low: TOKENS.inkDim };
-    items.forEach((item, index) => {
-        const y = box.y + index * pitch + pitch / 2;
-        context.fillStyle = colours[item.severity];
-        context.beginPath();
-        context.arc(box.x + 9, y, 8, 0, Math.PI * 2);
-        context.fill();
-        context.font = font('display', 26);
-        context.fillStyle = TOKENS.ink;
-        context.textAlign = 'left';
-        context.fillText(item.title, box.x + 32, y + 9, box.w - 32);
-    });
-}
-
 function drawSignature(context: Context, box: Box, signature: Signature): void {
     context.save();
     context.beginPath();
@@ -459,9 +441,6 @@ function drawSignature(context: Context, box: Box, signature: Signature): void {
             break;
         case 'block':
             drawBlock(context, box, signature);
-            break;
-        case 'flags':
-            drawFlags(context, box, signature);
             break;
         case 'timeline':
             drawTimeline(context, box, signature);

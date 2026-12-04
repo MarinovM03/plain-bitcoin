@@ -321,7 +321,7 @@ const EXTENDED_PUBLIC = new RegExp(`(?<![${B58}])[xyztuvYZUV]pub[${B58}]{100,108
 const DESCRIPTOR = /(?<![a-z_])(?:sh|wsh|wpkh|pkh|pk|tr|combo|multi|sortedmulti|multi_a|sortedmulti_a|rawtr)\(/i;
 
 /** A private key in any written form, wherever it sits in the text; seed words are not checked here. */
-export function detectKey(input: string): Exclude<SecretKind, 'seed'> | null {
+function detectKey(input: string): Exclude<SecretKind, 'seed'> | null {
     const visible = input.replace(HIDDEN, '');
     if (EXTENDED_PRIVATE.test(visible)) return 'extended-private';
     if (visible.split(WORD_BREAK).some((token) => WIF.test(token))) {

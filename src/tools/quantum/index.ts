@@ -1,8 +1,14 @@
-import { type ChainStats, fetchChainStats } from '../../data/address.ts';
+import {
+    type AddressHistory,
+    type ChainStats,
+    explorerUrl,
+    fetchAddressHistory,
+    fetchChainStats,
+} from '../../data/address.ts';
 import { mountPicture } from '../../gauges/mount.ts';
 import type { SceneData } from '../../gauges/types.ts';
 import { type Address, type Analysis, analyseAddress } from '../../model/address.ts';
-import { keyCheck } from '../../model/quantum.ts';
+import { type KeySince, keyCheck, keySince } from '../../model/quantum.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { quantumPostcard } from '../../postcard/words.ts';
@@ -11,7 +17,7 @@ import { ADDRESS_TEXT } from '../../ui/copy-address.ts';
 import { QUANTUM_TEXT } from '../../ui/copy-quantum.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { find } from '../../util/dom.ts';
-import { formatBtcExact, formatSats, formatUtcStamp } from '../../util/format.ts';
+import { formatBtcExact, formatSats, formatShortDay, formatUtcStamp, formatWhole } from '../../util/format.ts';
 
 const SETTLE_MS = 700;
 
@@ -70,6 +76,20 @@ function fillMore(root: HTMLElement): void {
         paragraph(QUANTUM_TEXT.proposals.reviewed(QUANTUM_TEXT.reviewed)),
     );
     proposals.hidden = false;
+    const keys = find(root, '#quantum-keys');
+    find(keys, 'summary').textContent = QUANTUM_TEXT.keys.toggle;
+    find(keys, 'dl').replaceChildren(
+        ...QUANTUM_TEXT.keys.items.flatMap((item) => [
+            Object.assign(document.createElement('dt'), { className: 'key-help__name', textContent: item.name }),
+            Object.assign(document.createElement('dd'), { className: 'key-help__text', textContent: item.text }),
+        ]),
+    );
+    keys.hidden = false;
+}
+
+/** The year the key went on chain, only when the address's first spend or first coins were read. */
+function certainYear(since: KeySince | null): string | null {
+    return since?.certainty === 'first' ? String(new Date(since.time * 1000).getUTCFullYear()) : null;
 }
 
 export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
@@ -83,13 +103,25 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
     const status = find(root, '#tool-result-status');
     const source = find(root, '#tool-source');
     const lookupButton = find<HTMLButtonElement>(root, '#quantum-lookup');
+    const lookupLabel = find(lookupButton, '.button__label');
     const lookupStatus = find(root, '#quantum-status');
+    const typeBadge = find(root, '#quantum-type');
+    const parts = find(root, '#quantum-parts');
+    const partsText = find(root, '#quantum-parts-text');
+    const partsNote = find(root, '#quantum-parts-note');
+    const sinceLine = find(root, '#quantum-since');
+    const statsList = find(root, '#quantum-stats');
+    const explorer = find<HTMLAnchorElement>(root, '#quantum-explorer');
     const picture = mountPicture(root);
+    const frame = root.querySelector<HTMLElement>('.picture');
 
     let address: Address | null = null;
     let stats: ChainStats | null = null;
     let checkedAt: number | null = null;
+    let history: AddressHistory | null = null;
     let lookup: AbortController | null = null;
+    let reading: AbortController | null = null;
+    let historyPending = false;
     let sequence = 0;
     let settleTimer = 0;
 
@@ -97,7 +129,12 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
         if (!address) return null;
         const check = keyCheck(address.type, stats);
         if (check.state === 'unknown') return null;
-        return quantumPostcard({ state: check.state, type: ADDRESS_TEXT.figures[address.type], checkedAt });
+        return quantumPostcard({
+            state: check.state,
+            type: ADDRESS_TEXT.figures[address.type],
+            checkedAt,
+            sinceYear: certainYear(keySince(check.state, history)),
+        });
     };
     const share = bindShareBar(root, {
         postcard,
@@ -108,8 +145,129 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
         },
     });
 
-    function scene(state: Extract<SceneData, { id: 'quantum' }>['state']): Extract<SceneData, { id: 'quantum' }> {
-        return { id: 'quantum', state, labels: QUANTUM_TEXT.picture };
+    function scene(
+        state: Extract<SceneData, { id: 'quantum' }>['state'],
+        since: KeySince | null = null,
+    ): Extract<SceneData, { id: 'quantum' }> {
+        const labels = QUANTUM_TEXT.picture;
+        const year = certainYear(since);
+        const moves = history?.moves ?? [];
+        const times = moves.map((move) => move.time);
+        return {
+            id: 'quantum',
+            state,
+            labels: { ...labels, keyOnChain: year === null ? labels.onChain : labels.onChainSince(year) },
+            history:
+                history && moves.length > 0
+                    ? {
+                          moves: moves.map((move) => ({ time: move.time, spent: move.spent })),
+                          since: since === null || since.certainty === 'before' ? null : since.time,
+                          labels: {
+                              title: labels.history(formatWhole(moves.length), history.complete),
+                              from: formatShortDay(Math.min(...times) * 1000),
+                              to: formatShortDay(Math.max(...times) * 1000),
+                              since: labels.sinceMark,
+                              spent: labels.spent,
+                              received: labels.received,
+                          },
+                      }
+                    : undefined,
+        };
+    }
+
+    function span(text: string, className: string): HTMLSpanElement {
+        const node = document.createElement('span');
+        node.className = className;
+        node.textContent = text;
+        return node;
+    }
+
+    /** The type and where its key stands, as a badge under the field. */
+    function showType(found: Address): void {
+        const byType = keyCheck(found.type, stats).state;
+        const items = [
+            span('', `key-type__dot key-type__dot--${byType}`),
+            span(QUANTUM_TEXT.badge[found.type], 'key-type__name'),
+            span(QUANTUM_TEXT.badgeKey[byType], 'key-type__key'),
+        ];
+        if (found.network !== 'mainnet') items.push(span(QUANTUM_TEXT.testnet, 'key-type__net'));
+        typeBadge.replaceChildren(...items);
+        typeBadge.hidden = false;
+    }
+
+    /** The address in its parts, with the hash of the key, or the key itself, marked. */
+    function showParts(found: Address): void {
+        const marked = found.encoding === 'base58check' ? 'body' : 'program';
+        const kind = found.type === 'p2tr' ? 'key' : found.type === 'future' ? 'future' : 'hash';
+        partsText.replaceChildren(
+            ...found.parts.map((part) =>
+                span(
+                    found.text.slice(part.start, part.end),
+                    `part part--${part.role}${part.role === marked ? ` quantum-mark quantum-mark--${kind}` : ''}`,
+                ),
+            ),
+        );
+        const note =
+            found.type === 'p2tr'
+                ? QUANTUM_TEXT.parts.key
+                : found.type === 'future'
+                  ? QUANTUM_TEXT.parts.future
+                  : found.encoding === 'base58check'
+                    ? QUANTUM_TEXT.parts.mixed(found.type === 'p2sh' ? 'script' : 'key')
+                    : found.type === 'p2wsh'
+                      ? QUANTUM_TEXT.parts.hashScript(found.programBytes)
+                      : QUANTUM_TEXT.parts.hashKey(found.programBytes);
+        partsNote.textContent = note;
+        parts.hidden = false;
+    }
+
+    function stat(name: string, value: HTMLElement[], kind: string): HTMLDivElement {
+        const item = document.createElement('div');
+        item.className = `quantum-stats__item quantum-stats__item--${kind}`;
+        const term = document.createElement('dt');
+        term.textContent = name;
+        const data = document.createElement('dd');
+        data.append(...value);
+        item.append(term, data);
+        return item;
+    }
+
+    /** Once the chain is read: when the key went on chain, and how often the address received and spent. */
+    function showHistory(found: Address): KeySince | null {
+        frame?.toggleAttribute('data-history', history !== null && history.moves.length > 0);
+        const check = keyCheck(found.type, stats);
+        const since = keySince(check.state, history);
+        sinceLine.hidden = since === null && !historyPending;
+        sinceLine.classList.toggle('quantum-since--waiting', historyPending);
+        if (historyPending) sinceLine.textContent = QUANTUM_TEXT.readingHistory;
+        else if (since) {
+            const date = formatShortDay(since.time * 1000);
+            const words = QUANTUM_TEXT.since;
+            sinceLine.textContent =
+                check.state === 'revealed'
+                    ? since.certainty === 'first'
+                        ? words.revealed(date)
+                        : since.certainty === 'earliest'
+                          ? words.revealedEarlier(date)
+                          : words.revealedBefore(date)
+                    : since.certainty === 'first'
+                      ? words.shown(date)
+                      : words.shownEarlier(date);
+        }
+        statsList.hidden = stats === null;
+        if (stats) {
+            const words = QUANTUM_TEXT.stats;
+            const counted = (count: number) => [
+                span(formatWhole(count), 'quantum-stats__number'),
+                span(words.times(count === 1), 'quantum-stats__unit'),
+            ];
+            statsList.replaceChildren(
+                stat(words.received, counted(stats.receivedCount), 'received'),
+                stat(words.spent, counted(stats.spentCount), stats.spentCount > 0 ? 'spent' : 'none'),
+                stat(words.holds, [span(formatBtcExact(stats.balance), 'quantum-stats__number')], 'holds'),
+            );
+        }
+        return since;
     }
 
     function show(answer: Answer): void {
@@ -133,7 +291,7 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
     function answerFor(found: Address): Answer {
         const check = keyCheck(found.type, stats);
         const waiting = check.spendWaiting ? ` ${QUANTUM_TEXT.waiting}` : '';
-        const testnet = found.network === 'mainnet' ? '' : ` ${QUANTUM_TEXT.testnet}`;
+        const testnet = found.network === 'mainnet' ? '' : ` ${QUANTUM_TEXT.testnetNote}`;
         const figureText = QUANTUM_TEXT.figures[check.state];
         switch (check.state) {
             case 'unknown':
@@ -165,7 +323,7 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
                     ? {
                           figure: figureText,
                           headline: QUANTUM_TEXT.shown.headline,
-                          detail: `${check.exposed ? QUANTUM_TEXT.shown.detail(amount(check.exposed)) : QUANTUM_TEXT.shown.empty}${waiting}`,
+                          detail: `${check.exposed ? QUANTUM_TEXT.shown.detail(amount(check.exposed)) : stats?.received === 0 ? QUANTUM_TEXT.shown.unused : QUANTUM_TEXT.shown.empty}${waiting}`,
                       }
                     : {
                           figure: figureText,
@@ -176,26 +334,36 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
     }
 
     function resetLookup(): void {
-        lookup?.abort();
+        reading?.abort();
+        reading = null;
         lookup = null;
+        historyPending = false;
         stats = null;
         checkedAt = null;
+        history = null;
+        sinceLine.hidden = true;
+        statsList.hidden = true;
         lookupStatus.hidden = true;
         lookupStatus.textContent = '';
-        lookupButton.textContent = QUANTUM.lookUp;
+        lookupLabel.textContent = QUANTUM.lookUp;
     }
 
     function render(): void {
         const found = address;
         const mainnet = found?.network === 'mainnet' && found.type !== 'future';
         lookupButton.disabled = !mainnet || lookup !== null;
+        explorer.hidden = !mainnet;
+        if (found && mainnet) explorer.href = explorerUrl(found.text);
         if (!found) {
             share.setEnabled(false);
             return;
         }
         const check = keyCheck(found.type, stats);
         show(answerFor(found));
-        picture.set(scene(check.state), QUANTUM_TEXT.captions[check.state]);
+        showType(found);
+        showParts(found);
+        const since = showHistory(found);
+        picture.set(scene(check.state, since), QUANTUM_TEXT.captions[check.state]);
         source.textContent = QUANTUM_TEXT.source(checkedAt === null ? null : formatUtcStamp(checkedAt));
         share.setEnabled(check.state !== 'unknown');
         share.refresh();
@@ -205,6 +373,10 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
         address = null;
         resetLookup();
         lookupButton.disabled = true;
+        explorer.hidden = true;
+        typeBadge.hidden = true;
+        parts.hidden = true;
+        frame?.removeAttribute('data-history');
         share.setEnabled(false);
         source.textContent = QUANTUM.sourceIdle;
         picture.set(scene('empty'), PICTURE.quantumEmpty);
@@ -261,21 +433,35 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
         if (!found || lookupButton.disabled) return;
         resetLookup();
         const controller = new AbortController();
+        reading = controller;
         lookup = controller;
         lookupButton.disabled = true;
-        lookupButton.textContent = QUANTUM_TEXT.checking;
+        lookupLabel.textContent = QUANTUM_TEXT.checking;
+        let next: ChainStats | null = null;
         try {
-            const next = await fetchChainStats(window.fetch.bind(window), found.text, controller.signal);
-            if (lookup !== controller) return;
-            stats = next;
-            checkedAt = Date.now();
+            next = await fetchChainStats(window.fetch.bind(window), found.text, controller.signal);
         } catch {
-            if (lookup !== controller) return;
+            if (reading !== controller) return;
             lookupStatus.hidden = false;
             lookupStatus.textContent = QUANTUM_TEXT.failed;
         }
+        if (reading !== controller) return;
         lookup = null;
-        lookupButton.textContent = QUANTUM.lookUp;
+        lookupLabel.textContent = QUANTUM.lookUp;
+        stats = next;
+        checkedAt = next === null ? null : Date.now();
+        historyPending = next !== null && (next.sent > 0 || (found.type === 'p2tr' && next.received > 0));
+        render();
+        if (!next || !historyPending) return;
+        const read = await fetchAddressHistory(
+            window.fetch.bind(window),
+            found.text,
+            next.txCount,
+            controller.signal,
+        ).catch(() => null);
+        if (reading !== controller) return;
+        history = read;
+        historyPending = false;
         render();
     }
 
@@ -290,7 +476,12 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
         await analyse();
     }
 
-    const onSubmit = (event: SubmitEvent) => event.preventDefault();
+    const onSubmit = (event: SubmitEvent) => {
+        event.preventDefault();
+        analyse()
+            .then(check)
+            .catch(() => {});
+    };
     form.addEventListener('submit', onSubmit);
     input.addEventListener('input', () => {
         analyse().catch(() => {});
@@ -316,7 +507,7 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
 
     return () => {
         sequence += 1;
-        lookup?.abort();
+        reading?.abort();
         window.clearTimeout(settleTimer);
         form.removeEventListener('submit', onSubmit);
         share.dispose();

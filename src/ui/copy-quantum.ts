@@ -9,6 +9,65 @@ export const QUANTUM_TEXT = {
         invalid: 'Not valid',
         xpub: 'xpub',
     },
+    badge: {
+        p2pkh: 'Legacy · P2PKH',
+        p2sh: 'Script · P2SH',
+        p2wpkh: 'Native SegWit · P2WPKH',
+        p2wsh: 'SegWit script · P2WSH',
+        p2tr: 'Taproot · P2TR',
+        future: 'Future SegWit',
+    },
+    badgeKey: {
+        hidden: 'key behind a hash',
+        shown: 'key in the address',
+        revealed: 'key revealed by a spend',
+        unknown: 'no rules yet',
+    },
+    testnet: 'Test network',
+    parts: {
+        label: 'Inside the address',
+        hashKey: (bytes: number) =>
+            `Marked: a ${bytes}-byte hash of the public key. The key itself is not in the address.`,
+        hashScript: (bytes: number) =>
+            `Marked: a ${bytes}-byte hash of the script. The keys in it stay off chain until it spends.`,
+        key: 'Marked: the public key itself, 32 bytes. Anyone can read it.',
+        mixed: (what: string) =>
+            `The hash of the ${what} is mixed into these characters with a checksum, so it has no place of its own.`,
+        future: 'A program for a SegWit version that has no rules yet.',
+    },
+    since: {
+        revealed: (date: string) => `Key on chain since ${date}, when the address first spent.`,
+        revealedEarlier: (date: string) =>
+            `Key on chain since ${date} or earlier: the oldest spend among its most recent transactions.`,
+        revealedBefore: (date: string) =>
+            `Key on chain since before ${date}: the address spent before its most recent transactions.`,
+        shown: (date: string) => `Key on chain since ${date}, when the address first received coins.`,
+        shownEarlier: (date: string) =>
+            `Key on chain since ${date} or earlier: the oldest of its most recent transactions.`,
+    },
+    stats: {
+        received: 'Received coins',
+        spent: 'Spent',
+        holds: 'Holds now',
+        times: (one: boolean) => (one ? 'time' : 'times'),
+    },
+    keys: {
+        toggle: 'What are these keys?',
+        items: [
+            {
+                name: 'Private key',
+                text: 'The secret that signs, and so spends, the coins. Whoever has it owns them. Never share it or type it into a website.',
+            },
+            {
+                name: 'Public key',
+                text: 'Made from the private key and safe to show. Anyone can use it to check a signature, but not to make one. Working back from it to the private key is what a big quantum computer could do.',
+            },
+            {
+                name: 'Address',
+                text: 'What you give out to receive coins. For most types it is a short hash of the public key, so the key itself stays off chain until the address spends.',
+            },
+        ],
+    },
     hiddenByType: {
         headline: 'This kind of address keeps its public key hidden until it spends.',
         detail: 'Only a hash of the key is in the address. Check it on chain to see whether it has spent before.',
@@ -34,13 +93,14 @@ export const QUANTUM_TEXT = {
         headline: 'A Taproot address shows its public key: the address is the key.',
         detail: (exposed: string) => `${exposed} is behind a key anyone can see.`,
         empty: 'It is empty, so nothing sits behind that key now.',
+        unused: 'Nobody has sent coins to it yet, so nothing sits behind that key.',
     },
     unknown: {
         headline: 'This is a SegWit version that has no rules yet.',
         detail: 'Nobody can say how its key will be used. Do not send coins to it.',
     },
     waiting: 'A spend from this address is waiting to confirm, which puts its key on chain now.',
-    testnet:
+    testnetNote:
         'This is a test network address. The answer comes from its type; only mainnet addresses can be checked on chain.',
     xpub: {
         headline: 'An extended public key shows every public key in a wallet.',
@@ -48,6 +108,7 @@ export const QUANTUM_TEXT = {
     },
     lightning: 'A Lightning invoice is not an address, so it has no key to check.',
     checking: 'Asking mempool.space…',
+    readingHistory: 'Reading its transactions for the date…',
     failed: 'mempool.space did not answer. Try again in a minute.',
     source: (stamp: string | null) =>
         stamp === null
@@ -60,6 +121,11 @@ export const QUANTUM_TEXT = {
         never: 'never shared',
         hidden: 'hidden',
         onChain: 'on chain',
+        onChainSince: (year: string) => `on chain since ${year}`,
+        history: (count: string, all: boolean) => (all ? `All ${count} transactions` : `Last ${count} transactions`),
+        spent: 'spent',
+        received: 'received',
+        sinceMark: 'key on chain',
         isKey: 'is the key',
         need: 'What a quantum computer would need',
         behind: 'Hidden behind the hash',

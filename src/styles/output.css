@@ -109,6 +109,25 @@
     font-size: var(--step-body);
 }
 
+.button--lookup {
+    width: 100%;
+    min-height: 3.25rem;
+    border: 1.5px solid var(--btc);
+    background: transparent;
+    color: var(--btc);
+    font-size: var(--step-body);
+}
+
+.button__mark {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
 .button:disabled,
 .button[aria-disabled="true"] {
     border-color: var(--edge);
@@ -124,6 +143,11 @@
 @media (hover: hover) {
     .button:not(:disabled):not([aria-disabled="true"]):hover {
         border-color: var(--ink);
+    }
+
+    .button.button--lookup:not(:disabled):not([aria-disabled="true"]):hover {
+        border-color: var(--btc);
+        background: color-mix(in srgb, var(--btc) 14%, transparent);
     }
 }
 
