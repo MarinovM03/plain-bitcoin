@@ -10,7 +10,13 @@ import { html, type SafeHtml } from './html.ts';
 import { renderLeft } from './left-view.ts';
 import { infoPanel, moreOptions, pictureFrame, resultBlock, shareSection, sourceLine } from './output.ts';
 import { renderPowerDetail, renderPowerInputs, renderPowerMore, renderPowerYears } from './power-view.ts';
-import { renderQuantumCheck, renderQuantumDetail, renderQuantumInputs, renderQuantumMore } from './quantum-view.ts';
+import {
+    renderQuantumCheck,
+    renderQuantumDetail,
+    renderQuantumInputs,
+    renderQuantumKeys,
+    renderQuantumMore,
+} from './quantum-view.ts';
 import { renderStackDetail, renderStackInputs, renderStackKeep, renderStackMore } from './stack-view.ts';
 
 type CalculatorId = Exclude<ToolId, 'miner' | 'halving' | 'tx' | 'left' | 'convert' | 'block' | 'difficulty'>;
@@ -29,6 +35,7 @@ interface Calculator {
     caption: string;
     head?: { title: string; key?: SafeHtml };
     afterResult?: SafeHtml;
+    inPicture?: SafeHtml;
     below?: SafeHtml;
 }
 
@@ -104,6 +111,7 @@ function calculator(id: CalculatorId): Calculator {
                 caption: PICTURE.quantumEmpty,
                 head: { title: PICTURE.quantumTitle },
                 afterResult: renderQuantumCheck(),
+                inPicture: renderQuantumKeys(),
             };
     }
 }
@@ -143,7 +151,7 @@ function renderCalculator(id: CalculatorId): SafeHtml {
         })}
         ${parts.afterResult ?? ''}
         ${infoPanel(id)}
-        ${pictureFrame(parts.caption, parts.head)}
+        ${pictureFrame(parts.caption, parts.head, parts.inPicture)}
         ${parts.below ?? ''}
         ${shareSection()}
         <form class="tool__more" novalidate>${moreOptions(...parts.more)}</form>`,

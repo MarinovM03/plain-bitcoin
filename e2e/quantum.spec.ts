@@ -97,7 +97,10 @@ test('an address that spent before and still holds coins has its key revealed', 
     await expect(page.locator('#quantum-since')).toHaveText(
         QUANTUM_TEXT.since.revealed(formatShortDay(SPENT_AT * 1000)),
     );
-    await expect(page.locator('#quantum-history')).toHaveText(QUANTUM_TEXT.history('3', '1', [false, true]));
+    const stats = page.locator('#quantum-stats');
+    await expect(stats.locator('.quantum-stats__item--received')).toHaveText(`${QUANTUM_TEXT.stats.received}3times`);
+    await expect(stats.locator('.quantum-stats__item--spent')).toHaveText(`${QUANTUM_TEXT.stats.spent}1time`);
+    await expect(stats.locator('.quantum-stats__item--holds')).toHaveText(`${QUANTUM_TEXT.stats.holds}0.0005 BTC`);
     await expect(page.locator('.picture')).toHaveAttribute('data-summary', 'state=revealed;exposed=true;moves=3');
     await expect(page.locator('.picture')).toHaveAttribute('data-history', '');
     await expect(page.locator('#picture-plot')).toContainText(QUANTUM_TEXT.picture.history('3', true));
@@ -106,6 +109,53 @@ test('an address that spent before and still holds coins has its key revealed', 
         `https://mempool.space/api/address/${SEGWIT}`,
         `https://mempool.space/api/address/${SEGWIT}/txs/chain`,
     ]);
+});
+
+test('shows the numbers at once and dates the key when the transactions arrive', async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    await page.route(/^https:\/\/mempool\.space\/api\/address\//, async (route) => {
+        const history = route.request().url().includes('/txs/chain');
+        if (history) await held;
+        await route.fulfill({
+            json: history ? MOVES : { chain_stats: side(90_000, 40_000, 3), mempool_stats: side(0, 0, 0) },
+            headers: { 'access-control-allow-origin': '*' },
+        });
+    });
+    await page.getByLabel(ADDRESS.field).fill(SEGWIT);
+    await page.getByRole('button', { name: QUANTUM.lookUp }).click();
+    await expect(page.locator('#quantum-stats')).toBeVisible();
+    await expect(page.locator('#tool-result-figure')).toHaveText(QUANTUM_TEXT.figures.revealed);
+    await expect(page.locator('#quantum-since')).toHaveText(QUANTUM_TEXT.readingHistory);
+    await expect(page.getByRole('button', { name: QUANTUM.lookUp })).toBeEnabled();
+    release();
+    await expect(page.locator('#quantum-since')).toHaveText(
+        QUANTUM_TEXT.since.revealed(formatShortDay(SPENT_AT * 1000)),
+    );
+    await expect(page.locator('.picture')).toHaveAttribute('data-summary', 'state=revealed;exposed=true;moves=3');
+});
+
+test('Enter checks on chain, and an unused Taproot address says nothing has been sent to it', async ({ page }) => {
+    await fakeAddress(page, side(0, 0, 0));
+    const field = page.getByLabel(ADDRESS.field);
+    await field.fill(TAPROOT);
+    await field.press('Enter');
+    await expect(page.locator('#tool-result-detail')).toHaveText(QUANTUM_TEXT.shown.unused);
+    await expect(page.locator('#quantum-stats .quantum-stats__item--none')).toBeVisible();
+    const explorer = page.locator('#quantum-explorer');
+    await expect(explorer).toHaveAttribute('href', `https://mempool.space/address/${TAPROOT}`);
+    await expect(explorer).toHaveAttribute('target', '_blank');
+});
+
+test('explains the three keys behind a toggle under the picture', async ({ page }) => {
+    const toggle = page.locator('#quantum-keys summary');
+    await expect(toggle).toHaveText(QUANTUM_TEXT.keys.toggle);
+    const first = QUANTUM_TEXT.keys.items[0];
+    await expect(page.getByText(first.text)).toBeHidden();
+    await toggle.click();
+    await expect(page.getByText(first.text)).toBeVisible();
 });
 
 test('names the address type and marks where the key or its hash sits', async ({ page }) => {

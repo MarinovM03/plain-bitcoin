@@ -45,8 +45,29 @@ export const QUANTUM_TEXT = {
         shownEarlier: (date: string) =>
             `Key on chain since ${date} or earlier: the oldest of its most recent transactions.`,
     },
-    history: (received: string, spent: string, one: [boolean, boolean]) =>
-        `Received coins ${received} ${one[0] ? 'time' : 'times'}, spent ${spent} ${one[1] ? 'time' : 'times'}.`,
+    stats: {
+        received: 'Received coins',
+        spent: 'Spent',
+        holds: 'Holds now',
+        times: (one: boolean) => (one ? 'time' : 'times'),
+    },
+    keys: {
+        toggle: 'What are these keys?',
+        items: [
+            {
+                name: 'Private key',
+                text: 'The secret that signs, and so spends, the coins. Whoever has it owns them. Never share it or type it into a website.',
+            },
+            {
+                name: 'Public key',
+                text: 'Made from the private key and safe to show. Anyone can use it to check a signature, but not to make one. Working back from it to the private key is what a big quantum computer could do.',
+            },
+            {
+                name: 'Address',
+                text: 'What you give out to receive coins. For most types it is a short hash of the public key, so the key itself stays off chain until the address spends.',
+            },
+        ],
+    },
     hiddenByType: {
         headline: 'This kind of address keeps its public key hidden until it spends.',
         detail: 'Only a hash of the key is in the address. Check it on chain to see whether it has spent before.',
@@ -72,6 +93,7 @@ export const QUANTUM_TEXT = {
         headline: 'A Taproot address shows its public key: the address is the key.',
         detail: (exposed: string) => `${exposed} is behind a key anyone can see.`,
         empty: 'It is empty, so nothing sits behind that key now.',
+        unused: 'Nobody has sent coins to it yet, so nothing sits behind that key.',
     },
     unknown: {
         headline: 'This is a SegWit version that has no rules yet.',
@@ -86,6 +108,7 @@ export const QUANTUM_TEXT = {
     },
     lightning: 'A Lightning invoice is not an address, so it has no key to check.',
     checking: 'Asking mempool.space…',
+    readingHistory: 'Reading its transactions for the date…',
     failed: 'mempool.space did not answer. Try again in a minute.',
     source: (stamp: string | null) =>
         stamp === null
