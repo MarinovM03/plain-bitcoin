@@ -99,8 +99,10 @@ for (const route of ['power', 'dca', 'stack', 'fees', 'block', 'difficulty', 'qu
         expect(await table.getByRole('row').count()).toBeGreaterThan(2);
         await expect(table.getByRole('columnheader').first()).not.toBeEmpty();
         await expect(table.getByRole('rowheader').first()).not.toBeEmpty();
-        const box = await page.locator('.picture__data').boundingBox();
-        expect(box?.width).toBeLessThanOrEqual(1);
+        // The table is rebuilt on every repaint of the picture, so it is measured once a live copy holds still.
+        await expect
+            .poll(async () => (await page.locator('.picture__data').boundingBox())?.width ?? Number.NaN)
+            .toBeLessThanOrEqual(1);
     });
 }
 
