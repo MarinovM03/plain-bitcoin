@@ -1,6 +1,7 @@
-import { NeutralToneMapping, WebGLRenderer } from 'three';
+import { NeutralToneMapping, PCFShadowMap, Raycaster, Vector2, Vector3, WebGLRenderer } from 'three';
 import { TOKENS } from '../styles/tokens.ts';
-import type { Handle, MachineId, Stage, ViewOptions } from './bus.ts';
+import { type Handle, type MachineId, PART_EVENT, type Stage, type ViewOptions } from './bus.ts';
+import { type ShadowLevel, setShadowLevel, shadowLevelFor } from './kit.ts';
 import type { Machine, MachineFactory } from './machine.ts';
 import { detectMode, forcedMode, isSoftwareRenderer } from './tier.ts';
 
@@ -20,9 +21,12 @@ const SAMPLE_FRAMES = 90;
 const DRAG_TURN = Math.PI * 0.6;
 /** A drag turns a scene this far either way at most, so it can be looked around but never lost. */
 const MAX_TURN = 0.75;
+/** A press that moves further than this many CSS pixels is a drag, not a tap. */
+const TAP_SLOP = 6;
 
 interface Slot {
     element: HTMLElement;
+    pins: HTMLElement[];
     page: boolean;
     machine: Machine<unknown> | null;
     input: unknown;
@@ -60,20 +64,49 @@ function idle(): Promise<void> {
     });
 }
 
+const ray = new Raycaster();
+const rayPoint = new Vector2();
+
+/** The named part under a point of the screen, nearest first, or null. */
+function partAt(slot: Slot, clientX: number, clientY: number): string | null {
+    const parts = slot.machine?.parts;
+    if (!slot.page || !slot.machine || !parts) return null;
+    const rect = slot.element.getBoundingClientRect();
+    rayPoint.set(((clientX - rect.left) / rect.width) * 2 - 1, 1 - ((clientY - rect.top) / rect.height) * 2);
+    ray.setFromCamera(rayPoint, slot.machine.camera);
+    let nearest: string | null = null;
+    let distance = Number.POSITIVE_INFINITY;
+    for (const [name, objects] of Object.entries(parts)) {
+        const hit = ray.intersectObjects(objects as never, true)[0];
+        if (hit && hit.distance < distance) {
+            distance = hit.distance;
+            nearest = name;
+        }
+    }
+    return nearest;
+}
+
 function bindPointer(slot: Slot): () => void {
     let dragFrom: number | null = null;
     let turnFrom = 0;
+    let pressX = 0;
+    let pressY = 0;
     const element = slot.element;
     const move = (event: PointerEvent) => {
         const rect = element.getBoundingClientRect();
         slot.target.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
         slot.target.y = 1 - ((event.clientY - rect.top) / rect.height) * 2;
+        if (event.pointerType === 'mouse' && dragFrom === null && event.target === element) {
+            element.toggleAttribute('data-over-part', partAt(slot, event.clientX, event.clientY) !== null);
+        }
         if (dragFrom === null) return;
         const turn = turnFrom + ((event.clientX - dragFrom) / rect.width) * DRAG_TURN;
         slot.turnTarget = Math.max(-MAX_TURN, Math.min(MAX_TURN, turn));
     };
     const down = (event: PointerEvent) => {
-        if (!slot.page) return;
+        if (!slot.page || event.target !== element) return;
+        pressX = event.clientX;
+        pressY = event.clientY;
         dragFrom = event.clientX;
         turnFrom = slot.turnTarget;
         element.setPointerCapture(event.pointerId);
@@ -84,19 +117,45 @@ function bindPointer(slot: Slot): () => void {
     const leave = () => {
         slot.target.x = 0;
         slot.target.y = 0;
+        element.removeAttribute('data-over-part');
+    };
+    const tap = (event: MouseEvent) => {
+        if (!slot.page || !slot.machine?.parts || event.target !== element) return;
+        if (Math.hypot(event.clientX - pressX, event.clientY - pressY) > TAP_SLOP) return;
+        const part = partAt(slot, event.clientX, event.clientY);
+        element.dispatchEvent(new CustomEvent<string | null>(PART_EVENT, { detail: part }));
     };
     element.addEventListener('pointermove', move);
     element.addEventListener('pointerdown', down);
     element.addEventListener('pointerup', up);
     element.addEventListener('pointercancel', up);
     element.addEventListener('pointerleave', leave);
+    element.addEventListener('click', tap);
     return () => {
         element.removeEventListener('pointermove', move);
         element.removeEventListener('pointerdown', down);
         element.removeEventListener('pointerup', up);
         element.removeEventListener('pointercancel', up);
         element.removeEventListener('pointerleave', leave);
+        element.removeEventListener('click', tap);
     };
+}
+
+const pinPoint = new Vector3();
+
+/** Keeps each label the page placed in a box on its named point in the scene, as CSS custom properties. */
+function placePins(pins: readonly HTMLElement[], machine: Machine<unknown>, width: number, height: number): void {
+    for (const pin of pins) {
+        const anchor = machine.anchors?.[pin.dataset.anchor ?? ''];
+        if (!anchor) continue;
+        pinPoint.copy(anchor).project(machine.camera);
+        const x = (pinPoint.x * 0.5 + 0.5) * width;
+        const y = (-pinPoint.y * 0.5 + 0.5) * height;
+        const inside = pinPoint.z < 1 && x >= 0 && x <= width && y >= 0 && y <= height;
+        pin.style.setProperty('--pin-x', `${x.toFixed(1)}px`);
+        pin.style.setProperty('--pin-y', `${y.toFixed(1)}px`);
+        pin.toggleAttribute('data-off', !inside);
+    }
 }
 
 /**
@@ -114,6 +173,8 @@ export function runStage(): Stage | null {
     document.body.prepend(canvas);
     const renderer = new WebGLRenderer({ canvas, context: gl, antialias: true });
     renderer.toneMapping = NeutralToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFShadowMap;
     renderer.autoClear = false;
     renderer.setClearColor(TOKENS.void, 1);
     const parallel = renderer.extensions.has('KHR_parallel_shader_compile');
@@ -122,6 +183,7 @@ export function runStage(): Stage | null {
     const phone = window.matchMedia('(pointer: coarse)').matches;
     const slots = new Set<Slot>();
     let scale = 0;
+    let shadows: ShadowLevel = shadowLevelFor(0, phone);
     let width = 0;
     let height = 0;
     let raf = 0;
@@ -156,6 +218,11 @@ export function runStage(): Stage | null {
         if (average > SLOW_FRAME_SECONDS && scale < SCALES.length - 1 && forcedMode() !== 'scene') {
             scale += 1;
             resize();
+            const next = shadowLevelFor(scale, phone);
+            if (next !== shadows) {
+                shadows = next;
+                for (const slot of slots) if (slot.machine) setShadowLevel(slot.machine.scene, shadows);
+            }
         }
     }
 
@@ -191,7 +258,10 @@ export function runStage(): Stage | null {
             const bottom = Math.round(height - rect.bottom);
             renderer.setViewport(left, bottom, Math.round(rect.width), Math.round(rect.height));
             renderer.setScissor(left, bottom, Math.round(rect.width), Math.round(rect.height));
+            renderer.toneMapping = machine.scene.userData.toneMapping ?? NeutralToneMapping;
+            renderer.toneMappingExposure = machine.scene.userData.exposure ?? 1;
             renderer.render(machine.scene, machine.camera);
+            if (slot.pins.length > 0 && machine.anchors) placePins(slot.pins, machine, rect.width, rect.height);
             slot.dirty = false;
             drew += 1;
         }
@@ -249,6 +319,7 @@ export function runStage(): Stage | null {
         add(element, id, input, options: ViewOptions): Handle {
             const slot: Slot = {
                 element,
+                pins: [...element.querySelectorAll<HTMLElement>('[data-anchor]')],
                 page: options.page === true,
                 machine: null,
                 input,
@@ -271,6 +342,7 @@ export function runStage(): Stage | null {
                         await idle();
                         if (!slots.has(slot)) return;
                         const machine = (factory as MachineFactory<unknown>)(slot.input, slot.page);
+                        setShadowLevel(machine.scene, shadows);
                         // Programs compile in the background, so no frame stops to build them.
                         if (parallel) await renderer.compileAsync(machine.scene, machine.camera).catch(() => {});
                         else {

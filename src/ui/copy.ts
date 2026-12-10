@@ -543,7 +543,7 @@ export const NOSCRIPT = {
 } as const;
 
 export const MINER = {
-    lead: 'Your device hashes the newest real block, exactly the way miners do. Every spark in the well is one of your hashes. The deeper it lands, the more zero bits it starts with.',
+    lead: 'Your device hashes the newest real block, exactly the way miners do. The rig runs only while you hash, and the block beside it fills as your best hash gets closer to the target.',
     resultLabel: 'Your best hash',
     zeroBits: 'zero bits',
     none: 'Press Start',
@@ -556,7 +556,7 @@ export const MINER = {
         odds: 'Alone at your speed, one block every',
     },
     bestHash: 'Your best hash so far',
-    sparks: 'Each spark is a real hash. At full speed one spark stands for many; every hash 12 zero bits or deeper gets its own.',
+    sparks: 'The screen on the rig counts your real hashes. The block fills by your best zero bits out of the bits the network needs, and fills all the way once you check the real block.',
     loading: 'Reading the newest block header from mempool.space.',
     howHeading: 'How it works',
     steps: [
@@ -578,7 +578,7 @@ export const MINER = {
         {
             id: 'target',
             title: 'Hit the target',
-            body: 'A block only counts if its hash is below a target, so it has to start with a long run of zero bits. Half of all hashes start with one zero bit, a quarter with two, and so on. The orange ring is the depth the network needs today.',
+            body: 'A block only counts if its hash is below a target, so it has to start with a long run of zero bits. Half of all hashes start with one zero bit, a quarter with two, and so on. The screen on the rig shows how many the network needs today.',
         },
         {
             id: 'network',

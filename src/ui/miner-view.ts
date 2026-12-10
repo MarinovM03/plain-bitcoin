@@ -37,7 +37,7 @@ function step(item: (typeof MINER.steps)[number], index: number): SafeHtml {
 
 /**
  * The miner's page: the well fills one side of the screen and stays put while the words scroll beside it. The
- * answer and the Start button sit above the fold; the how-it-works steps follow and turn the camera as they pass.
+ * answer and the Start button sit above the fold; the how-it-works steps follow.
  */
 export function renderMiner(): SafeHtml {
     return html`<article class="machine machine--miner">

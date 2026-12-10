@@ -8,8 +8,10 @@ export interface MinerInput {
     readonly real: number | null;
     /** How many fresh hashes landed at each depth since the last hand-over. */
     readonly tally: readonly number[] | null;
-    /** How far the camera has gone down the shaft, 0 at the top to 1 at the target ring. */
-    readonly dive: number;
+    /** The part the person picked, lit from above; null for none. */
+    readonly focus: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card; the scene rises above it. */
+    readonly room: number;
 }
 
 export interface SatsInput {
@@ -61,6 +63,9 @@ export interface MachineInputs {
 }
 
 export type MachineId = keyof MachineInputs;
+
+/** Sent on a machine's page box when a tap lands: `detail` names the part it hit, or is null for empty space. */
+export const PART_EVENT = 'scene-part';
 
 export interface ViewOptions {
     /** A machine's own page: bigger detail and the pointer turns it. A gallery tile only drifts. */

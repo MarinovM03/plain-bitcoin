@@ -209,10 +209,10 @@ function hashOnTile(slot: HTMLElement, view: View<'miner'>, onCount: (count: num
             nonce = (nonce + 1) >>> 0;
         }
         count += HASHES_PER_TICK;
-        view.set({ needed, best, real: null, tally, dive: 0 });
+        view.set({ needed, best, real: null, tally, focus: null, room: 0 });
         onCount(count);
     }, HASH_TICK_MS);
-    view.set({ needed, best, real: null, tally: null, dive: 0 });
+    view.set({ needed, best, real: null, tally: null, focus: null, room: 0 });
     return () => {
         observer.disconnect();
         window.clearInterval(timer);
@@ -382,7 +382,7 @@ export function mountHome(root: HTMLElement, site: string): () => void {
     const queue = queueSlot ? attach(queueSlot, 'queue', queueInput()) : null;
     const minerSlot = slot('miner');
     const miner = minerSlot
-        ? attach(minerSlot, 'miner', { needed: 79, best: -1, real: null, tally: null, dive: 0 })
+        ? attach(minerSlot, 'miner', { needed: 79, best: -1, real: null, tally: null, focus: null, room: 0 })
         : null;
     for (const view of [wall, halving, queue, sats, miner]) if (view) views.push(view as View<MachineId>);
 

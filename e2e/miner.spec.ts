@@ -61,16 +61,56 @@ test('offline, the saved block is ready at once instead of after the wait for a 
     );
 });
 
-test('the scene box is hidden from assistive tech and the canvas never takes a pointer', async ({ page }) => {
+test('without a live scene the box is hidden from assistive tech and the canvas never takes a pointer', async ({
+    page,
+}) => {
     await fakeHeaderApi(page);
-    await page.goto('/miner');
+    await page.goto('/miner?hero=still');
     const stage = page.locator('.machine__stage');
     await expect(stage).toHaveAttribute('aria-hidden', 'true');
-    await expect(stage.locator('a, button, [tabindex]')).toHaveCount(0);
+    await expect(stage.getByRole('button')).toHaveCount(0);
     const canvas = page.locator('canvas.stage-canvas');
     if ((await canvas.count()) > 0) {
         await expect(canvas).toHaveCSS('position', 'fixed');
         await expect(canvas).toHaveCSS('pointer-events', 'none');
         await expect(canvas).toHaveAttribute('aria-hidden', 'true');
     }
+});
+
+test('each part of the live scene opens what it does, from its label, a tap on it, or the keyboard', async ({
+    page,
+}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    await fakeHeaderApi(page);
+    await page.goto('/miner?hero=scene');
+    const stage = page.getByRole('group', { name: MINER_TEXT.sceneLabel });
+    await expect(stage).toBeVisible({ timeout: 15_000 });
+    const card = page.locator('#miner-part');
+    const device = stage.getByRole('button', { name: MINER_TEXT.pins.rig });
+    const block = stage.getByRole('button', { name: MINER_TEXT.pins.block });
+    await expect(stage.getByRole('button', { name: MINER_TEXT.pins.tray })).toBeVisible();
+
+    await device.click();
+    await expect(device).toHaveAttribute('aria-expanded', 'true');
+    await expect(card.getByRole('heading', { name: MINER_TEXT.pins.rig })).toBeVisible();
+    await expect(card).toContainText(MINER_TEXT.parts.rig[0]);
+    await expect(card).toContainText(MINER_TEXT.rigIdle);
+    await page.keyboard.press('Escape');
+    await expect(card).toBeHidden();
+    await expect(device).toHaveAttribute('aria-expanded', 'false');
+
+    const pin = await block.boundingBox();
+    if (!pin) throw new Error('the block label has no box');
+    await page.mouse.click(pin.x + pin.width / 2, pin.y + pin.height + 70);
+    await expect(card.getByRole('heading', { name: MINER_TEXT.pins.block })).toBeVisible();
+    await expect(card).toContainText(MINER_TEXT.blockIdle('78'));
+    await expect(block).toHaveAttribute('aria-expanded', 'true');
+
+    await block.click();
+    await expect(card).toBeHidden();
+    await device.focus();
+    await page.keyboard.press('Enter');
+    await card.getByRole('button', { name: MINER_TEXT.close }).click();
+    await expect(card).toBeHidden();
+    await expect(device).toBeFocused();
 });

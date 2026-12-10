@@ -24,7 +24,7 @@ const initial = [
 const styles = [...html.matchAll(/<link rel="stylesheet"[^>]*href="\/([^"]+\.css)"/g)].map(([, path]) => path);
 const assets = readdirSync(new URL('assets/', dist));
 const fonts = readdirSync(new URL('fonts/', dist)).filter((name) => name.endsWith('.woff2'));
-const hero = assets.filter((name) => /^hero-.+\.js$/.test(name));
+const hero = assets.filter((name) => /^(hero-|three\.).+\.js$/.test(name));
 const scenes = hero.filter((name) => /^hero-scene-/.test(name));
 const backdrops = assets.filter((name) => /^backdrop-.+\.js$/.test(name));
 const pictures = assets.filter((name) => /^picture-.+\.js$/.test(name));
@@ -56,7 +56,7 @@ const rows = [
 
 let failed = initial.length === 0 || styles.length === 0 || scenes.length < 5 || postcard.length === 0;
 for (const [kind, pattern] of [
-    ['world', /hero-/],
+    ['world', /hero-|three\./],
     ['postcard printer', /postcard-/],
 ]) {
     if (!initial.some((path) => pattern.test(path))) continue;
