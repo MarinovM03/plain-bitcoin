@@ -1,4 +1,4 @@
-import { type PerspectiveCamera, type Scene, Vector3 } from 'three';
+import { type Object3D, type PerspectiveCamera, type Scene, Vector3 } from 'three';
 
 export interface Frame {
     seconds: number;
@@ -23,6 +23,10 @@ export interface Frame {
 export interface Machine<I> {
     readonly scene: Scene;
     readonly camera: PerspectiveCamera;
+    /** Points a page may pin a label to, by name; the stage keeps each label on its point as the camera moves. */
+    readonly anchors?: Readonly<Record<string, Vector3>>;
+    /** The objects that make up each named part, so a tap on a machine's page can tell which part it hit. */
+    readonly parts?: Readonly<Record<string, readonly Object3D[]>>;
     set(input: I): void;
     frame(frame: Frame): void;
     dispose(): void;

@@ -10,6 +10,7 @@
 }
 
 .machine__stage {
+    position: relative;
     height: 38svh;
     min-height: 13rem;
     margin-inline: calc(-1 * max(0.75rem, env(safe-area-inset-left)));
@@ -21,6 +22,154 @@
     gap: 1.5rem;
     min-width: 0;
     padding-top: 1rem;
+}
+
+.machine__stage[data-over-part] {
+    cursor: pointer;
+}
+
+/* A label the stage holds on a point of the scene; tapping it, or the part itself, opens what that part does. */
+.pin {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--edge);
+    border-radius: 0.5rem;
+    background: var(--plate);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--step-tiny);
+    white-space: nowrap;
+    cursor: pointer;
+    transform: translate(calc(var(--pin-x, 0px) - 50%), calc(var(--pin-y, 0px) - 100% - 0.75rem));
+}
+
+.pin::before {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: var(--btc);
+}
+
+.pin::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 1px;
+    height: 0.75rem;
+    background: var(--btc);
+}
+
+.pin[aria-expanded="true"] {
+    border-color: var(--btc);
+    background: var(--well);
+}
+
+@media (hover: hover) {
+    .pin:hover {
+        border-color: var(--btc);
+    }
+}
+
+@media (pointer: coarse) {
+    .pin {
+        min-height: var(--tap);
+    }
+}
+
+/* The card sits under the scene, which rises to make room for it. */
+.part-card {
+    position: absolute;
+    right: 1rem;
+    bottom: calc(1rem + var(--below, 0px));
+    left: 1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 1rem;
+    max-height: calc(100% - 2rem);
+    overflow-y: auto;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--edge);
+    border-radius: 0.75rem;
+    background: var(--plate);
+    color: var(--ink-dim);
+    font-size: var(--step-small);
+}
+
+.part-card[hidden] {
+    display: none;
+}
+
+.part-card__title {
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--step-body);
+}
+
+.part-card p {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.part-card .part-card__now {
+    color: var(--btc);
+    font-family: var(--font-mono);
+}
+
+.part-card .button {
+    grid-area: 1 / 2;
+}
+
+.pin[data-off],
+[data-covered] .pin,
+:root:not([data-scene="live"]) .pin,
+:root:not([data-scene="live"]) .part-card {
+    display: none;
+}
+
+/* On a phone held upright the band is short, so each label shrinks to a dot and the card fills the band. */
+@media (max-width: 40rem) and (orientation: portrait) {
+    .pin {
+        justify-content: center;
+        width: var(--tap);
+        height: var(--tap);
+        padding: 0;
+        border: 0;
+        background: none;
+        transform: translate(calc(var(--pin-x, 0px) - 50%), calc(var(--pin-y, 0px) - 50%));
+    }
+
+    .pin::before {
+        width: 0.9rem;
+        height: 0.9rem;
+        box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--btc) 30%, transparent);
+    }
+
+    .pin::after {
+        display: none;
+    }
+
+    .pin[aria-expanded="true"]::before {
+        background: var(--ink);
+    }
+
+    .pin__words {
+        display: none;
+    }
+
+    .part-card {
+        inset: 0.5rem 0.75rem;
+        max-height: none;
+        padding: 0.75rem 0.9rem;
+        font-size: var(--step-tiny);
+    }
 }
 
 /* Following a transaction needs its box and its answer above the fold, so its scene is a shorter band. */
