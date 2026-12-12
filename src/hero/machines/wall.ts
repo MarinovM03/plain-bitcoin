@@ -154,7 +154,10 @@ export function createWall(first: WallInput, page: boolean): Machine<WallInput> 
         core.position.set(nowAt.x, nowAt.y - CUBE * 0.46, nowAt.z);
         shell.position.copy(nowAt);
         core.visible = full < CUBES;
-        centroid(Math.max(0, full - PER_LAYER), full, anchors.mined);
+        // Over the first cubes of the newest layer, as far as that layer goes from the cube being mined.
+        const layerStart = Math.floor(Math.max(0, full - 1) / PER_LAYER) * PER_LAYER;
+        const inLayer = full - layerStart;
+        centroid(layerStart, layerStart + Math.max(1, Math.ceil(inLayer / 2)), anchors.mined);
         anchors.mined.y = top + Math.ceil(full / PER_LAYER) * PITCH;
         centroid(full + 1, CUBES, anchors.left);
         anchors.left.y = top + LAYERS * PITCH + 0.05;
