@@ -80,6 +80,28 @@ export function fitPoints(
     return far;
 }
 
+/**
+ * Frames every point of `outline` from `direction`, lifted clear of the share of the box, `room`, that the page's
+ * card takes from the bottom.
+ */
+export function frameOutline(
+    camera: PerspectiveCamera,
+    aspect: number,
+    room: number,
+    outline: readonly Vector3[],
+    aim: Vector3,
+    direction: Vector3,
+    margin = 0.92,
+): void {
+    const share = 1 - room;
+    camera.aspect = aspect / share;
+    camera.clearViewOffset();
+    const distance = fitPoints(camera, outline, aim, direction, margin);
+    camera.position.copy(aim).addScaledVector(direction, distance);
+    camera.lookAt(aim);
+    if (room > 0.001) camera.setViewOffset(aspect, share, 0, 0, aspect, 1);
+}
+
 /** Moves `value` toward `target` at a rate that does not depend on the frame rate. */
 export function approach(value: number, target: number, rate: number, delta: number): number {
     return value + (target - value) * (1 - Math.exp(-rate * delta));

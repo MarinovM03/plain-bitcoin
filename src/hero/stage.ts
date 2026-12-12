@@ -66,6 +66,8 @@ function idle(): Promise<void> {
 }
 
 const ray = new Raycaster();
+// Lines count as hit from a whole unit away by default, which would claim taps meant for what is beside them.
+ray.params.Line.threshold = 0.02;
 const rayPoint = new Vector2();
 
 /** The named part under a point of the screen, nearest first, or null. */

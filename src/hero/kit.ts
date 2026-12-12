@@ -1,7 +1,9 @@
 import {
     ACESFilmicToneMapping,
     BoxGeometry,
+    CircleGeometry,
     Color,
+    CylinderGeometry,
     DirectionalLight,
     ExtrudeGeometry,
     Group,
@@ -13,6 +15,7 @@ import {
     PlaneGeometry,
     type Scene,
     Shape,
+    TorusGeometry,
     type Vector3,
 } from 'three';
 import { TOKENS } from '../styles/tokens.ts';
@@ -105,6 +108,26 @@ export function plinth(width: number, depth: number, height = 0.35): Plinth {
     const line = new Mesh(new BoxGeometry(width - 0.5, 0.03, 0.03), lamp(KIT.orange, 1.4));
     line.position.set(0, height * 0.55, depth / 2 + PLINTH_EDGE + 0.005);
     group.add(body, face, line);
+    return { group, top: top + 0.01 };
+}
+
+/** The same stand as a disc, for a machine that turns: its orange line runs all the way round. */
+export function roundPlinth(radius: number, height = 0.35): Plinth {
+    const top = height + PLINTH_EDGE;
+    const group = new Group();
+    const side = matte(KIT.body, 0.7, 0.15);
+    const body = new Mesh(new CylinderGeometry(radius, radius, height, 96), side);
+    body.position.y = height / 2;
+    const edge = new Mesh(new CylinderGeometry(radius - PLINTH_EDGE, radius, PLINTH_EDGE, 96), side);
+    edge.position.y = height + PLINTH_EDGE / 2;
+    const face = new Mesh(new CircleGeometry(radius - 0.12, 96), matte(KIT.top, 0.85, 0.05));
+    face.rotation.x = -Math.PI / 2;
+    face.position.y = top + 0.005;
+    for (const mesh of [body, edge, face]) mesh.receiveShadow = true;
+    const line = new Mesh(new TorusGeometry(radius + 0.005, 0.016, 6, 128), lamp(KIT.orange, 0.9));
+    line.rotation.x = Math.PI / 2;
+    line.position.y = height * 0.55;
+    group.add(body, edge, face, line);
     return { group, top: top + 0.01 };
 }
 
