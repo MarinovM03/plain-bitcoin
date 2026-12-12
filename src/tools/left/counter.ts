@@ -1,7 +1,28 @@
 import { heightFeed, type Tip } from '../../data/height.ts';
-import { SATS_PER_BTC, supplyAt } from '../../model/supply.ts';
+import { MAX_SUPPLY, SATS_PER_BTC, supplyAt } from '../../model/supply.ts';
 import { LEFT_PAGE } from '../../ui/copy.ts';
 import { btcParts, formatAge, formatBtcExact, formatWhole } from '../../util/format.ts';
+
+/** One cube of the Bitcoin left stack, in sats: 10,000 bitcoin. */
+export const CUBE_SATS = 10_000 * SATS_PER_BTC;
+
+/**
+ * The first height whose supply reaches the next whole cube, or null for the last cube, which the schedule never
+ * quite fills.
+ */
+export function cubeFilledAt(height: number): number | null {
+    const target = (Math.floor(supplyAt(height).issued / CUBE_SATS) + 1) * CUBE_SATS;
+    if (target > MAX_SUPPLY) return null;
+    let low = height;
+    let high = height + 1;
+    while (supplyAt(high).issued < target) high = height + (high - height) * 2;
+    while (high - low > 1) {
+        const middle = Math.floor((low + high) / 2);
+        if (supplyAt(middle).issued >= target) high = middle;
+        else low = middle;
+    }
+    return high;
+}
 
 export function supplyLines(height: number): [string, string] {
     const supply = supplyAt(height);

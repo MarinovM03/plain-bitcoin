@@ -516,10 +516,10 @@ export const LEFT_PAGE = {
     steps: 'Supply grows in steps: once per block, never in between.',
     honesty:
         'This counts what the schedule has issued. Some coins were never claimed or can never be spent, and many are lost. Nobody can count lost coins precisely, so this tool does not try.',
-    zoom: 'Zoom from all 21 million to single coins',
-    zoomAll: 'All 21,000,000 bitcoin, one cell each.',
+    zoom: 'Zoom from all 21 million to the cube being mined',
+    zoomAll: 'All 21,000,000 bitcoin, 10,000 to a cube.',
     explain:
-        'Every bitcoin there will ever be is one cell of this block, stacked in 250 layers of 84,000. Issued coins are orange and fill it from the bottom. On the top layer, the one being mined now, the darker orange cells are the coins of that layer still to come; the empty frame above is every layer after it.',
+        'Every bitcoin there will ever be is in this stack of 2,100 cubes, 10,000 bitcoin each, in 10 layers of 210. Mined cubes are solid orange and fill it from the bottom. The glowing cube is the one being mined now: it fills as each block adds its reward. The glass cubes are still to come. Tap a part of the stack to see more.',
 } as const;
 
 export const ROUTE = {
@@ -625,11 +625,11 @@ export const TX = {
     pick: 'Pick a live one',
     consent: 'Following asks mempool.space for this one transaction. Nothing else is sent.',
     zoom: 'Zoom from the whole line to your block',
-    zoomAll: 'The next blocks on the left, the newest mined blocks on the right.',
+    zoomAll: 'The waiting line on the left, the newest mined blocks on the right.',
     lineHeading: 'The next blocks',
     linePending: 'Reading the waiting line…',
     explain:
-        'Miners fill each block with the transactions that pay the most per byte. Left of the orange line, each glass block is one the waiting line would fill right now, the nearest first, each dot about 25 transactions. Right of it are the real blocks just mined. Your transaction is the bright bead, placed by its fee rate.',
+        'Miners fill each block with the transactions that pay the most per byte. The crate past the gate is the next block. The three lanes behind it are the waiting line, sorted by fee, the front lane next. Each cube is a sixty-fourth of a block. On the right are the real blocks just mined. Your transaction is the white cube. Tap a part to see more.',
 } as const;
 
 export function pageTitle(page?: string): string {
