@@ -1,169 +1,221 @@
 import {
-    AdditiveBlending,
     BoxGeometry,
-    Color,
-    EdgesGeometry,
+    BufferAttribute,
+    BufferGeometry,
+    InstancedMesh,
     LineBasicMaterial,
     LineSegments,
     Mesh,
+    MeshBasicMaterial,
+    MeshStandardMaterial,
     PerspectiveCamera,
     Scene,
-    ShaderMaterial,
     Vector3,
 } from 'three';
 import type { WallInput } from '../bus.ts';
-import { disposeTree, ORANGE, WHITE } from '../glow.ts';
-import { approach, type Frame, fitDistance, type Machine } from '../machine.ts';
+import { disposeTree } from '../glow.ts';
+import { castsAndCatches, KIT, lamp, lightRig, matte, plinth, setInstance } from '../kit.ts';
+import { approach, type Frame, fitPoints, type Machine } from '../machine.ts';
 
-/** 300 wide, 280 deep, 250 layers high: one cell for each of the 21,000,000 bitcoin. */
-const CELLS = new Vector3(300, 250, 280);
-const PER_LAYER = 300 * 280;
-const SIZE = new Vector3(3, 2.5, 2.8).multiplyScalar(0.62);
-const LOOP_SECONDS = 24;
-/** How close the camera comes to the row being mined, in scene units: a few dozen coins across. */
-const CLOSEST = 0.32;
-const CENTRE = new Vector3(0, -0.1, 0);
+/** 2,100 cubes of 10,000 bitcoin each: every bitcoin there will ever be. */
+const COLUMNS = 15;
+const ROWS = 14;
+const LAYERS = 10;
+const PER_LAYER = COLUMNS * ROWS;
+const CUBES = PER_LAYER * LAYERS;
+const CUBE = 0.3;
+const PITCH = 0.34;
+const EDGE_VERTICES = 24;
 
-const VERTEX = /* glsl */ `
-varying vec3 vCell;
-varying vec3 vNormal;
-uniform vec3 uCells;
-uniform vec3 uSize;
-void main() {
-    vec4 world = modelMatrix * vec4(position, 1.0);
-    vCell = (world.xyz + uSize * 0.5) / uSize * uCells;
-    vNormal = normal;
-    gl_Position = projectionMatrix * viewMatrix * world;
+/** Where cube `index` stands: layers fill from the bottom, each layer from the back row to the front. */
+function cubeAt(index: number, top: number, out: Vector3): Vector3 {
+    const layer = Math.floor(index / PER_LAYER);
+    const within = index % PER_LAYER;
+    const row = Math.floor(within / COLUMNS);
+    const column = within % COLUMNS;
+    return out.set(
+        (column - (COLUMNS - 1) / 2) * PITCH,
+        top + layer * PITCH + CUBE / 2,
+        (row - (ROWS - 1) / 2) * PITCH,
+    );
 }
-`;
 
-const FRAGMENT = /* glsl */ `
-varying vec3 vCell;
-varying vec3 vNormal;
-uniform vec3 uCells;
-uniform vec3 uLit;
-uniform vec3 uNew;
-uniform float uPartial;
-uniform float uTop;
-uniform vec3 uEmpty;
-float grain(vec3 cell) { return fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-void main() {
-    vec3 n = normalize(vNormal);
-    vec2 face = abs(n.y) > 0.5 ? vCell.xz : abs(n.x) > 0.5 ? vCell.zy : vCell.xy;
-    vec3 cell = min(floor(vCell - n * 0.5), uCells - 1.0);
-    vec2 inside = fract(face);
-    vec2 edge = fwidth(face);
-    float pixel = max(edge.x, edge.y);
-    vec2 border = smoothstep(vec2(0.0), edge * 1.2, inside) * smoothstep(vec2(0.0), edge * 1.2, 1.0 - inside);
-    // Once a cell is smaller than a few pixels its lines and grain would only shimmer, so the face goes smooth.
-    float far = smoothstep(0.08, 0.3, pixel);
-    float gap = mix(border.x * border.y, 1.0, far);
-    float tone = mix(0.92 + 0.08 * grain(cell), 1.0, far);
-    float shade = abs(n.y) > 0.5 ? 1.0 : abs(n.x) > 0.5 ? 0.74 : 0.86;
-    if (abs(n.y) < 0.5) shade *= 0.88 + 0.12 * clamp(vCell.y / uCells.y, 0.0, 1.0);
-    vec3 color = uLit * tone * shade;
-    if (cell.y > uTop - 0.5) {
-        float index = cell.z * uCells.x + cell.x;
-        color = index < uPartial ? uLit * tone * shade + uNew * 0.03 : uEmpty * shade;
+/** The twelve edges of every cube in order, so the glass ones are one draw range from the first unmined cube. */
+function edgeGeometry(top: number): BufferGeometry {
+    const corners = [-1, 1];
+    const at = new Vector3();
+    const positions = new Float32Array(CUBES * EDGE_VERTICES * 3);
+    let k = 0;
+    const half = CUBE / 2;
+    for (let i = 0; i < CUBES; i += 1) {
+        cubeAt(i, top, at);
+        for (const axis of [0, 1, 2]) {
+            for (const a of corners) {
+                for (const b of corners) {
+                    for (const end of corners) {
+                        const point = [0, 0, 0];
+                        point[axis] = end * half;
+                        point[(axis + 1) % 3] = a * half;
+                        point[(axis + 2) % 3] = b * half;
+                        positions.set([at.x + (point[0] ?? 0), at.y + (point[1] ?? 0), at.z + (point[2] ?? 0)], k);
+                        k += 3;
+                    }
+                }
+            }
+        }
     }
-    gl_FragColor = vec4(color * (0.5 + 0.5 * gap), 1.0);
-    #include <colorspace_fragment>
-}
-`;
-
-function material(): ShaderMaterial {
-    return new ShaderMaterial({
-        vertexShader: VERTEX,
-        fragmentShader: FRAGMENT,
-        uniforms: {
-            uCells: { value: CELLS },
-            uSize: { value: SIZE },
-            uLit: { value: ORANGE },
-            uNew: { value: WHITE },
-            uPartial: { value: 0 },
-            uTop: { value: -1 },
-            uEmpty: { value: new Color('#9c4a06') },
-        },
-    });
-}
-
-function ease(t: number): number {
-    const x = Math.min(1, Math.max(0, t));
-    return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(positions, 3));
+    return geometry;
 }
 
 /**
- * Every bitcoin there will ever be, as one block of 21,000,000 cells stacked in layers. The issued coins fill it
- * from the bottom; the top layer is the one being mined now, lit up to the newest block. The empty frame above is
- * what is still to come.
+ * Every bitcoin there will ever be, as a stack of 2,100 cubes on a stand. Mined cubes are solid orange and fill it
+ * from the bottom; glass cubes are still to come; the cube being mined now fills as blocks add their reward.
  */
-export function createWall(first: WallInput, _page: boolean): Machine<WallInput> {
+export function createWall(first: WallInput, page: boolean): Machine<WallInput> {
     const scene = new Scene();
-    const camera = new PerspectiveCamera(32, 1, 0.01, 60);
-    const box = new BoxGeometry(1, 1, 1);
-    box.translate(0, 0.5, 0);
-    const body = new Mesh(box, material());
-    const frame = new LineSegments(
-        new EdgesGeometry(new BoxGeometry(SIZE.x, SIZE.y, SIZE.z)),
-        new LineBasicMaterial({ color: WHITE, transparent: true, opacity: 0.35, blending: AdditiveBlending }),
+    const camera = new PerspectiveCamera(30, 1, 0.1, 80);
+    lightRig(scene, 3.6, 2);
+
+    const stand = plinth(COLUMNS * PITCH + 0.9, ROWS * PITCH + 0.9);
+    const top = stand.top;
+    scene.add(stand.group);
+
+    const cube = new BoxGeometry(CUBE, CUBE, CUBE);
+    const solid = castsAndCatches(new InstancedMesh(cube, matte(KIT.orange, 0.5, 0.15), CUBES));
+    const glass = new InstancedMesh(
+        cube,
+        new MeshStandardMaterial({
+            color: KIT.cool,
+            transparent: true,
+            opacity: 0.1,
+            roughness: 0.15,
+            depthWrite: false,
+        }),
+        CUBES,
     );
-    scene.add(body, frame);
+    const edges = new LineSegments(
+        edgeGeometry(top),
+        new LineBasicMaterial({ color: KIT.cool, transparent: true, opacity: 0.32 }),
+    );
+    const coreGeometry = new BoxGeometry(CUBE * 0.92, CUBE * 0.92, CUBE * 0.92);
+    coreGeometry.translate(0, CUBE * 0.46, 0);
+    const coreLamp = lamp(KIT.orange, 0.8);
+    const core = new Mesh(coreGeometry, coreLamp);
+    const shell = new Mesh(cube, new MeshBasicMaterial({ visible: false }));
+    scene.add(solid, glass, edges, core, shell);
+    solid.material.emissive.copy(KIT.orange);
 
-    const focus = new Vector3();
+    const anchors = { mined: new Vector3(), left: new Vector3(), now: new Vector3() };
+    const parts = { mined: [solid], left: [glass], now: [shell, core] };
+
+    const at = new Vector3();
+    const nowAt = new Vector3();
+    const outline = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+    const close = Array.from({ length: 8 }, () => new Vector3());
+    const wideAim = new Vector3(0, top + 0.9, 0);
     const aim = new Vector3();
-    const look = new Vector3();
+    const direction = new Vector3();
+
     let input = first;
-    let held: number | null = null;
+    let full = -1;
+    let part = 0;
+    let shownPart = 0;
+    let held = 0;
+    let room = 0;
+    let spot = 0;
 
-    function fill(): void {
-        const coins = Math.round(Math.min(1, Math.max(0, input.issued)) * PER_LAYER * CELLS.y);
-        const full = Math.min(CELLS.y, Math.floor(coins / PER_LAYER));
-        const partial = coins - full * PER_LAYER;
-        const layerHeight = SIZE.y / CELLS.y;
-        const bottom = -SIZE.y / 2;
-        const layers = full + (partial > 0 ? 1 : 0);
-        body.scale.set(SIZE.x, Math.max(1e-4, layers * layerHeight), SIZE.z);
-        body.position.y = bottom;
-        const uniforms = (body.material as ShaderMaterial).uniforms;
-        if (uniforms.uPartial) uniforms.uPartial.value = partial;
-        if (uniforms.uTop) uniforms.uTop.value = partial > 0 ? full : CELLS.y + 1;
-        const row = Math.floor(partial / CELLS.x);
-        const column = partial % CELLS.x;
-        focus.set(
-            -SIZE.x / 2 + ((column + 0.5) / CELLS.x) * SIZE.x,
-            bottom + (full + 1) * layerHeight,
-            -SIZE.z / 2 + ((row + 0.5) / CELLS.z) * SIZE.z,
-        );
+    function centroid(from: number, to: number, out: Vector3): Vector3 {
+        out.set(0, 0, 0);
+        const count = Math.max(1, to - from);
+        for (let i = from; i < to; i += 1) out.add(cubeAt(i, top, at));
+        return out.divideScalar(count);
     }
-    fill();
 
-    function frameScene(frame: Frame): void {
-        const phase = frame.still ? 0 : (frame.seconds / LOOP_SECONDS) % 1;
-        const auto = ease(phase < 0.5 ? (phase - 0.12) * 3.2 : (0.92 - phase) * 3.2);
-        const wanted = input.zoom ?? null;
-        held = wanted === null ? null : frame.still || held === null ? wanted : approach(held, wanted, 6, frame.delta);
-        const dive = held === null ? auto : held;
-        const swing = frame.turn + frame.pointer.x * 0.35 + 0.7 + (frame.still ? 0 : frame.seconds * 0.06);
-        // The whole block fits the box; then each step of the zoom closes the same share of the distance, so
-        // the dive feels even from the first notch to the last.
-        const fit = fitDistance(1.3, camera.fov, frame.aspect * 1.05);
-        const distance = fit * (CLOSEST / fit) ** dive;
-        aim.copy(CENTRE).lerp(focus, Math.min(1, dive * 1.8));
-        look.set(Math.sin(swing), 0.62 - dive * 0.12 + frame.pointer.y * 0.1, Math.cos(swing)).normalize();
-        camera.position.copy(aim).addScaledVector(look, distance);
+    function place(): void {
+        const mined = Math.min(CUBES, Math.max(0, input.issued) * CUBES);
+        const nextFull = Math.min(CUBES, Math.floor(mined));
+        part = nextFull < CUBES ? mined - nextFull : 0;
+        if (nextFull === full) return;
+        full = nextFull;
+        for (let i = 0; i < CUBES; i += 1) {
+            cubeAt(i, top, at);
+            setInstance(solid, i, at, i < full ? 1 : 0);
+            setInstance(glass, i, at, i > full ? 1 : 0);
+        }
+        solid.instanceMatrix.needsUpdate = true;
+        glass.instanceMatrix.needsUpdate = true;
+        solid.computeBoundingSphere();
+        glass.computeBoundingSphere();
+        edges.geometry.setDrawRange(full * EDGE_VERTICES, (CUBES - full) * EDGE_VERTICES);
+        const now = Math.min(full, CUBES - 1);
+        cubeAt(now, top, nowAt);
+        core.position.set(nowAt.x, nowAt.y - CUBE * 0.46, nowAt.z);
+        shell.position.copy(nowAt);
+        core.visible = full < CUBES;
+        centroid(Math.max(0, full - PER_LAYER), full, anchors.mined);
+        anchors.mined.y = top + Math.ceil(full / PER_LAYER) * PITCH;
+        centroid(full + 1, CUBES, anchors.left);
+        anchors.left.y = top + LAYERS * PITCH + 0.05;
+        anchors.now.set(nowAt.x, nowAt.y + CUBE / 2 + 0.05, nowAt.z);
+        outline[0]?.set((-COLUMNS * PITCH) / 2 - 0.45, 0, (-ROWS * PITCH) / 2 - 0.45);
+        outline[1]?.set((COLUMNS * PITCH) / 2 + 0.45, 0, (-ROWS * PITCH) / 2 - 0.45);
+        outline[2]?.set((-COLUMNS * PITCH) / 2 - 0.45, 0, (ROWS * PITCH) / 2 + 0.45);
+        outline[3]?.set((COLUMNS * PITCH) / 2 + 0.45, 0, (ROWS * PITCH) / 2 + 0.45);
+        outline[4]?.set(-1, top + LAYERS * PITCH + (page ? 0.9 : 0.2), 0);
+        outline[5]?.set(1, top + LAYERS * PITCH + (page ? 0.9 : 0.2), 0);
+        close.forEach((point, i) => {
+            point.set(
+                nowAt.x + (i & 1 ? 1 : -1) * PITCH * 3,
+                nowAt.y + (i & 2 ? PITCH : -PITCH),
+                nowAt.z + (i & 4 ? 1 : -1) * PITCH * 3,
+            );
+        });
+    }
+    place();
+
+    function frame(frame: Frame): void {
+        const delta = frame.delta;
+        shownPart = frame.still ? part : approach(shownPart, part, 3, delta);
+        core.scale.set(1, Math.max(0.02, shownPart), 1);
+        const picked = page && input.focus === 'now';
+        spot = frame.still ? (picked ? 1 : 0) : approach(spot, picked ? 1 : 0, 6, delta);
+        coreLamp.emissiveIntensity = (frame.still ? 0.8 : 0.7 + Math.sin(frame.seconds * 3) * 0.35) + spot * 0.6;
+        solid.material.emissiveIntensity = page && input.focus === 'mined' ? 0.25 : 0;
+        glass.material.opacity = page && input.focus === 'left' ? 0.22 : 0.1;
+        edges.material.opacity = page && input.focus === 'left' ? 0.7 : 0.32;
+
+        const wanted = page ? Math.min(1, Math.max(0, input.zoom ?? 0)) : 0;
+        held = frame.still ? wanted : approach(held, wanted, 6, delta);
+        room = frame.still ? (input.room ?? 0) : approach(room, page ? (input.room ?? 0) : 0, 6, delta);
+        const share = 1 - room;
+        const swing = 0.62 + frame.turn + frame.pointer.x * 0.25 + (page ? 0 : Math.sin(frame.seconds * 0.15) * 0.12);
+        // Coming in, the camera rises to look down on the cube, past the glass ones in front of it.
+        const lift = 0.5 + held * 0.45 - frame.pointer.y * 0.08;
+        direction.set(Math.sin(swing) * Math.cos(lift), Math.sin(lift), Math.cos(swing) * Math.cos(lift));
+        camera.aspect = frame.aspect / share;
+        camera.clearViewOffset();
+        const far = fitPoints(camera, outline, wideAim, direction, 0.9);
+        const near = fitPoints(camera, close, nowAt, direction, 0.9);
+        aim.lerpVectors(wideAim, nowAt, held);
+        // Each step of the zoom closes the same share of the distance, so the dive feels even throughout.
+        const distance = far * (Math.min(far, near) / far) ** held;
+        camera.position.copy(aim).addScaledVector(direction, distance);
         camera.lookAt(aim);
-        camera.aspect = frame.aspect;
-        camera.updateProjectionMatrix();
+        if (room > 0.001) camera.setViewOffset(frame.aspect, share, 0, 0, frame.aspect, 1);
     }
 
     return {
         scene,
         camera,
+        anchors,
+        parts,
         set(next) {
             input = next;
-            fill();
+            place();
         },
-        frame: frameScene,
+        frame,
         dispose() {
             disposeTree(scene);
         },

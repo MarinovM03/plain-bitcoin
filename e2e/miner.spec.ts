@@ -81,19 +81,20 @@ test('each part of the live scene opens what it does, from its label, a tap on i
     page,
 }, info) => {
     test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
     await fakeHeaderApi(page);
     await page.goto('/miner?hero=scene');
     const stage = page.getByRole('group', { name: MINER_TEXT.sceneLabel });
-    await expect(stage).toBeVisible({ timeout: 15_000 });
+    await expect(stage).toBeVisible({ timeout: 30_000 });
     const card = page.locator('#miner-part');
-    const device = stage.getByRole('button', { name: MINER_TEXT.pins.rig });
-    const block = stage.getByRole('button', { name: MINER_TEXT.pins.block });
-    await expect(stage.getByRole('button', { name: MINER_TEXT.pins.tray })).toBeVisible();
+    const device = stage.getByRole('button', { name: MINER_TEXT.parts.rig.label });
+    const block = stage.getByRole('button', { name: MINER_TEXT.parts.block.label });
+    await expect(stage.getByRole('button', { name: MINER_TEXT.parts.tray.label })).toBeVisible();
 
     await device.click();
     await expect(device).toHaveAttribute('aria-expanded', 'true');
-    await expect(card.getByRole('heading', { name: MINER_TEXT.pins.rig })).toBeVisible();
-    await expect(card).toContainText(MINER_TEXT.parts.rig[0]);
+    await expect(card.getByRole('heading', { name: MINER_TEXT.parts.rig.label })).toBeVisible();
+    await expect(card).toContainText(MINER_TEXT.parts.rig.body[0]);
     await expect(card).toContainText(MINER_TEXT.rigIdle);
     await page.keyboard.press('Escape');
     await expect(card).toBeHidden();
@@ -102,7 +103,7 @@ test('each part of the live scene opens what it does, from its label, a tap on i
     const pin = await block.boundingBox();
     if (!pin) throw new Error('the block label has no box');
     await page.mouse.click(pin.x + pin.width / 2, pin.y + pin.height + 70);
-    await expect(card.getByRole('heading', { name: MINER_TEXT.pins.block })).toBeVisible();
+    await expect(card.getByRole('heading', { name: MINER_TEXT.parts.block.label })).toBeVisible();
     await expect(card).toContainText(MINER_TEXT.blockIdle('78'));
     await expect(block).toHaveAttribute('aria-expanded', 'true');
 

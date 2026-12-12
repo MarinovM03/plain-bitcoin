@@ -13,8 +13,8 @@ export const INFO: Record<ToolId, readonly string[]> = {
     left: [
         'There will only ever be 21,000,000 bitcoin. New coins appear only as the reward for each new block.',
         'This page reads the newest block height from mempool.space and works out from the issuance schedule how many coins exist.',
-        'Each cell of the block is one bitcoin. Orange cells are mined; on the top layer, the darker orange cells are still to come.',
-        'Drag the zoom to go from all 21 million down to single coins.',
+        'Each cube of the stack is 10,000 bitcoin. Orange cubes are mined, the glowing one is being mined now and the glass ones are still to come.',
+        'Drag the zoom to go from all 21 million in to the cube being mined now.',
     ],
     halving: [
         'Every 210,000 blocks, about every four years, the new bitcoin paid for each block halves.',
@@ -41,7 +41,7 @@ export const INFO: Record<ToolId, readonly string[]> = {
     tx: [
         'Miners fill each block with the transactions that pay the most per byte, so a transaction waits in line by its fee rate.',
         'This page reads the waiting line from mempool.space every 30 seconds while it is open.',
-        'Paste a transaction id, or pick a live one, and see where it sits and roughly when it should be mined.',
+        'Paste a transaction id, or pick a live one, and see where it sits and roughly when it should be mined. It shows as the white cube.',
         'The orange line under the top bar is the same clock: it fills over the ten minutes a block takes on average and empties when one is found.',
         'A transaction id is public on the chain. Nothing else about you is sent.',
     ],

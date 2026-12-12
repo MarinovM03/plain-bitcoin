@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Tip } from '../../data/height.ts';
-import { arrivalLine, supplyLines, tipAge, tipLine } from './counter.ts';
+import { MAX_SUPPLY, supplyAt } from '../../model/supply.ts';
+import { arrivalLine, CUBE_SATS, cubeFilledAt, supplyLines, tipAge, tipLine } from './counter.ts';
 
 const NOW = Date.UTC(2026, 9, 30, 18, 0, 0);
 
@@ -57,5 +58,23 @@ describe('supplyLines', () => {
     it('shows whole bitcoin mined and the blocks to the next halving', () => {
         expect(supplyLines(1_049_999)).toEqual(['20,343,750 of 21,000,000 BTC mined', 'Next halving in 1 block']);
         expect(supplyLines(840_000)).toEqual(['19,687,503 of 21,000,000 BTC mined', 'Next halving in 210,000 blocks']);
+    });
+});
+
+describe('cubeFilledAt', () => {
+    it('finds the first block that completes the cube being mined, across a halving too', () => {
+        for (const height of [0, 199, 200, 209_990, 875_000, 979_725]) {
+            const filled = cubeFilledAt(height);
+            if (filled === null) throw new Error(`no cube ends after ${height}`);
+            const cube = Math.floor(supplyAt(height).issued / CUBE_SATS);
+            expect(Math.floor(supplyAt(filled).issued / CUBE_SATS)).toBe(cube + 1);
+            expect(Math.floor(supplyAt(filled - 1).issued / CUBE_SATS)).toBe(cube);
+        }
+    });
+
+    it('says the last cube never fills, since the schedule stops short of 21 million', () => {
+        expect(MAX_SUPPLY % CUBE_SATS).not.toBe(0);
+        expect(cubeFilledAt(6_929_999)).toBeNull();
+        expect(cubeFilledAt(2_400_000)).toBeNull();
     });
 });

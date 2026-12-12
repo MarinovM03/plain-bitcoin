@@ -1,6 +1,7 @@
-import { NeutralToneMapping, PCFShadowMap, Raycaster, Vector2, Vector3, WebGLRenderer } from 'three';
+import { Matrix4, NeutralToneMapping, PCFShadowMap, Raycaster, Vector2, Vector3, WebGLRenderer } from 'three';
 import { TOKENS } from '../styles/tokens.ts';
 import { type Handle, type MachineId, PART_EVENT, type Stage, type ViewOptions } from './bus.ts';
+import { createFade, spreadOf, widen } from './edges.ts';
 import { type ShadowLevel, setShadowLevel, shadowLevelFor } from './kit.ts';
 import type { Machine, MachineFactory } from './machine.ts';
 import { detectMode, forcedMode, isSoftwareRenderer } from './tier.ts';
@@ -177,6 +178,9 @@ export function runStage(): Stage | null {
     renderer.shadowMap.type = PCFShadowMap;
     renderer.autoClear = false;
     renderer.setClearColor(TOKENS.void, 1);
+    const fade = createFade();
+    const framed = new Matrix4();
+    const wider = new Matrix4();
     const parallel = renderer.extensions.has('KHR_parallel_shader_compile');
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -254,13 +258,24 @@ export function runStage(): Stage | null {
                 turn: -slot.turn,
                 page: slot.page,
             });
-            const left = Math.round(rect.left);
+            const spread = slot.page ? spreadOf(rect, width, height) : null;
+            const left = spread ? spread.left : Math.round(rect.left);
+            const across = spread ? spread.width : Math.round(rect.width);
             const bottom = Math.round(height - rect.bottom);
-            renderer.setViewport(left, bottom, Math.round(rect.width), Math.round(rect.height));
-            renderer.setScissor(left, bottom, Math.round(rect.width), Math.round(rect.height));
+            renderer.setViewport(left, bottom, across, Math.round(rect.height));
+            renderer.setScissor(left, bottom, across, Math.round(rect.height));
             renderer.toneMapping = machine.scene.userData.toneMapping ?? NeutralToneMapping;
             renderer.toneMappingExposure = machine.scene.userData.exposure ?? 1;
-            renderer.render(machine.scene, machine.camera);
+            if (spread) {
+                // Labels and taps work in the box, so the camera gets its own framing back after the draw.
+                framed.copy(machine.camera.projectionMatrix);
+                machine.camera.projectionMatrix.premultiply(widen(rect, spread, wider));
+                renderer.render(machine.scene, machine.camera);
+                machine.camera.projectionMatrix.copy(framed);
+                fade(renderer, spread, rect.height);
+            } else {
+                renderer.render(machine.scene, machine.camera);
+            }
             if (slot.pins.length > 0 && machine.anchors) placePins(slot.pins, machine, rect.width, rect.height);
             slot.dirty = false;
             drew += 1;

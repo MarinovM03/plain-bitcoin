@@ -1,6 +1,6 @@
 import { fetchHeader, type HeaderReading, SAVED_HEADER, savedHeader } from '../../data/header.ts';
 import { heightFeed, type Tip } from '../../data/height.ts';
-import { attach, PART_EVENT } from '../../hero/bus.ts';
+import { attach } from '../../hero/bus.ts';
 import { checkHeader, difficultyFromBits, targetZeroBits } from '../../model/header.ts';
 import { formatBigCount, formatHashrate, networkHashrate, soloYears } from '../../model/mining.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
@@ -10,20 +10,12 @@ import { MINER } from '../../ui/copy.ts';
 import { MINER_TEXT } from '../../ui/copy-miner.ts';
 import type { HeaderField } from '../../ui/miner-view.ts';
 import { rollText } from '../../ui/roll.ts';
+import { mountParts } from '../../ui/scene-parts.ts';
 import { find } from '../../util/dom.ts';
 import { formatShortDay, formatUtcClock, formatUtcStamp, formatWhole, isoDayMs } from '../../util/format.ts';
 import { scriptUrl } from '../../util/trusted.ts';
 import type { HashBatch, WorkerOrder } from './protocol.ts';
 import workerUrl from './worker.ts?worker&url';
-
-const PARTS = ['rig', 'block', 'tray'] as const;
-const CARD_GAP_PX = 16;
-const MAX_ROOM = 0.55;
-type Part = (typeof PARTS)[number];
-
-function isPart(name: string | null): name is Part {
-    return PARTS.includes(name as Part);
-}
 
 /** How long to wait for the live tip before hashing the saved block instead. */
 const LIVE_WAIT_MS = 6_000;
@@ -74,45 +66,22 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
     let nextNonce = 0;
     let rate = 0;
     let realZeros: number | null = null;
-    let focus: Part | null = null;
     let disposed = false;
     let fallback = 0;
 
-    const card = document.createElement('div');
-    card.className = 'part-card';
-    card.id = 'miner-part';
-    card.hidden = true;
-    const cardTitle = document.createElement('h2');
-    cardTitle.className = 'part-card__title';
-    cardTitle.id = 'miner-part-title';
-    card.setAttribute('role', 'region');
-    card.setAttribute('aria-labelledby', cardTitle.id);
-    const cardText = [document.createElement('p'), document.createElement('p')];
-    const cardNow = document.createElement('p');
-    cardNow.className = 'part-card__now';
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'button';
-    close.textContent = MINER_TEXT.close;
-    card.append(cardTitle, ...cardText, cardNow, close);
-
-    const pins = PARTS.map((part) => {
-        const pin = document.createElement('button');
-        pin.type = 'button';
-        pin.className = 'pin';
-        pin.dataset.anchor = part;
-        pin.setAttribute('aria-expanded', 'false');
-        pin.setAttribute('aria-controls', card.id);
-        pin.setAttribute('aria-label', MINER_TEXT.pins[part]);
-        const words = document.createElement('span');
-        words.className = 'pin__words';
-        words.textContent = MINER_TEXT.pins[part];
-        pin.append(words);
-        pin.addEventListener('click', () => pick(focus === part ? null : part));
-        return pin;
+    const parts = mountParts(stage, {
+        parts: MINER_TEXT.parts,
+        sceneLabel: MINER_TEXT.sceneLabel,
+        close: MINER_TEXT.close,
+        now: (part) => {
+            const bits = String(needed || 79);
+            if (part === 'rig') return running ? MINER_TEXT.rigNow(formatHashrate(rate)) : MINER_TEXT.rigIdle;
+            if (part === 'block')
+                return bestZeros >= 0 ? MINER_TEXT.blockNow(String(bestZeros), bits) : MINER_TEXT.blockIdle(bits);
+            return '';
+        },
+        changed: () => push(null),
     });
-    stage.append(...pins, card);
-    stage.setAttribute('aria-label', MINER_TEXT.sceneLabel);
 
     const view = attach(
         stage,
@@ -120,91 +89,17 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
         { needed: 79, best: -1, real: null, tally: null, focus: null, room: 0 },
         { page: true },
     );
-    const push = (tally: readonly number[] | null) => {
-        showNow();
-        view.set({ needed: needed || 79, best: bestZeros, real: realZeros, tally, focus, room: roomForCard() });
-    };
-
-    /** The card sits under the scene; past this share of the box it covers the scene anyway, so none is kept. */
-    function roomForCard(): number {
-        if (!focus) {
-            stage.removeAttribute('data-covered');
-            return 0;
-        }
-        const below = Math.max(0, Math.round(stage.getBoundingClientRect().bottom - window.innerHeight));
-        card.style.setProperty('--below', `${below}px`);
-        const share = (card.offsetHeight + CARD_GAP_PX * 2 + below) / Math.max(1, stage.clientHeight);
-        stage.toggleAttribute('data-covered', share > MAX_ROOM);
-        return share > MAX_ROOM ? 0 : share;
+    function push(tally: readonly number[] | null): void {
+        parts.refresh();
+        view.set({
+            needed: needed || 79,
+            best: bestZeros,
+            real: realZeros,
+            tally,
+            focus: parts.focus,
+            room: parts.room(),
+        });
     }
-
-    function showNow(): void {
-        if (!focus) return;
-        const bits = String(needed || 79);
-        const now =
-            focus === 'rig'
-                ? running
-                    ? MINER_TEXT.rigNow(formatHashrate(rate))
-                    : MINER_TEXT.rigIdle
-                : focus === 'block'
-                  ? bestZeros >= 0
-                      ? MINER_TEXT.blockNow(String(bestZeros), bits)
-                      : MINER_TEXT.blockIdle(bits)
-                  : '';
-        if (cardNow.textContent !== now) cardNow.textContent = now;
-        cardNow.hidden = now === '';
-    }
-
-    function pick(part: Part | null): void {
-        if (part === focus) return;
-        focus = part;
-        for (const pin of pins) pin.setAttribute('aria-expanded', String(pin.dataset.anchor === part));
-        card.hidden = part === null;
-        if (part) {
-            cardTitle.textContent = MINER_TEXT.pins[part];
-            MINER_TEXT.parts[part].forEach((words, i) => {
-                const target = cardText[i];
-                if (target) target.textContent = words;
-            });
-        }
-        push(null);
-    }
-
-    // The box is only worth reading while the scene is live; its labels are hidden otherwise.
-    const syncScene = () => {
-        const live = document.documentElement.dataset.scene === 'live';
-        if (live) {
-            stage.removeAttribute('aria-hidden');
-            stage.setAttribute('role', 'group');
-        } else {
-            stage.setAttribute('aria-hidden', 'true');
-            stage.removeAttribute('role');
-            pick(null);
-        }
-    };
-    const sceneState = new MutationObserver(syncScene);
-    sceneState.observe(document.documentElement, { attributes: true, attributeFilter: ['data-scene'] });
-    syncScene();
-
-    const onPart = (event: Event) => {
-        const part = (event as CustomEvent<string | null>).detail;
-        pick(isPart(part) && part !== focus ? part : null);
-    };
-    stage.addEventListener(PART_EVENT, onPart);
-    // The box can reach below the screen before it sticks, so the card follows the box's visible edge.
-    const onScroll = () => {
-        if (focus) push(null);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    close.addEventListener('click', () => {
-        const opener = pins.find((pin) => pin.dataset.anchor === focus);
-        pick(null);
-        opener?.focus();
-    });
-    const onKey = (event: KeyboardEvent) => {
-        if (event.key === 'Escape' && focus) pick(null);
-    };
-    document.addEventListener('keydown', onKey);
 
     const share = bindShareBar(root, {
         postcard: () =>
@@ -350,10 +245,7 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
         stop();
         worker?.terminate();
         worker = null;
-        sceneState.disconnect();
-        stage.removeEventListener(PART_EVENT, onPart);
-        window.removeEventListener('scroll', onScroll);
-        document.removeEventListener('keydown', onKey);
+        parts.dispose();
         stopTip();
         document.removeEventListener('visibilitychange', hidden);
         share.dispose();

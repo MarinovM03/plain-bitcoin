@@ -24,8 +24,12 @@ export interface SatsInput {
 export interface WallInput {
     /** Share of all 21 million already issued, 0 to 1. */
     readonly issued: number;
-    /** How far the camera has dived, 0 for the whole block to 1 for single coins; null lets it dive on its own. */
+    /** How far the camera has come in, 0 for the whole stack to 1 for the cube being mined now. */
     readonly zoom?: number | null;
+    /** The part the person picked, or null. */
+    readonly focus?: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card. */
+    readonly room?: number;
 }
 
 export interface HalvingInput {
@@ -52,6 +56,10 @@ export interface QueueInput {
     readonly height: number;
     /** 0 shows the whole line; 1 comes close to the followed transaction, or to the next block. */
     readonly zoom?: number;
+    /** The part the person picked, or null. */
+    readonly focus?: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card. */
+    readonly room?: number;
 }
 
 export interface MachineInputs {

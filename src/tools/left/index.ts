@@ -1,18 +1,18 @@
 import { HEIGHT_ANCHOR, heightFeed, type Tip } from '../../data/height.ts';
 import { attach } from '../../hero/bus.ts';
-import { estimatedHalvingTime, MAX_SUPPLY, supplyAt } from '../../model/supply.ts';
+import { estimatedHalvingTime, MAX_SUPPLY, supplyAt, TARGET_BLOCK_SECONDS } from '../../model/supply.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { leftPostcard } from '../../postcard/words.ts';
 import { LEFT_PAGE } from '../../ui/copy.ts';
 import { LEFT_TEXT } from '../../ui/copy-left.ts';
 import { ZOOM_STEPS } from '../../ui/left-view.ts';
+import { mountParts } from '../../ui/scene-parts.ts';
 import { afterFirstPaint, find, link } from '../../util/dom.ts';
 import { formatBtc, formatBtcExact, formatDay, formatPpm, formatUtcStamp, formatWhole } from '../../util/format.ts';
-import { tipAge, watchActive } from './counter.ts';
+import { CUBE_SATS, cubeFilledAt, tipAge, watchActive } from './counter.ts';
 
 const MEMPOOL = 'https://mempool.space/';
-
 export function mountLeft(root: HTMLElement, siteUrl: string): () => void {
     const panel = find(root, '#numbers-panel');
     const source = find(root, '#tool-source');
@@ -26,17 +26,47 @@ export function mountLeft(root: HTMLElement, siteUrl: string): () => void {
     const owner = {};
     let tip = heights.tip;
     let held: number | null = null;
+    const stage = find(root, '[data-machine="wall"]');
+    const parts = mountParts(stage, {
+        parts: LEFT_TEXT.parts,
+        sceneLabel: LEFT_TEXT.sceneLabel,
+        close: LEFT_TEXT.close,
+        now: (part) => {
+            const supply = supplyAt(tip.height);
+            if (part === 'mined') return LEFT_TEXT.minedNow(formatBtc(supply.issued), formatPpm(supply.issuedPpm));
+            if (part === 'left') return LEFT_TEXT.leftNow(formatBtc(supply.left));
+            const percent = `${(((supply.issued % CUBE_SATS) / CUBE_SATS) * 100).toFixed(1)}%`;
+            const filled = cubeFilledAt(tip.height);
+            if (filled === null) return LEFT_TEXT.cubeLast(percent);
+            const blocks = filled - tip.height;
+            return LEFT_TEXT.cubeNow(
+                percent,
+                formatBtcExact(supply.subsidy),
+                formatWhole(blocks),
+                formatWhole(Math.max(1, Math.round((blocks * TARGET_BLOCK_SECONDS) / 86_400))),
+            );
+        },
+        changed: () => showWall(),
+    });
     const wall = attach(
-        find(root, '[data-machine="wall"]'),
+        stage,
         'wall',
-        { issued: supplyAt(tip.height).issued / MAX_SUPPLY, zoom: null },
+        { issued: supplyAt(tip.height).issued / MAX_SUPPLY, zoom: null, focus: null, room: 0 },
         { page: true },
     );
-    const showWall = () => wall.set({ issued: supplyAt(tip.height).issued / MAX_SUPPLY, zoom: held });
+    function showWall(): void {
+        parts.refresh();
+        wall.set({
+            issued: supplyAt(tip.height).issued / MAX_SUPPLY,
+            zoom: held,
+            focus: parts.focus,
+            room: parts.room(),
+        });
+    }
     zoom.addEventListener('input', () => {
         held = Number(zoom.value) / ZOOM_STEPS;
         zoom.style.setProperty('--at', String(held));
-        zoomLine.textContent = held === 0 ? LEFT_PAGE.zoomAll : LEFT_TEXT.zoomCoins;
+        zoomLine.textContent = held === 0 ? LEFT_PAGE.zoomAll : LEFT_TEXT.zoomNow;
         showWall();
     });
     let ticker = 0;
@@ -126,6 +156,7 @@ export function mountLeft(root: HTMLElement, siteUrl: string): () => void {
 
     return () => {
         wall.detach();
+        parts.dispose();
         disposed = true;
         unwatch();
         unsubscribe();

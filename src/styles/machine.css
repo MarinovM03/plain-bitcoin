@@ -127,6 +127,7 @@
     grid-area: 1 / 2;
 }
 
+.pin[hidden],
 .pin[data-off],
 [data-covered] .pin,
 :root:not([data-scene="live"]) .pin,
