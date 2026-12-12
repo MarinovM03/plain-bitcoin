@@ -56,12 +56,56 @@ test('a transaction mempool.space does not know says so plainly', async ({ page 
     await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.notFound);
 });
 
-test('Bitcoin left zooms the block from all 21 million to single coins', async ({ page }) => {
+test('Bitcoin left zooms the stack from all 21 million to the cube being mined', async ({ page }) => {
     await page.goto('/left?hero=still');
     await expect(page.locator('main[data-ready="left"]')).toBeAttached();
     const zoom = page.locator('#left-zoom');
     await zoom.fill('100');
-    await expect(page.locator('#left-zoom-line')).toHaveText(LEFT_TEXT.zoomCoins);
+    await expect(page.locator('#left-zoom-line')).toHaveText(LEFT_TEXT.zoomNow);
     await zoom.fill('0');
     await expect(page.locator('#left-zoom-line')).toHaveText(LEFT_PAGE.zoomAll);
+});
+
+test('each part of the Bitcoin left stack opens what it means, with the live numbers', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.goto('/left?hero=scene');
+    const stage = page.getByRole('group', { name: LEFT_TEXT.sceneLabel });
+    await expect(stage).toBeVisible({ timeout: 30_000 });
+    const card = page.locator('#wall-part');
+    const now = stage.getByRole('button', { name: LEFT_TEXT.parts.now.label });
+    await expect(stage.getByRole('button', { name: LEFT_TEXT.parts.mined.label })).toBeVisible();
+    await expect(stage.getByRole('button', { name: LEFT_TEXT.parts.left.label })).toBeVisible();
+
+    await now.click();
+    await expect(card.getByRole('heading', { name: LEFT_TEXT.parts.now.label })).toBeVisible();
+    await expect(card).toContainText(LEFT_TEXT.parts.now.body[0]);
+    await expect(card.locator('.part-card__now')).toHaveText(/^\d+\.\d% full\. At 3\.125 BTC a block/);
+    await page.keyboard.press('Escape');
+    await expect(card).toBeHidden();
+    await expect(now).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('the transaction dock labels its parts, and your transaction only once one is followed', async ({
+    page,
+}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.goto('/tx?hero=scene');
+    const stage = page.getByRole('group', { name: TX_TEXT.sceneLabel });
+    await expect(stage).toBeVisible({ timeout: 30_000 });
+    const card = page.locator('#queue-part');
+    const yours = stage.getByRole('button', { name: TX_TEXT.parts.yours.label });
+    await expect(yours).toBeHidden();
+
+    await stage.getByRole('button', { name: TX_TEXT.parts.next.label }).click();
+    await expect(card.getByRole('heading', { name: TX_TEXT.parts.next.label })).toBeVisible();
+    await expect(card.locator('.part-card__now')).toHaveText(/^From [\d.]+ sat\/vB, [\d,]+ transactions, \d+% full\.$/);
+    await card.getByRole('button', { name: TX_TEXT.close }).click();
+    await expect(card).toBeHidden();
+
+    await page.getByRole('button', { name: TX.pick }).click();
+    await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.away('2'));
+    await yours.click();
+    await expect(card.locator('.part-card__now')).toHaveText(TX_TEXT.yoursNow('2.5', TX_TEXT.away('2')));
 });

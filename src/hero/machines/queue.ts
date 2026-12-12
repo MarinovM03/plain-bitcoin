@@ -1,14 +1,11 @@
 import {
-    AdditiveBlending,
-    AmbientLight,
     BoxGeometry,
     Color,
-    DirectionalLight,
     EdgesGeometry,
+    Group,
     InstancedMesh,
     LineBasicMaterial,
     LineSegments,
-    Matrix4,
     Mesh,
     MeshBasicMaterial,
     MeshStandardMaterial,
@@ -17,244 +14,327 @@ import {
     Vector3,
 } from 'three';
 import type { QueueInput } from '../bus.ts';
-import { disposeTree, GlowPoints, ORANGE, seeds, WHITE } from '../glow.ts';
+import { disposeTree } from '../glow.ts';
+import { castsAndCatches, KIT, lamp, lightRig, matte, metal, plinth, setInstance } from '../kit.ts';
 import { approach, type Frame, fitPoints, type Machine } from '../machine.ts';
 
-const WAITING = 7;
-const MINED = 4;
-const SIZE = 0.82;
-const PITCH = 1.08;
-/** One dot for this many waiting transactions. */
-export const TXS_PER_DOT = 25;
-const DOTS = 150;
+/** Every cube is one sixty-fourth of a block's space; a crate holds one whole block. */
+export const CUBES_PER_BLOCK = 64;
+const SIDE = 4;
+const CUBE = 0.13;
+const PITCH = 0.16;
+const LANE_LENGTH = 16;
+const PER_LAYER = SIDE * LANE_LENGTH;
+/** The third lane carries every projected block from the fourth on, piled up to this many layers. */
+const DEEPEST = 6;
+const LANE_Z = [0.82, 0, -0.82] as const;
+const GATE_X = -0.3;
+const CRATE_X = GATE_X + 0.62;
+const CRATE_STEP = 0.85;
+const MINED_SHOWN = 4;
+const CRATE_INNER = SIDE * PITCH;
 const SLIDE_SECONDS = 1.4;
 
-/** Waiting blocks stand left of the line, nearest first; mined blocks stand right of it, newest first. */
-const waitingX = (index: number) => -(index + 0.5) * PITCH - 0.15;
-const minedX = (index: number) => (index + 0.5) * PITCH + 0.15;
+const LANE_COLORS = [KIT.orange, KIT.orange.clone().lerp(KIT.warm, 0.55), KIT.cool.clone().multiplyScalar(0.8)];
+
+function laneCubes(fills: readonly number[], lane: number): number {
+    const share = lane < 2 ? (fills[lane + 1] ?? 0) : fills.slice(3).reduce((sum, fill) => sum + Math.min(1, fill), 0);
+    return Math.min(lane < 2 ? PER_LAYER : PER_LAYER * DEEPEST, Math.round(share * CUBES_PER_BLOCK));
+}
+
+/** Where slot `index` of a lane sits: each layer fills from the gate end backwards. */
+function laneSlot(lane: number, index: number, top: number, out: Vector3): Vector3 {
+    const layer = Math.floor(index / PER_LAYER);
+    const within = index % PER_LAYER;
+    const column = Math.floor(within / SIDE);
+    const row = within % SIDE;
+    return out.set(
+        GATE_X - 0.28 - column * PITCH,
+        top + layer * PITCH + CUBE / 2,
+        (LANE_Z[lane] ?? 0) + (row - (SIDE - 1) / 2) * PITCH,
+    );
+}
+
+/** Where slot `index` of a crate sits, relative to the crate's centre on the stand. */
+function crateSlot(index: number, out: Vector3): Vector3 {
+    const layer = Math.floor(index / (SIDE * SIDE));
+    const within = index % (SIDE * SIDE);
+    return out.set(
+        ((within % SIDE) - (SIDE - 1) / 2) * PITCH,
+        0.04 + layer * PITCH + CUBE / 2,
+        (Math.floor(within / SIDE) - (SIDE - 1) / 2) * PITCH,
+    );
+}
+
+function crate(walls: MeshStandardMaterial, edges: LineBasicMaterial, lid: boolean): Group {
+    const group = new Group();
+    const size = CRATE_INNER + 0.06;
+    const base = castsAndCatches(new Mesh(new BoxGeometry(size, 0.04, size), metal()));
+    base.position.y = 0.02;
+    const box = new BoxGeometry(size, CRATE_INNER + 0.04, size);
+    box.translate(0, (CRATE_INNER + 0.04) / 2 + 0.02, 0);
+    const glass = new Mesh(box, walls);
+    const frame = new LineSegments(new EdgesGeometry(box), edges);
+    group.add(base, glass, frame);
+    if (lid) {
+        const cap = castsAndCatches(new Mesh(new BoxGeometry(size, 0.03, size), metal()));
+        cap.position.y = CRATE_INNER + 0.075;
+        group.add(cap);
+    }
+    return group;
+}
 
 /**
- * The waiting line laid out as mempool.space draws it. Left of the glowing line: the blocks the waiting
- * transactions would fill right now, as full as they are, the orange top hotter the higher their lowest fee.
- * Right of it: the real blocks just mined. The followed transaction is the bead in the block its fee reaches;
- * when a new block is found the whole line slides across.
+ * The waiting line as a loading dock. Three lanes of cubes wait behind a gate, sorted by the fee they pay: the
+ * front lane is the block after next, the back lane everything later. Past the gate the crate is the very next
+ * block; to the right are the real blocks just mined, sealed. When a block is found the crates slide on.
  */
 export function createQueue(first: QueueInput, page: boolean): Machine<QueueInput> {
     const scene = new Scene();
-    const camera = new PerspectiveCamera(page ? 34 : 30, 1, 0.1, 80);
-    scene.add(new AmbientLight(0xffffff, 0.5));
-    const key = new DirectionalLight(0xffffff, 2.2);
-    key.position.set(2, 5, 4);
-    scene.add(key);
+    const camera = new PerspectiveCamera(30, 1, 0.1, 80);
+    lightRig(scene, 4, 2);
 
-    const cube = new BoxGeometry(1, 1, 1);
-    cube.translate(0, 0.5, 0);
-    const glass = new InstancedMesh(
-        cube,
-        new MeshBasicMaterial({
-            color: '#8fa3b8',
-            transparent: true,
-            opacity: 0.08,
-            depthWrite: false,
-            blending: AdditiveBlending,
-        }),
-        WAITING,
+    const stand = plinth(7.8, 3.1);
+    stand.group.position.x = 0.5;
+    const top = stand.top;
+    scene.add(stand.group);
+
+    const cube = new BoxGeometry(CUBE, CUBE, CUBE);
+    const laneMax = PER_LAYER * 2 + PER_LAYER * DEEPEST;
+    const waiting = castsAndCatches(new InstancedMesh(cube, matte(new Color(1, 1, 1), 0.55, 0.1), laneMax));
+    const loaded = castsAndCatches(
+        new InstancedMesh(cube, matte(KIT.orange, 0.5, 0.15), CUBES_PER_BLOCK * (MINED_SHOWN + 1)),
     );
-    const fill = new InstancedMesh(
-        cube,
-        new MeshStandardMaterial({
-            color: '#4a5260',
-            transparent: true,
-            opacity: 0.55,
-            roughness: 0.4,
-            depthWrite: false,
-        }),
-        WAITING,
-    );
-    const caps = new InstancedMesh(cube, new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), WAITING);
-    const mined = new InstancedMesh(
-        cube,
-        new MeshStandardMaterial({ color: '#6b7380', metalness: 0.35, roughness: 0.4 }),
-        MINED,
-    );
-    const outline = new LineSegments(
-        new EdgesGeometry(new BoxGeometry(SIZE, SIZE, SIZE)),
-        new LineBasicMaterial({ color: WHITE, transparent: true, opacity: 0.3 }),
-    );
-    scene.add(glass, fill, caps, mined);
-    const outlines: LineSegments[] = [];
-    for (let i = 0; i < WAITING + MINED; i += 1) {
-        const line = outline.clone();
-        outlines.push(line);
-        scene.add(line);
+    for (let i = 0; i < laneMax; i += 1) {
+        const lane = i < PER_LAYER ? 0 : i < PER_LAYER * 2 ? 1 : 2;
+        waiting.setColorAt(i, LANE_COLORS[lane] ?? KIT.cool);
     }
-    const divider = new Mesh(
-        new BoxGeometry(0.03, SIZE * 1.5, 0.03),
-        new MeshBasicMaterial({ color: ORANGE.clone().multiplyScalar(1.6), toneMapped: false }),
-    );
-    divider.position.y = SIZE * 0.75;
-    scene.add(divider);
+    scene.add(waiting, loaded);
 
-    const dots = new GlowPoints(WAITING * DOTS + 1);
-    scene.add(dots.points);
-    const scatter = seeds(WAITING * DOTS * 3, 29);
-    const matrix = new Matrix4();
-    const tint = new Color();
-    const fills = new Float32Array(WAITING);
-    const bead = { y: 0, x: 0, grow: 0, ready: false };
-    const corners = Array.from({ length: 8 }, () => new Vector3());
-    const near = Array.from({ length: 8 }, () => new Vector3());
+    const lanes = new Group();
+    for (const z of LANE_Z) {
+        const tray = castsAndCatches(
+            new Mesh(new BoxGeometry(LANE_LENGTH * PITCH + 0.12, 0.03, CRATE_INNER + 0.1), matte(KIT.dark, 0.8)),
+        );
+        tray.position.set(GATE_X - 0.28 - ((LANE_LENGTH - 1) * PITCH) / 2, top + 0.005, z);
+        lanes.add(tray);
+    }
+    const laneHit = new Mesh(
+        new BoxGeometry(LANE_LENGTH * PITCH, PITCH * 2, 2.5),
+        new MeshBasicMaterial({ visible: false }),
+    );
+    laneHit.position.set(GATE_X - 0.28 - ((LANE_LENGTH - 1) * PITCH) / 2, top + PITCH, 0);
+    lanes.add(laneHit);
+    scene.add(lanes);
+
+    const gate = new Group();
+    const postGeometry = new BoxGeometry(0.08, 1.15, 0.08);
+    for (const z of [1.3, -1.3]) {
+        const post = castsAndCatches(new Mesh(postGeometry, metal()));
+        post.position.set(GATE_X, top + 0.575, z);
+        gate.add(post);
+    }
+    const beam = castsAndCatches(new Mesh(new BoxGeometry(0.1, 0.08, 2.68), metal()));
+    beam.position.set(GATE_X, top + 1.15, 0);
+    const gateLight = lamp(KIT.orange, 1.2);
+    const strip = new Mesh(new BoxGeometry(0.03, 0.025, 2.5), gateLight);
+    strip.position.set(GATE_X, top + 1.1, 0);
+    gate.add(beam, strip);
+    scene.add(gate);
+
+    const walls = new MeshStandardMaterial({
+        color: KIT.cool,
+        transparent: true,
+        opacity: 0.08,
+        roughness: 0.2,
+        depthWrite: false,
+    });
+    const edgeColor = new LineBasicMaterial({ color: KIT.cool, transparent: true, opacity: 0.45 });
+    const next = crate(walls, edgeColor, false);
+    const nextHit = new Mesh(new BoxGeometry(CRATE_INNER + 0.1, CRATE_INNER + 0.1, CRATE_INNER + 0.1));
+    nextHit.material = new MeshBasicMaterial({ visible: false });
+    nextHit.position.y = CRATE_INNER / 2;
+    next.add(nextHit);
+    const minedCrates = Array.from({ length: MINED_SHOWN }, () => crate(walls, edgeColor, true));
+    scene.add(next, ...minedCrates);
+
+    const yours = new Mesh(new BoxGeometry(CUBE * 1.15, CUBE * 1.15, CUBE * 1.15), lamp(new Color(1, 1, 1), 1.1));
+    yours.castShadow = true;
+    scene.add(yours);
+
+    const anchors = { next: new Vector3(), line: new Vector3(), mined: new Vector3(), yours: new Vector3() };
+    const parts = {
+        next: [next, gate],
+        line: [lanes, waiting],
+        mined: [...minedCrates],
+        yours: [yours],
+    };
+
+    const at = new Vector3();
+    const yoursAt = new Vector3();
+    const target = new Vector3();
     const aim = new Vector3();
-    const centre = new Vector3();
     const direction = new Vector3();
-    let zoom = 0;
+    const wideAim = new Vector3(0.5, top + 0.6, 0);
+    const outline = [
+        new Vector3(-3.45, top, 1.6),
+        new Vector3(4.45, top, 1.6),
+        new Vector3(-3.45, top, -1.6),
+        new Vector3(4.45, top, -1.6),
+        new Vector3(0.5, top + 1.3, 0),
+    ];
+    const close = Array.from({ length: 8 }, () => new Vector3());
+
     let input = first;
-    let slide = 0;
     let height = first.height;
+    let slide = 0;
+    let held = 0;
+    let room = 0;
+    let shownMined: readonly number[] = first.mined;
 
-    function heat(floor: number): number {
-        const top = Math.max(2, ...input.floors);
-        return Math.min(1, Math.log(1 + floor) / Math.log(1 + top));
+    function crateX(slot: number): number {
+        return CRATE_X + slot * CRATE_STEP - (slot > 0 ? slide * CRATE_STEP : 0);
     }
 
-    function set(next: QueueInput): void {
-        if (next.height > height && height > 0) slide = 1;
-        height = next.height;
-        input = next;
+    function load(): void {
+        let w = 0;
+        for (let lane = 0; lane < 3; lane += 1) {
+            const count = laneCubes(input.fills, lane);
+            const start = lane === 0 ? 0 : lane === 1 ? PER_LAYER : PER_LAYER * 2;
+            const slots = lane < 2 ? PER_LAYER : PER_LAYER * DEEPEST;
+            for (let i = 0; i < slots; i += 1) {
+                laneSlot(lane, i, top, at);
+                setInstance(waiting, start + i, at, i < count ? 1 : 0);
+            }
+            w += count;
+        }
+        waiting.instanceMatrix.needsUpdate = true;
+        waiting.computeBoundingSphere();
+        anchors.line.set(GATE_X - 1.5, top + Math.max(1, Math.ceil(w / PER_LAYER / 3)) * PITCH + 0.05, 0);
     }
+
+    function pack(): void {
+        const fills = [input.fills[0] ?? 0, ...shownMined.slice(0, MINED_SHOWN)];
+        let k = 0;
+        fills.forEach((fill, slot) => {
+            const count = Math.round(Math.min(1, Math.max(0, fill)) * CUBES_PER_BLOCK);
+            const x = crateX(slot);
+            for (let i = 0; i < CUBES_PER_BLOCK; i += 1) {
+                crateSlot(i, at);
+                at.x += x;
+                at.y += top;
+                setInstance(loaded, k, at, i < count ? (slot === 0 ? 1 - slide : 1) : 0);
+                k += 1;
+            }
+        });
+        for (; k < loaded.count; k += 1) setInstance(loaded, k, at.set(0, -9, 0), 0);
+        loaded.instanceMatrix.needsUpdate = true;
+        loaded.computeBoundingSphere();
+        next.position.set(crateX(0), top, 0);
+        next.scale.setScalar(Math.max(0.001, 1 - slide));
+        minedCrates.forEach((group, i) => {
+            group.position.set(crateX(i + 1), top, 0);
+            group.visible = i < shownMined.length;
+        });
+        anchors.next.set(crateX(0), top + CRATE_INNER + 0.15, 0);
+        anchors.mined.set(crateX(1) + CRATE_STEP, top + CRATE_INNER + 0.15, 0);
+    }
+
+    function placeYours(): void {
+        yours.visible =
+            input.rate !== null && !(input.confirmed && (input.confirmedDepth ?? MINED_SHOWN) >= MINED_SHOWN);
+        if (!yours.visible) return;
+        if (input.confirmed) {
+            const depth = input.confirmedDepth ?? 0;
+            yoursAt.set(crateX(depth + 1), top + CRATE_INNER + 0.18, 0);
+        } else if (input.slab === 1) {
+            yoursAt.set(crateX(0), top + CRATE_INNER + 0.12, 0);
+        } else if (input.slab === 2 || input.slab === 3) {
+            const lane = input.slab - 2;
+            const count = laneCubes(input.fills, lane);
+            laneSlot(lane, Math.min(count, PER_LAYER - 1), top, yoursAt);
+            yoursAt.y = top + (count > 0 ? PITCH : 0) + CUBE / 2 + 0.02;
+            yoursAt.x = GATE_X - 0.28;
+        } else {
+            const count = laneCubes(input.fills, 2);
+            const layers = Math.max(1, Math.ceil(count / PER_LAYER));
+            const behind = input.slab === null;
+            yoursAt.set(
+                behind ? GATE_X - 0.28 - (LANE_LENGTH - 1) * PITCH : GATE_X - 0.28,
+                top + (behind ? layers : Math.min(layers, (input.slab ?? 4) - 3)) * PITCH + CUBE / 2 + 0.02,
+                LANE_Z[2],
+            );
+        }
+        yours.position.copy(yoursAt);
+        anchors.yours.set(yoursAt.x, yoursAt.y + CUBE, yoursAt.z);
+    }
+
+    function place(): void {
+        load();
+        pack();
+        placeYours();
+    }
+    place();
 
     function frame(frame: Frame): void {
-        slide = frame.still ? 0 : Math.max(0, slide - frame.delta / SLIDE_SECONDS);
-        const shift = (1 - (1 - slide) ** 3) * PITCH * (slide > 0 ? 1 : 0);
-        const count = Math.min(WAITING, input.floors.length);
-        let dot = 0;
-        for (let i = 0; i < WAITING; i += 1) {
-            const on = i < count;
-            const x = waitingX(i) + shift;
-            const goal = on ? Math.max(0.05, Math.min(1, input.fills[i] ?? 0)) : 0;
-            fills[i] = frame.still ? goal : approach(fills[i] ?? 0, goal, 3, frame.delta);
-            const h = (fills[i] ?? 0) * SIZE;
-            matrix.makeScale(on ? SIZE : 0, SIZE, on ? SIZE : 0).setPosition(x, 0, 0);
-            glass.setMatrixAt(i, matrix);
-            matrix.makeScale(on ? SIZE * 0.96 : 0, Math.max(0.001, h), on ? SIZE * 0.96 : 0).setPosition(x, 0, 0);
-            fill.setMatrixAt(i, matrix);
-            matrix.makeScale(on ? SIZE * 0.96 : 0, 0.02, on ? SIZE * 0.96 : 0).setPosition(x, h, 0);
-            caps.setMatrixAt(i, matrix);
-            caps.setColorAt(i, tint.copy(ORANGE).multiplyScalar(0.45 + heat(input.floors[i] ?? 0) * 1.4));
-            const line = outlines[i];
-            if (line) {
-                line.visible = on;
-                line.position.set(x, SIZE / 2, 0);
-            }
-            const shown = on ? Math.min(DOTS, Math.ceil((input.counts[i] ?? 0) / TXS_PER_DOT)) : 0;
-            for (let d = 0; d < DOTS; d += 1, dot += 1) {
-                if (d >= shown) {
-                    dots.hide(dot);
-                    continue;
-                }
-                const a = scatter[dot * 3] ?? 0;
-                const b = scatter[dot * 3 + 1] ?? 0;
-                const c = scatter[dot * 3 + 2] ?? 0;
-                const drift = frame.still ? 0 : Math.sin(frame.seconds * (0.5 + c) + a * 9) * 0.015;
-                dots.put(
-                    dot,
-                    x + (a - 0.5) * SIZE * 0.85,
-                    b * h * 0.95 + drift,
-                    (c - 0.5) * SIZE * 0.85,
-                    0.028,
-                    WHITE,
-                    0.55,
-                );
-            }
+        const delta = frame.delta;
+        if (slide > 0) {
+            slide = frame.still ? 0 : Math.max(0, slide - delta / SLIDE_SECONDS);
+            pack();
+            placeYours();
         }
-        for (let i = 0; i < MINED; i += 1) {
-            const on = i < input.mined.length;
-            const x = minedX(i) + shift;
-            const h = SIZE * Math.max(0.2, Math.min(1, input.mined[i] ?? 0));
-            matrix.makeScale(on ? SIZE : 0, h, on ? SIZE : 0).setPosition(x, 0, 0);
-            mined.setMatrixAt(i, matrix);
-            const line = outlines[WAITING + i];
-            if (line) {
-                line.visible = on;
-                line.position.set(x, SIZE / 2, 0);
-            }
-        }
-        for (const mesh of [glass, fill, caps, mined]) mesh.instanceMatrix.needsUpdate = true;
-        if (caps.instanceColor) caps.instanceColor.needsUpdate = true;
+        const pulse = frame.still ? 0 : Math.sin(frame.seconds * 2.4);
+        gateLight.emissiveIntensity = 1.1 + pulse * 0.25;
+        (yours.material as MeshStandardMaterial).emissiveIntensity =
+            1 + (page && input.focus === 'yours' ? 0.6 : 0) + pulse * 0.2;
+        walls.opacity = page && input.focus === 'next' ? 0.16 : 0.08;
+        edgeColor.opacity = page && (input.focus === 'next' || input.focus === 'mined') ? 0.85 : 0.45;
+        (waiting.material as MeshStandardMaterial).emissiveIntensity = page && input.focus === 'line' ? 0.18 : 0;
 
-        const target = (() => {
-            if (input.rate === null) return null;
-            if (input.confirmed) return { x: minedX(Math.max(0, input.confirmedDepth ?? 0)) + shift, y: SIZE + 0.18 };
-            const index = input.slab === null ? count : input.slab - 1;
-            const floor = input.floors[index] ?? 0;
-            const top = Math.max(floor + 1, input.floors[index - 1] ?? floor * 2 + 1);
-            const within = Math.min(1, Math.max(0, (input.rate - floor) / (top - floor)));
-            const h = (fills[Math.min(index, WAITING - 1)] ?? 0.3) * SIZE;
-            return { x: waitingX(Math.min(index, WAITING)) + shift, y: h * (0.2 + within * 0.75) };
-        })();
-        const beadIndex = WAITING * DOTS;
-        if (target) {
-            if (!bead.ready || frame.still) {
-                bead.x = target.x;
-                bead.y = target.y;
-                bead.grow = frame.still ? 1 : 0;
-                bead.ready = true;
-            }
-            bead.grow = Math.min(1, bead.grow + frame.delta * 2.5);
-            bead.x = approach(bead.x, target.x, 3, frame.delta);
-            bead.y = approach(bead.y, target.y, 3, frame.delta);
-            const pulse = frame.still ? 1 : 0.85 + Math.sin(frame.seconds * 4) * 0.15;
-            const sizeNow = 0.42 * pulse * (1 - (1 - bead.grow) ** 3);
-            dots.put(beadIndex, bead.x, bead.y, SIZE / 2 + 0.06, sizeNow, input.confirmed ? WHITE : ORANGE, 1);
-        } else {
-            bead.ready = false;
-            dots.hide(beadIndex);
-        }
-
-        const left = waitingX(Math.max(count, 3) - 1) - SIZE / 2;
-        const right = minedX(Math.max(input.mined.length, 1) - 1) + SIZE / 2;
-        const half = SIZE / 2 + 0.05;
-        corners.forEach((corner, i) => {
-            corner.set(i & 1 ? right : left, i & 2 ? SIZE * 1.5 : 0, i & 4 ? half : -half);
+        const wanted = page ? Math.min(1, Math.max(0, input.zoom ?? 0)) : 0;
+        held = frame.still ? wanted : approach(held, wanted, 6, delta);
+        const wantedRoom = page ? (input.room ?? 0) : 0;
+        room = frame.still ? wantedRoom : approach(room, wantedRoom, 6, delta);
+        const share = 1 - room;
+        const swing = 0.32 + frame.turn + frame.pointer.x * 0.25 + (page ? 0 : Math.sin(frame.seconds * 0.15) * 0.1);
+        const lift = 0.62 + held * 0.3 - frame.pointer.y * 0.08;
+        direction.set(Math.sin(swing) * Math.cos(lift), Math.sin(lift), Math.cos(swing) * Math.cos(lift));
+        target.copy(yours.visible ? yoursAt : anchors.next);
+        close.forEach((point, i) => {
+            point.set(
+                target.x + (i & 1 ? 1.2 : -1.2),
+                target.y + (i & 2 ? 0.5 : -0.6),
+                target.z + (i & 4 ? 0.8 : -0.8),
+            );
         });
-        centre.set((left + right) / 2, SIZE * 0.55, 0);
-        const wanted = Math.min(1, Math.max(0, input.zoom ?? 0));
-        zoom = frame.still ? wanted : approach(zoom, wanted, 6, frame.delta);
-        // The line is seen from a corner on the page, so the nearest blocks come forward and fill the box.
-        const swing =
-            (page ? -0.75 : -0.2) +
-            frame.turn * 0.7 +
-            frame.pointer.x * 0.2 +
-            (frame.still ? 0 : Math.sin(frame.seconds * 0.15) * 0.06);
-        const rise = (page ? 0.55 : 0.36) + frame.pointer.y * 0.12;
-        camera.aspect = frame.aspect;
-        camera.updateProjectionMatrix();
-        direction.set(Math.sin(swing) * Math.cos(rise), Math.sin(rise), Math.cos(swing) * Math.cos(rise));
-        const fit = fitPoints(camera, corners, centre, direction, page ? 0.94 : 0.9);
-        const focusX = input.rate === null ? waitingX(0) + shift : bead.x;
-        const focusY = input.rate === null ? SIZE * 0.5 : bead.y;
-        aim.set(centre.x + (focusX - centre.x) * zoom, centre.y + (focusY - centre.y) * zoom, 0);
-        let distance = fit;
-        if (zoom > 0.001) {
-            // Close up is the focused block and a little of its neighbours, never so close that the block is cut.
-            near.forEach((corner, i) => {
-                corner.set(focusX + (i & 1 ? 1 : -1) * PITCH, i & 2 ? SIZE * 1.1 : 0, i & 4 ? half : -half);
-            });
-            const close = fitPoints(camera, near, aim, direction, 0.9);
-            distance = fit * (Math.min(fit, close) / fit) ** zoom;
-        }
+        camera.aspect = frame.aspect / share;
+        camera.clearViewOffset();
+        const far = fitPoints(camera, outline, wideAim, direction, 0.92);
+        const near = fitPoints(camera, close, target, direction, 0.92);
+        aim.lerpVectors(wideAim, target, held);
+        // Each step of the zoom closes the same share of the distance, so the dive feels even throughout.
+        const distance = far * (Math.min(far, near) / far) ** held;
         camera.position.copy(aim).addScaledVector(direction, distance);
         camera.lookAt(aim);
-        dots.flush((camera.projectionMatrix.elements[5] ?? 1) * frame.pixels * 0.5);
+        if (room > 0.001) camera.setViewOffset(frame.aspect, share, 0, 0, frame.aspect, 1);
     }
+
+    (waiting.material as MeshStandardMaterial).emissive.copy(KIT.orange);
 
     return {
         scene,
         camera,
-        set,
+        anchors,
+        parts,
+        set(nextInput) {
+            if (nextInput.height > height && height > 0) slide = 1;
+            shownMined = nextInput.mined;
+            height = nextInput.height;
+            input = nextInput;
+            place();
+        },
         frame,
         dispose() {
-            dots.dispose();
             disposeTree(scene);
         },
     };

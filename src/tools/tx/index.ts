@@ -8,11 +8,14 @@ import { txPostcard } from '../../postcard/words.ts';
 import { TX } from '../../ui/copy.ts';
 import { TX_TEXT } from '../../ui/copy-tx.ts';
 import { rollText } from '../../ui/roll.ts';
+import { mountParts } from '../../ui/scene-parts.ts';
 import { TX_ZOOM_STEPS } from '../../ui/tx-view.ts';
 import { find } from '../../util/dom.ts';
 import { formatUtcClock, formatWhole } from '../../util/format.ts';
 
 const REFRESH_MS = 30_000;
+/** The scene shows this many of the newest mined blocks. */
+const MINED_SHOWN = 4;
 const EMPTY_LINE = {
     floors: [],
     fills: [],
@@ -53,10 +56,40 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
     let disposed = false;
     let held = 0;
 
+    const stage = find(root, '[data-machine="queue"]');
+    const parts = mountParts(stage, {
+        parts: TX_TEXT.parts,
+        sceneLabel: TX_TEXT.sceneLabel,
+        close: TX_TEXT.close,
+        now: (part) => {
+            if (part === 'mined') {
+                const fill = minedFills(heights.tip)[0];
+                return fill === undefined
+                    ? ''
+                    : TX_TEXT.minedNow(formatWhole(heights.tip.height), String(Math.round(fill * 100)));
+            }
+            if (part === 'yours') return tx ? TX_TEXT.yoursNow(rateText(feeRate(tx)), sentence.textContent ?? '') : '';
+            if (!line) return TX_TEXT.pending;
+            const { floors, fills, counts } = line;
+            if (part === 'next')
+                return TX_TEXT.nextNow(
+                    rateText(floors[0] ?? 0),
+                    formatWhole(counts[0] ?? 0),
+                    String(Math.round((fills[0] ?? 0) * 100)),
+                );
+            return TX_TEXT.lineNow(
+                formatWhole(counts.slice(1).reduce((sum, count) => sum + count, 0)),
+                rateText(floors[1] ?? 0),
+                rateText(floors[2] ?? 0),
+                rateText(floors[floors.length - 1] ?? 0),
+            );
+        },
+        changed: () => push(),
+    });
     const view = attach(
-        find(root, '[data-machine="queue"]'),
+        stage,
         'queue',
-        { ...EMPTY_LINE, mined: minedFills(heights.tip), height: heights.tip.height },
+        { ...EMPTY_LINE, mined: minedFills(heights.tip), height: heights.tip.height, focus: null, room: 0 },
         { page: true },
     );
 
@@ -89,6 +122,9 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
     });
 
     function push(): void {
+        const depth = tx?.blockHeight == null ? null : heights.tip.height - tx.blockHeight;
+        parts.offer('yours', tx !== null && !(tx.confirmed && (depth ?? 0) >= MINED_SHOWN));
+        parts.refresh();
         view.set({
             floors: line?.floors ?? [],
             fills: line?.fills ?? [],
@@ -96,10 +132,12 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
             rate: tx ? feeRate(tx) : null,
             slab: slab(),
             confirmed: tx?.confirmed === true,
-            confirmedDepth: tx?.blockHeight == null ? null : heights.tip.height - tx.blockHeight,
+            confirmedDepth: depth,
             mined: minedFills(heights.tip),
             height: heights.tip.height,
             zoom: held,
+            focus: parts.focus,
+            room: parts.room(),
         });
     }
 
@@ -226,5 +264,6 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
         stopTip();
         share.dispose();
         view.detach();
+        parts.dispose();
     };
 }
