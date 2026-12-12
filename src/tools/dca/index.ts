@@ -7,6 +7,7 @@ import { siteAddress } from '../../postcard/site.ts';
 import { type DcaText, dcaText } from '../../postcard/words.ts';
 import { PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
 import { DCA_TEXT } from '../../ui/copy-dca.ts';
+import { CAPTION } from '../../ui/copy-table.ts';
 import { DCA_DEFAULT_START, DCA_ROWS, type DcaPreset } from '../../ui/dca-view.ts';
 import { readMonthField, setMonthField } from '../../ui/field-behaviour.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
@@ -129,7 +130,7 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
 
     // The chart, the answer and the postcard read the same marks: the last one is the figure above.
     function renderChart(words: DcaText, marks: DcaMarks, fiat: Fiat): void {
-        picture.set({ id: 'dca', fiat, worth: words.rows.worth, alt: words.chartAlt, ...marks }, PICTURE.dca);
+        picture.set({ id: 'dca', fiat, worth: words.rows.worth, alt: words.chartAlt, ...marks }, CAPTION.dca);
     }
 
     function renderNotes(words: DcaText): void {

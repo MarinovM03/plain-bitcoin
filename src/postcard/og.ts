@@ -13,9 +13,7 @@ const SUPPLY: Signature = {
 };
 
 function signatureFor(route: RouteId): Signature {
-    if (route === 'miner') return { kind: 'well', best: -1, needed: 79 };
-    if (route === 'home' || route === 'left' || route === 'halving') return SUPPLY;
-    return { kind: 'blank' };
+    return route === 'home' ? SUPPLY : { kind: 'blank' };
 }
 
 function cardFor(route: RouteId): Postcard {
@@ -44,8 +42,23 @@ function cardFor(route: RouteId): Postcard {
     };
 }
 
-/** A page's link preview is a postcard too: printed at 1x, with no live numbers that would go stale. */
-export async function renderOgImage(site: string, route: RouteId = 'home'): Promise<Blob> {
+/** The space beside the words, past the usual drawing's edges: a scene fades to black on its own. */
+export const OG_PICTURE = { x: 722, y: 36, width: 470, height: 440 } as const;
+
+/**
+ * A page's link preview is a postcard too: printed at 1x, with no live numbers that would go stale. `picture` is a
+ * shot of the page's own scene, for the pages that have one.
+ */
+export async function renderOgImage(site: string, route: RouteId = 'home', picture?: string): Promise<Blob> {
     const { canvas } = await renderPostcard(cardFor(route), 'wide', site, 1);
+    const context = canvas.getContext('2d');
+    if (picture && context) {
+        const image = new Image();
+        image.src = picture;
+        await image.decode();
+        // The scene sits on page black, which is darker than the card, so only the machine itself shows.
+        context.globalCompositeOperation = 'lighten';
+        context.drawImage(image, OG_PICTURE.x, OG_PICTURE.y, OG_PICTURE.width, OG_PICTURE.height);
+    }
     return canvasBlob(canvas);
 }

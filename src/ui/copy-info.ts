@@ -20,7 +20,7 @@ export const INFO: Record<ToolId, readonly string[]> = {
         'Every 210,000 blocks, about every four years, the new bitcoin paid for each block halves.',
         'This page reads the newest block height from mempool.space and counts the blocks to the next halving.',
         'The date is an estimate: it assumes blocks keep coming at their recent pace, about one every 10 minutes.',
-        'Each ring is one era of the reward, half as thick as the one inside it.',
+        'Each ring is one era of the reward, and its step is half as high as the one inside it.',
     ],
     difficulty: [
         'Every 2,016 blocks, about every two weeks, Bitcoin resets how hard it is to find a block, so blocks keep coming about every 10 minutes.',

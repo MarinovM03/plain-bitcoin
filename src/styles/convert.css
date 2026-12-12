@@ -170,8 +170,8 @@
     line-height: 1.4;
 }
 
-/* With no lit world there is no stack, so the line that names a point is not shown. */
-:root:not([data-world="scene"], [data-world="lite"]) .play__point {
+/* With no live scene there is no stack of coins, so the line that says what one is worth is not shown. */
+:root:not([data-scene="live"]) .play__point {
     display: none;
 }
 
@@ -191,11 +191,6 @@
 @media (min-width: 64rem) {
     .play {
         gap: 1.75rem;
-    }
-
-    .play .veil::before,
-    .play__top.veil::before {
-        inset-inline-end: -8rem;
     }
 }
 

@@ -19,6 +19,10 @@ export interface SatsInput {
     /** The same amount in money, or null when there is no price for the chosen currency. */
     readonly money: number | null;
     readonly symbol: '$' | '€' | '£';
+    /** The part the person picked, or null. */
+    readonly focus?: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card. */
+    readonly room?: number;
 }
 
 export interface WallInput {
@@ -34,6 +38,10 @@ export interface WallInput {
 
 export interface HalvingInput {
     readonly height: number;
+    /** The part the person picked, or null. */
+    readonly focus?: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card. */
+    readonly room?: number;
 }
 
 export interface QueueInput {

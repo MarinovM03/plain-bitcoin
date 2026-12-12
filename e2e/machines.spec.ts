@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { halvingClock } from '../src/model/halving.ts';
 import { LEFT_PAGE, TOOLS, TX } from '../src/ui/copy.ts';
+import { CONVERT_TEXT } from '../src/ui/copy-convert.ts';
+import { HALVING_TEXT } from '../src/ui/copy-halving.ts';
 import { LEFT_TEXT } from '../src/ui/copy-left.ts';
 import { TX_TEXT } from '../src/ui/copy-tx.ts';
 import { formatWhole } from '../src/util/format.ts';
@@ -108,4 +110,51 @@ test('the transaction dock labels its parts, and your transaction only once one 
     await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.away('2'));
     await yours.click();
     await expect(card.locator('.part-card__now')).toHaveText(TX_TEXT.yoursNow('2.5', TX_TEXT.away('2')));
+});
+
+test('the halving clock names its parts, and the finished eras only once there are some', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.goto('/halving?hero=scene');
+    const stage = page.getByRole('group', { name: HALVING_TEXT.sceneLabel });
+    await expect(stage).toBeVisible({ timeout: 30_000 });
+    const now = page.locator('#halving-part .part-card__now');
+    const done = stage.getByRole('button', { name: HALVING_TEXT.parts.done.label });
+    const later = stage.getByRole('button', { name: HALVING_TEXT.parts.later.label });
+
+    await done.click();
+    await expect(now).toHaveText(HALVING_TEXT.doneNow('4', '93.8%'));
+    await stage.getByRole('button', { name: HALVING_TEXT.parts.next.label }).click();
+    const { blocks } = halvingClock(FAKE_HEIGHT, Date.now(), null);
+    await expect(now).toHaveText(HALVING_TEXT.nextNow(formatWhole(blocks), '1.5625 BTC'));
+
+    await page.locator('#halving-scrub').fill('0');
+    await expect(done).toBeHidden();
+    await expect(now).toHaveText(HALVING_TEXT.nextNow('210,000', '25 BTC'));
+    await page.locator('#halving-scrub').fill('1890');
+    await expect(done).toBeVisible();
+    await expect(later).toBeHidden();
+});
+
+test('the converter counts the amount out in coins and says what one is worth', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.goto('/convert?hero=scene');
+    const stage = page.getByRole('group', { name: CONVERT_TEXT.sceneLabel });
+    await expect(stage).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#convert-point')).toBeVisible();
+    await expect(page.locator('#convert-point')).toHaveText(CONVERT_TEXT.point('100 sats'));
+    const now = page.locator('#sats-part .part-card__now');
+    const coins = stage.getByRole('button', { name: CONVERT_TEXT.parts.coins.label });
+
+    await coins.click();
+    await expect(now).toHaveText('1,000 coins of 100 sats');
+    await page.locator('#convert-sats').fill('1');
+    await expect(now).toHaveText('1 coin of 1 sat');
+    await stage.getByRole('button', { name: CONVERT_TEXT.parts.money.label }).click();
+    await page.locator('#convert-btc').fill('1');
+    await expect(now).toHaveText('$76,777.00 at $76,777.00 for 1 BTC');
+    await page.locator('#convert-btc').fill('');
+    await expect(coins).toBeHidden();
+    await expect(now).toBeHidden();
 });

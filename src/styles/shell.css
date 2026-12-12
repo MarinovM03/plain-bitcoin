@@ -397,10 +397,6 @@ main {
     background: var(--plate);
 }
 
-.veil {
-    position: relative;
-}
-
 @media (max-width: 47.99rem) {
     main {
         padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));

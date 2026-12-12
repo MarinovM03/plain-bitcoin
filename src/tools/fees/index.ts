@@ -6,8 +6,9 @@ import { type FeeRates, feeCosts, PAYMENT_TYPES, type PaymentType, paymentSize, 
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { type FeesText, feesText } from '../../postcard/words.ts';
-import { PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
+import { TOOL_PAGE } from '../../ui/copy.ts';
 import { FEES_TEXT } from '../../ui/copy-fees.ts';
+import { CAPTION } from '../../ui/copy-table.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { parseAmount } from '../../util/amount-input.ts';
 import { find } from '../../util/dom.ts';
@@ -79,7 +80,7 @@ export function mountFees(root: HTMLElement, siteUrl: string): () => void {
             if (cell) cell.textContent = next.rows[i]?.line ?? '';
         }
         const flat = next.rows.every((row) => row.sats === next.rows[0]?.sats);
-        picture.set({ id: 'fees', rows: next.rows }, flat ? PICTURE.feesFlat : PICTURE.fees);
+        picture.set({ id: 'fees', rows: next.rows }, flat ? CAPTION.feesFlat : CAPTION.fees);
         source.textContent = FEES_TEXT.source(formatUtcClock(readAt), quote.source);
         panel.hidden = false;
         share.setEnabled(true);

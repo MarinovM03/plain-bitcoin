@@ -43,7 +43,7 @@ function slotField(slot: ConvertSlot): SafeHtml {
  */
 export function renderConvert(head: SafeHtml): SafeHtml {
     return html`<article class="tool tool--convert play">
-    <div class="play__top veil rise">
+    <div class="play__top rise">
         ${head}
         <form class="play__amount" aria-label="${TOOL_PAGE.inputsLabel}" novalidate>${slotField('sats')}</form>
         ${resultBlock({ id: 'tool-result', label: TOOL_PAGE.resultLabel, empty: TOOL_PAGE.resultEmpty })}

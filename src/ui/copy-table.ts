@@ -54,3 +54,31 @@ export const TABLE = {
         } satisfies Record<CharRole, string>,
     },
 } as const;
+
+/** Captions under a picture once it has an answer to draw. The ones shown before that are in copy.ts. */
+export const CAPTION = {
+    power: (log: boolean, year: string) =>
+        `Blue: the money kept as cash. Orange: the same money put into bitcoin. Each column is its value today${log ? ', on a log scale' : ''}, and under it, what that buys in ${year} money. The dashed outline is what the cash would need to be today to keep up with prices.`,
+    dca: 'Each line runs from the first buy to today. The orange dot is your answer.',
+    fees: 'Each bar is the same payment at a different wait. Longer means it costs more.',
+    feesFlat: 'Each bar is the same payment at a different wait. Right now they cost the same: waiting saves nothing.',
+    stack: 'The orange line is what these coins were worth at each daily close, ending at the price now.',
+    address: 'Each cell is one character, coloured by its part once the checksum proves the type.',
+    addressBad: 'Each cell is one character. The orange one cannot be part of this address.',
+    addressLoose: 'Each cell is one character. The checksum cells do not lock into place.',
+} as const;
+
+export const GAUGE = {
+    power: {
+        cash: 'Kept as cash',
+        bitcoin: 'As bitcoin',
+        log: 'Log scale · ×10 a line',
+        thenValue: (value: string) => `= ${value}`,
+        thenNote: (year: string) => `in ${year} money`,
+        needed: (value: string) => `${value} to keep up`,
+    },
+    address: {
+        stamp: (kind: string, valid: boolean) => `${kind}${valid ? ' · checksum valid' : ''}`,
+        count: (count: number) => `${count} characters`,
+    },
+} as const;

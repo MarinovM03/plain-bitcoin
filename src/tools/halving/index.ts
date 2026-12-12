@@ -2,7 +2,7 @@ import { PAST_HALVINGS } from '../../data/halvings.ts';
 import { heightFeed } from '../../data/height.ts';
 import { attach } from '../../hero/bus.ts';
 import { halvingClock, recentBlockSeconds } from '../../model/halving.ts';
-import { HALVING_INTERVAL, subsidy } from '../../model/supply.ts';
+import { HALVING_INTERVAL, issuedBeforeEra, MAX_SUPPLY, subsidy, supplyAt } from '../../model/supply.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { halvingPostcard } from '../../postcard/words.ts';
@@ -10,6 +10,7 @@ import { HALVING } from '../../ui/copy.ts';
 import { HALVING_TEXT } from '../../ui/copy-halving.ts';
 import { halvingLines, SCRUB_ERAS, SCRUB_STEP, scrubLine } from '../../ui/halving-view.ts';
 import { rollText } from '../../ui/roll.ts';
+import { mountParts } from '../../ui/scene-parts.ts';
 import { find } from '../../util/dom.ts';
 import { formatBtcExact, formatUtcClock, formatWhole, isoDayMs } from '../../util/format.ts';
 
@@ -34,7 +35,41 @@ export function mountHalving(root: HTMLElement, siteUrl: string): () => void {
     let tip = heights.tip;
     let scrubbing = false;
 
-    const view = attach(find(root, '[data-machine="halving"]'), 'halving', { height: tip.height }, { page: true });
+    let shown = tip.height;
+
+    const stage = find(root, '[data-machine="halving"]');
+    const parts = mountParts(stage, {
+        parts: HALVING_TEXT.parts,
+        sceneLabel: HALVING_TEXT.sceneLabel,
+        close: HALVING_TEXT.close,
+        now: (part) => {
+            const supply = supplyAt(shown);
+            const era = Math.floor(shown / HALVING_INTERVAL);
+            if (part === 'done')
+                return era === 0
+                    ? HALVING_TEXT.doneNone
+                    : HALVING_TEXT.doneNow(String(era), `${((issuedBeforeEra(era) / MAX_SUPPLY) * 100).toFixed(1)}%`);
+            if (part === 'now')
+                return HALVING_TEXT.eraNowLine(
+                    String(era + 1),
+                    formatBtcExact(supply.subsidy),
+                    String(Math.floor(((shown % HALVING_INTERVAL) / HALVING_INTERVAL) * 100)),
+                );
+            if (part === 'next')
+                return HALVING_TEXT.nextNow(formatWhole(supply.blocksToHalving), formatBtcExact(supply.nextSubsidy));
+            return HALVING_TEXT.laterNow(formatBtcExact(MAX_SUPPLY - issuedBeforeEra(era + 1)));
+        },
+        changed: () => show(shown),
+    });
+    const view = attach(stage, 'halving', { height: shown, focus: null, room: 0 }, { page: true });
+    function show(height: number): void {
+        shown = height;
+        const era = Math.floor(height / HALVING_INTERVAL);
+        parts.offer('done', era > 0);
+        parts.offer('later', era < SCRUB_ERAS - 1);
+        parts.refresh();
+        view.set({ height, focus: parts.focus, room: parts.room() });
+    }
 
     const pace = () => (tip.source === 'live' ? recentBlockSeconds(tip.blocks.map((block) => block.time)) : null);
     const clock = () => halvingClock(tip.height, Date.now(), pace());
@@ -94,7 +129,7 @@ export function mountHalving(root: HTMLElement, siteUrl: string): () => void {
         if (!scrubbing) {
             scrub.value = String(Math.round(tip.height / SCRUB_STEP));
             showScrub(tip.height);
-            view.set({ height: tip.height });
+            show(tip.height);
         }
         renderEras();
         share.refresh();
@@ -110,7 +145,7 @@ export function mountHalving(root: HTMLElement, siteUrl: string): () => void {
         now.hidden = false;
         const height = Number(scrub.value) * SCRUB_STEP;
         showScrub(height);
-        view.set({ height });
+        show(height);
     });
     now.addEventListener('click', () => {
         scrubbing = false;
@@ -130,5 +165,6 @@ export function mountHalving(root: HTMLElement, siteUrl: string): () => void {
         stop();
         share.dispose();
         view.detach();
+        parts.dispose();
     };
 }

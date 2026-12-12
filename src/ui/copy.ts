@@ -27,22 +27,22 @@ export const OG_PAGES: Record<ToolId, { number: string; line: string; alt: strin
     miner: {
         number: '79 zero bits',
         line: 'Mine a real Bitcoin block on your own phone. See how close you get.',
-        alt: 'Plain Bitcoin postcard: Be a miner. A well of rings with the target depth in orange.',
+        alt: 'Plain Bitcoin postcard: Be a miner. A rack of mining machines wired to a glowing block frame.',
     },
     left: {
         number: '21,000,000',
-        line: 'Every bitcoin there will ever be, one cell each. See how many are left.',
-        alt: 'Plain Bitcoin postcard: Bitcoin left. The supply bar, issued in bone and still to mine in orange.',
+        line: 'Every bitcoin there will ever be, in 2,100 cubes. See how many are left.',
+        alt: 'Plain Bitcoin postcard: Bitcoin left. All 21 million bitcoin as a stack of cubes, the ones still to mine in orange.',
     },
     halving: {
         number: '210,000 blocks',
         line: 'The reward halves every 210,000 blocks. See when the next one lands.',
-        alt: 'Plain Bitcoin postcard: Halving clock. The supply bar with a cut at every halving.',
+        alt: 'Plain Bitcoin postcard: Halving clock. Rings on a round dial, each step half as high as the one inside it.',
     },
     tx: {
         number: 'sat/vB',
         line: 'Follow a transaction as it waits in line for a block.',
-        alt: 'Plain Bitcoin postcard: Follow a transaction. Bars for the next blocks by lowest fee.',
+        alt: 'Plain Bitcoin postcard: Follow a transaction. Crates of waiting transactions lined up for the next blocks.',
     },
     fees: {
         number: 'Send now?',
@@ -77,7 +77,7 @@ export const OG_PAGES: Record<ToolId, { number: string; line: string; alt: strin
     convert: {
         number: '100,000,000 sats',
         line: 'Sats to dollars, euros and pounds, and how far you are from one whole bitcoin.',
-        alt: 'Plain Bitcoin postcard: Sats converter. A grid of sats.',
+        alt: 'Plain Bitcoin postcard: Sats converter. A counter reading 1.00000000 behind a stack of orange coins.',
     },
     dca: {
         number: 'Steady stacking',
@@ -263,12 +263,7 @@ export const TOOL_PAGE = {
 } as const;
 
 export const PICTURE = {
-    power: (log: boolean, year: string) =>
-        `Blue: the money kept as cash. Orange: the same money put into bitcoin. Each column is its value today${log ? ', on a log scale' : ''}, and under it, what that buys in ${year} money. The dashed outline is what the cash would need to be today to keep up with prices.`,
     powerEmpty: 'Two columns compare cash and bitcoin once there is an answer.',
-    dca: 'Each line runs from the first buy to today. The orange dot is your answer.',
-    fees: 'Each bar is the same payment at a different wait. Longer means it costs more.',
-    feesFlat: 'Each bar is the same payment at a different wait. Right now they cost the same: waiting saves nothing.',
     feesEmpty: 'The cost of each wait draws here once the fee rates load.',
     feesTitle: 'What each wait costs',
     blockTitle: 'Inside the block',
@@ -279,35 +274,13 @@ export const PICTURE = {
     quantumEmpty: 'Paste an address to see which of its keys are on chain.',
     difficultyEmpty: 'The 2,016 blocks of this period draw here once the height loads.',
     blockEmpty: 'The block draws here once it loads: a square for each transaction, and the reward.',
-    stack: 'The orange line is what these coins were worth at each daily close, ending at the price now.',
     stackEmpty: 'The last year draws here once there is an amount.',
     stackTitle: 'Your stack over the last year',
     powerTitle: "Cash next to bitcoin, in today's money",
     dcaTitle: 'What your plan is worth, day by day',
     onCard: 'On your postcard',
     dcaEmpty: 'The chart draws once there is an answer.',
-    address: 'Each cell is one character, coloured by its part once the checksum proves the type.',
-    addressBad: 'Each cell is one character. The orange one cannot be part of this address.',
-    addressLoose: 'Each cell is one character. The checksum cells do not lock into place.',
     addressEmpty: 'Each character will stand in its own cell once you paste an address.',
-} as const;
-
-export const GAUGE = {
-    power: {
-        cash: 'Kept as cash',
-        bitcoin: 'As bitcoin',
-        log: 'Log scale · ×10 a line',
-        thenValue: (value: string) => `= ${value}`,
-        thenNote: (year: string) => `in ${year} money`,
-        needed: (value: string) => `${value} to keep up`,
-    },
-    convert: {
-        yours: 'Yours',
-    },
-    address: {
-        stamp: (kind: string, valid: boolean) => `${kind}${valid ? ' · checksum valid' : ''}`,
-        count: (count: number) => `${count} characters`,
-    },
 } as const;
 
 export const SHARE = {
@@ -611,7 +584,7 @@ export const HALVING = {
     tableLabel: 'Table of every era, scrolls sideways',
     columns: { era: 'Era', blocks: 'Blocks', reward: 'Reward', ends: 'Ends' },
     explain:
-        'Every 210,000 blocks the new bitcoin paid to whoever finds a block halves. Each ring of the clock is one era, half as thick as the one inside it. The bead is the newest block.',
+        'Every 210,000 blocks the new bitcoin paid to whoever finds a block halves. Each ring is one era, and its step is half as high as the one inside it, like the reward. The white bead is the newest block. Tap a part to see more.',
 } as const;
 
 export const TX = {
