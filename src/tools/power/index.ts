@@ -5,8 +5,9 @@ import { barScale, sparkline } from '../../model/scale.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { type PowerText, powerText } from '../../postcard/words.ts';
-import { GAUGE, PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
+import { PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
 import { POWER_TEXT } from '../../ui/copy-power.ts';
+import { CAPTION, GAUGE } from '../../ui/copy-table.ts';
 import { readMonthField, setMonthField } from '../../ui/field-behaviour.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { POWER_DEFAULT_START, type PowerPreset } from '../../ui/power-view.ts';
@@ -184,7 +185,7 @@ export function mountPower(root: HTMLElement, siteUrl: string): () => void {
                 bitcoinThen: formatMoney(result.btcRealNow, fiat),
                 thenNote: GAUGE.power.thenNote(year),
             },
-            PICTURE.power(barScale([result.amount, result.btcValueNow, result.equivalentNow]).log, year),
+            CAPTION.power(barScale([result.amount, result.btcValueNow, result.equivalentNow]).log, year),
         );
         renderBars(result, text);
         renderPath(result, text);

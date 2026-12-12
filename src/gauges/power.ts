@@ -1,6 +1,5 @@
 import { barScale } from '../model/scale.ts';
-import { GAUGE } from '../ui/copy.ts';
-import { TABLE } from '../ui/copy-table.ts';
+import { GAUGE, TABLE } from '../ui/copy-table.ts';
 import { clamp, finite, gauge, label, labelSize, line, px, rect, safeView } from './marks.ts';
 import type { Gauge, Mark, PictureTable, SceneData, Viewport } from './types.ts';
 

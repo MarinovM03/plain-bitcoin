@@ -15,6 +15,7 @@ import { type AddressText, addressText } from '../../postcard/words.ts';
 import { ADDRESS_SAMPLES } from '../../ui/address-view.ts';
 import { ADDRESS, PICTURE } from '../../ui/copy.ts';
 import { ADDRESS_TEXT } from '../../ui/copy-address.ts';
+import { CAPTION } from '../../ui/copy-table.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { find } from '../../util/dom.ts';
 import { formatBtcExact, formatSats, formatUtcStamp } from '../../util/format.ts';
@@ -76,8 +77,8 @@ function charRoles(analysis: Address | InvalidAddress): CharRole[] {
 }
 
 function invalidCaption(analysis: InvalidAddress): string {
-    if (analysis.suspect !== null || analysis.reason === 'characters') return PICTURE.addressBad;
-    return analysis.reason === 'checksum' ? PICTURE.addressLoose : PICTURE.address;
+    if (analysis.suspect !== null || analysis.reason === 'characters') return CAPTION.addressBad;
+    return analysis.reason === 'checksum' ? CAPTION.addressLoose : CAPTION.address;
 }
 
 function whyInvalid(analysis: InvalidAddress): string {
@@ -284,7 +285,7 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
             big.textContent = kind;
             picture.set(
                 { ...empty, text: analysis.text, roles: charRoles(analysis), state: 'valid', kind },
-                PICTURE.address,
+                CAPTION.address,
             );
             return;
         }

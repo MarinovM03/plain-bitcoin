@@ -1,5 +1,4 @@
-import { GAUGE } from '../ui/copy.ts';
-import { TABLE } from '../ui/copy-table.ts';
+import { GAUGE, TABLE } from '../ui/copy-table.ts';
 import { gauge, label, labelSize, px, rect, safeView } from './marks.ts';
 import type { CharRole, Gauge, Mark, PictureTable, SceneData, Viewport } from './types.ts';
 

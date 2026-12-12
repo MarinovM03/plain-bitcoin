@@ -11,6 +11,7 @@ import { PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
 import { CONVERT_TEXT } from '../../ui/copy-convert.ts';
 import { DCA_TEXT } from '../../ui/copy-dca.ts';
 import { STACK_TEXT } from '../../ui/copy-stack.ts';
+import { CAPTION } from '../../ui/copy-table.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { STACK_ROWS } from '../../ui/stack-view.ts';
 import { find } from '../../util/dom.ts';
@@ -160,7 +161,7 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
         if (chart) {
             picture.set(
                 { id: 'stack', fiat: currency, worth: text.figure, alt: text.chartAlt, ...chart },
-                PICTURE.stack,
+                CAPTION.stack,
             );
         }
         const fx = currency === 'GBP' ? ` ${DCA_TEXT.fxNote}` : '';
