@@ -135,8 +135,8 @@
     display: none;
 }
 
-/* On a phone held upright the band is short, so each label shrinks to a dot and the card fills the band. */
-@media (max-width: 40rem) and (orientation: portrait) {
+/* On a phone the scene is small, so each label shrinks to a dot and the card fills the box. */
+@media (max-width: 40rem) and (orientation: portrait), (orientation: landscape) and (max-height: 32rem) {
     .pin {
         justify-content: center;
         width: var(--tap);

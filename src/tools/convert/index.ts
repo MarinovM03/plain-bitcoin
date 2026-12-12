@@ -1,5 +1,5 @@
 import { LAST_CLOSE_SOURCE, type PriceQuote, priceFeed } from '../../data/price.ts';
-import { attach } from '../../hero/bus.ts';
+import { attach, type SatsInput } from '../../hero/bus.ts';
 import {
     convert,
     type FiatUnit,
@@ -27,8 +27,10 @@ import { CONVERT, TOOL_PAGE } from '../../ui/copy.ts';
 import { CONVERT_TEXT } from '../../ui/copy-convert.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { rollText } from '../../ui/roll.ts';
+import { mountParts } from '../../ui/scene-parts.ts';
 import { afterFirstPaint, find, link } from '../../util/dom.ts';
 import {
+    formatBtcExact,
     formatFiatPrecise,
     formatSats,
     formatShortDay,
@@ -36,6 +38,7 @@ import {
     formatUtcStamp,
     isoDayMs,
 } from '../../util/format.ts';
+import { satsScale } from '../../util/sats-scale.ts';
 
 const SETTLE_MS = 700;
 const SYMBOLS: Record<FiatUnit, '$' | '€' | '£'> = { usd: '$', eur: '€', gbp: '£' };
@@ -90,12 +93,35 @@ export function mountConvert(root: HTMLElement, siteUrl: string): () => void {
     let text: ConvertText | null = null;
     let settleTimer = 0;
     let drawnKey = '';
-    const counter = attach(
-        find(root, '[data-machine="sats"]'),
-        'sats',
-        { sats: 0, money: 0, symbol: '$' },
-        { page: true },
-    );
+    let shown: SatsInput = { sats: 0, money: 0, symbol: '$' };
+    const stage = find(root, '[data-machine="sats"]');
+    const parts = mountParts(stage, {
+        parts: CONVERT_TEXT.parts,
+        sceneLabel: CONVERT_TEXT.sceneLabel,
+        close: CONVERT_TEXT.close,
+        now: (part) => {
+            const price = quote.value[currency];
+            if (part === 'bitcoin') return CONVERT_TEXT.bitcoinNow(formatBtcExact(shown.sats), formatSats(shown.sats));
+            if (part === 'money')
+                return shown.money === null || price === null
+                    ? ''
+                    : CONVERT_TEXT.moneyNow(
+                          formatFiatPrecise(shown.money, CURRENCY_CODE[currency]),
+                          formatFiatPrecise(price, CURRENCY_CODE[currency]),
+                      );
+            const { perDot, filled, partial } = satsScale(shown.sats);
+            const coins = (filled + partial).toLocaleString('en-US', { maximumFractionDigits: 2 });
+            return shown.sats > 0 ? CONVERT_TEXT.coinsNow(coins, formatSats(perDot)) : '';
+        },
+        changed: pushWorld,
+    });
+    const counter = attach(stage, 'sats', shown, { page: true });
+    function pushWorld(): void {
+        parts.offer('coins', shown.sats > 0);
+        parts.offer('money', shown.sats > 0 && shown.money !== null);
+        parts.refresh();
+        counter.set({ ...shown, focus: parts.focus, room: parts.room() });
+    }
     const share = bindShareBar(root, {
         postcard: () => text?.postcard ?? null,
         site,
@@ -118,9 +144,10 @@ export function mountConvert(root: HTMLElement, siteUrl: string): () => void {
         const key = `${sats}|${currency}|${money}`;
         if (key === drawnKey) return;
         drawnKey = key;
-        counter.set({ sats, money, symbol: SYMBOLS[currency] });
+        shown = { sats, money, symbol: SYMBOLS[currency] };
+        pushWorld();
         scrub.style.setProperty('--at', String(satsToScrub(sats) / SCRUB_STEPS));
-        point.textContent = sats > 0 ? CONVERT_TEXT.counter : CONVERT.pointEmpty;
+        point.textContent = sats > 0 ? CONVERT_TEXT.point(formatSats(satsScale(sats).perDot)) : CONVERT.pointEmpty;
     }
 
     function showNote(message: string | null): void {
@@ -248,6 +275,7 @@ export function mountConvert(root: HTMLElement, siteUrl: string): () => void {
         prices.setActive(owner, false);
         window.clearTimeout(settleTimer);
         counter.detach();
+        parts.dispose();
         share.dispose();
     };
 }

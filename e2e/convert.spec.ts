@@ -47,7 +47,7 @@ test('converts 100,000 sats at the live price, asking only the price API', async
     await expect(page.getByLabel(FIELDS.dollars, { exact: true })).toBeChecked();
     await expect(page.locator('#status-usd')).toHaveText('$76,777');
     await expect(page.locator('#status')).not.toContainText('£');
-    await expect(page.locator('#convert-point')).toHaveText(CONVERT_TEXT.counter);
+    await expect(page.locator('#convert-point')).toHaveText(CONVERT_TEXT.point('100 sats'));
     await expect(page.locator('[data-machine="sats"]')).toHaveAttribute('aria-hidden', 'true');
     await expect(page.locator('#status-source')).toHaveText(/^mempool\.space \d\d:\d\d UTC$/);
     await expect(page.locator('#convert-ref-sat')).toHaveText('1 sat ≈ $0.00077');
@@ -89,8 +89,7 @@ test('the money switch offers dollars, euros and pounds and keeps the amount of 
     await fakePriceApi(page);
     await page.goto('/convert');
     const field = fields(page);
-    // The live price is read after first paint and idle time, which a loaded WebKit runner can push past 5 s.
-    await expect(page.locator('#tool-result')).toHaveText('100,000 sats = $76.78', { timeout: 15_000 });
+    await expect(page.locator('#tool-result')).toHaveText('100,000 sats = $76.78');
 
     await pick(page, FIELDS.euros);
     await expect(fiatLabel(page)).toHaveText(CONVERT.fields.eur);
@@ -183,6 +182,7 @@ test('every field and the scrubber are reachable by keyboard', async ({ page, is
     test.skip(isMobile, 'Keyboard focus is checked on desktop');
     await fakePriceApi(page);
     await page.goto('/convert');
+    await expect(page.locator('.share-bar [data-share="print"]')).toBeEnabled();
     await page.locator('h1').focus();
     const order: string[] = [];
     for (let i = 0; i < 14; i += 1) {
