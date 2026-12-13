@@ -70,12 +70,54 @@ export interface QueueInput {
     readonly room?: number;
 }
 
+export interface CrateInput {
+    readonly height: number;
+    /** One cube per payment, or per a few when the block is very busy; 0 before a block is known. */
+    readonly cubes: number;
+    /** Cubes in each fee band, lowest rate first; null when the rates were not reported. */
+    readonly bands: readonly number[] | null;
+    /** In sats. Fees are null when the source did not report them. */
+    readonly newCoins: number;
+    readonly fees: number | null;
+    /** The part the person picked, or null. */
+    readonly focus?: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card. */
+    readonly room?: number;
+}
+
+export interface ScaleInput {
+    /** Blocks found so far this period, out of 2,016. */
+    readonly found: number;
+    /** Blocks a ten-minute pace would have found by now; null without an estimate. */
+    readonly expected: number | null;
+    /** Estimated change of difficulty, in percent; null without an estimate. */
+    readonly change: number | null;
+    /** The part the person picked, or null. */
+    readonly focus?: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card. */
+    readonly room?: number;
+}
+
+export interface ParcelInput {
+    /** The payment's size in virtual bytes; 0 before the rates are in. */
+    readonly vbytes: number;
+    /** What it costs in sats at each wait, fastest first. */
+    readonly sats: readonly number[];
+    /** The part the person picked, or null. */
+    readonly focus?: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card. */
+    readonly room?: number;
+}
+
 export interface MachineInputs {
     miner: MinerInput;
     sats: SatsInput;
     wall: WallInput;
     halving: HalvingInput;
     queue: QueueInput;
+    crate: CrateInput;
+    scale: ScaleInput;
+    parcel: ParcelInput;
 }
 
 export type MachineId = keyof MachineInputs;

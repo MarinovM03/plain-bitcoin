@@ -12,6 +12,9 @@ const FACTORIES: Record<MachineId, () => Promise<MachineFactory<never>>> = {
     wall: () => import('./machines/wall.ts').then((module) => module.createWall),
     halving: () => import('./machines/halving.ts').then((module) => module.createHalving),
     queue: () => import('./machines/queue.ts').then((module) => module.createQueue),
+    crate: () => import('./machines/crate.ts').then((module) => module.createCrate),
+    scale: () => import('./machines/scale.ts').then((module) => module.createScale),
+    parcel: () => import('./machines/parcel.ts').then((module) => module.createParcel),
 };
 
 /** Lower pixel ratios, tried in turn while frames stay slow. */
