@@ -1,13 +1,14 @@
+import type { MachineId } from '../hero/bus.ts';
 import type { ToolId } from '../tools/index.ts';
 import type { Month } from '../util/month.ts';
 import { renderAddressDetail, renderAddressInputs, renderAddressMore } from './address-view.ts';
 import { renderConvert } from './convert-view.ts';
 import { ADDRESS, BLOCK, DIFFICULTY, FIELDS, PICTURE, POWER, QUANTUM, ROAD, TOOL_PAGE, TOOLS } from './copy.ts';
 import { renderDcaDetail, renderDcaInputs, renderDcaKey, renderDcaMore } from './dca-view.ts';
-import { renderFeesDetail, renderFeesInputs, renderFeesMore } from './fees-view.ts';
+import { renderFeesDetail, renderFeesInputs } from './fees-view.ts';
 import { html, type SafeHtml } from './html.ts';
 import { renderLeft } from './left-view.ts';
-import { infoPanel, moreOptions, pictureFrame, resultBlock, shareSection, sourceLine } from './output.ts';
+import { infoPanel, moreOptions, pictureFrame, resultBlock, sceneBox, shareSection, sourceLine } from './output.ts';
 import { renderPowerDetail, renderPowerInputs, renderPowerMore, renderPowerYears } from './power-view.ts';
 import {
     renderQuantumCheck,
@@ -30,9 +31,10 @@ const IDLE: Partial<Record<CalculatorId, { empty: string; source: string }>> = {
 
 interface Calculator {
     inputs: SafeHtml;
-    more: [string, SafeHtml];
+    more?: [string, SafeHtml];
     detail: SafeHtml;
     caption: string;
+    scene?: MachineId;
     head?: { title: string; key?: SafeHtml };
     afterResult?: SafeHtml;
     inPicture?: SafeHtml;
@@ -68,9 +70,9 @@ function calculator(id: CalculatorId): Calculator {
         case 'fees':
             return {
                 inputs: renderFeesInputs(),
-                more: [FIELDS.more, renderFeesMore()],
                 detail: renderFeesDetail(),
                 caption: PICTURE.feesEmpty,
+                scene: 'parcel',
                 head: { title: PICTURE.feesTitle },
             };
         case 'stack':
@@ -121,10 +123,11 @@ export function toolHead(id: ToolId): SafeHtml {
 
 /**
  * A calculator page, in reading order: its plain name, the inputs, the answer, the picture, then sharing and the
- * rest. On a wide screen the picture stands beside the calculator, in the room a scene takes on the machines.
+ * rest. On a wide screen the picture stands beside the calculator; where the tool has a scene, the scene stands there
+ * and the picture moves in with the words.
  */
-function page(id: CalculatorId, screen: SafeHtml, below: SafeHtml): SafeHtml {
-    return html`<article class="tool tool--${id} machine">
+function page(id: CalculatorId, screen: SafeHtml, below: SafeHtml, scene: boolean): SafeHtml {
+    return html`<article class="tool tool--${id}${scene ? ' tool--scene' : ''} machine">
     <div class="machine__body">
         <div class="tool__screen">${toolHead(id)}${screen}</div>
         <div class="tool__below">${below}</div>
@@ -145,23 +148,26 @@ function renderCalculator(id: CalculatorId): SafeHtml {
             label: address ? ADDRESS.resultLabel : TOOL_PAGE.resultLabel,
             empty: IDLE[id]?.empty ?? TOOL_PAGE.resultEmpty,
         })}
+        ${parts.scene ? sceneBox(parts.scene) : ''}
         ${parts.afterResult ?? ''}
         ${infoPanel(id)}
         ${pictureFrame(parts.caption, parts.head, parts.inPicture)}
         ${parts.below ?? ''}
         ${shareSection()}
-        <form class="tool__more" novalidate>${moreOptions(...parts.more)}</form>`,
+        ${parts.more ? html`<form class="tool__more" novalidate>${moreOptions(...parts.more)}</form>` : ''}`,
         html`${parts.detail}
         ${sourceLine(TOOLS[id].privacy, IDLE[id]?.source ?? TOOL_PAGE.sourcePending)}`,
+        parts.scene !== undefined,
     );
 }
 
 /** The last block: nothing to type, so the answer comes straight under the name. */
 function renderBlock(): SafeHtml {
-    return html`<article class="tool tool--block machine">
+    return html`<article class="tool tool--block tool--scene machine">
     <div class="machine__body">
         <div class="tool__screen">${toolHead('block')}
             ${resultBlock({ id: 'tool-result', label: TOOL_PAGE.resultLabel, empty: BLOCK.loading })}
+            ${sceneBox('crate')}
             <a id="block-explorer" class="lookup__link block-explorer" href="https://mempool.space/" target="_blank" rel="noopener noreferrer" hidden>${BLOCK.explorer} <span aria-hidden="true">↗</span></a>
             <section id="block-pick" class="block-pick" aria-labelledby="block-pick-heading" hidden>
                 <h2 id="block-pick-heading" class="block-pick__title">${BLOCK.pick}</h2>
@@ -186,10 +192,11 @@ function renderBlock(): SafeHtml {
 
 /** Difficulty clock: nothing to type, so the answer comes straight under the name. */
 function renderDifficulty(): SafeHtml {
-    return html`<article class="tool tool--difficulty machine">
+    return html`<article class="tool tool--difficulty tool--scene machine">
     <div class="machine__body">
         <div class="tool__screen">${toolHead('difficulty')}
             ${resultBlock({ id: 'tool-result', label: TOOL_PAGE.resultLabel, empty: DIFFICULTY.loading })}
+            ${sceneBox('scale')}
             ${infoPanel('difficulty')}
             ${pictureFrame(PICTURE.difficultyEmpty, { title: PICTURE.difficultyTitle })}
             ${shareSection()}

@@ -1,3 +1,4 @@
+import type { MachineId } from '../hero/bus.ts';
 import type { ToolId } from '../tools/index.ts';
 import { PICTURE, SHARE, TOOL_PAGE } from './copy.ts';
 import { html, type SafeHtml } from './html.ts';
@@ -12,6 +13,11 @@ export function resultBlock(options: { id: string; label: string; empty: string 
     <p id="${options.id}-detail" class="result__detail"></p>
     <p id="${options.id}-status" class="visually-hidden" aria-live="polite"></p>
 </section>`;
+}
+
+/** The empty box a machine's scene is drawn into; hidden from screen readers until the scene is live. */
+export function sceneBox(machine: MachineId): SafeHtml {
+    return html`<div class="machine__stage" data-machine="${machine}" aria-hidden="true"></div>`;
 }
 
 /**

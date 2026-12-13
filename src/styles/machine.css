@@ -167,10 +167,22 @@
 
     .part-card {
         inset: 0.5rem 0.75rem;
+        align-content: start;
         max-height: none;
         padding: 0.75rem 0.9rem;
         font-size: var(--step-tiny);
     }
+}
+
+/* The scene is drawn behind the page, so a tool that has one stands on the page itself and not on a plate. */
+.tool--scene .tool__screen {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+:root[data-scene="still"] .tool--scene .machine__stage {
+    display: none;
 }
 
 /* Following a transaction needs its box and its answer above the fold, so its scene is a shorter band. */
@@ -650,6 +662,19 @@
         margin-top: clamp(1rem, 3vh, 2rem);
     }
 
+    .tool.machine .tool__screen > .machine__stage {
+        grid-column: 2;
+        margin-top: 0;
+    }
+
+    :root:not([data-scene="still"]) .tool--scene.machine .tool__screen > .picture {
+        position: static;
+        grid-column: 1;
+        grid-row: auto;
+        height: auto;
+        margin-top: 1.125rem;
+    }
+
     /* An address is a few rows of cells, the fees four bars and a stack one line: only as tall as they need. */
     .tool.tool--address .tool__screen > .picture,
     .tool.tool--fees .tool__screen > .picture,
@@ -729,6 +754,22 @@
         grid-row: 1 / span 6;
         align-self: start;
         height: calc(100svh - var(--chrome, 4rem) - 1.5rem);
+    }
+
+    /* These rows have a gap, so the scene spans only as many as the longest of these tools fills. */
+    .tool.machine .tool__screen > .machine__stage {
+        grid-column: 2;
+        grid-row: 1 / span 7;
+    }
+
+    :root:not([data-scene="still"]) .tool--scene.machine .tool__screen > .picture {
+        grid-column: 1;
+        grid-row: auto;
+        height: auto;
+    }
+
+    :root:not([data-scene="still"]) .tool--scene .picture__plot {
+        min-height: 11rem;
     }
 
     .machine__title {
