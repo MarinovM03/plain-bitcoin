@@ -103,12 +103,6 @@
     color: var(--void);
 }
 
-.button--block {
-    width: 100%;
-    min-height: 3.25rem;
-    font-size: var(--step-body);
-}
-
 .button--lookup {
     width: 100%;
     min-height: 3.25rem;

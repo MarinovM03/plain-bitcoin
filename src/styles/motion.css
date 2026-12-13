@@ -49,8 +49,7 @@
 
 .button,
 .segmented__text,
-.chip,
-.menu__toggle {
+.chip {
     transition:
         scale var(--duration) var(--ease),
         color var(--duration) var(--ease);
@@ -58,8 +57,7 @@
 
 .button:not(:disabled):active,
 .segmented__option:active .segmented__text,
-.chip:active,
-.menu__toggle:active {
+.chip:active {
     scale: 0.96;
 }
 
@@ -99,9 +97,7 @@
 
     .button,
     .segmented__text,
-    .chip,
-    .menu__toggle,
-    .menu__toggle::after {
+    .chip {
         transition: none;
     }
 }
