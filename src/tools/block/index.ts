@@ -2,15 +2,19 @@ import { type BlockExtras, fetchRecentExtras } from '../../data/block.ts';
 import { type ChainBlock, heightFeed, type Tip } from '../../data/height.ts';
 import { priceFeed } from '../../data/price.ts';
 import { mountPicture } from '../../gauges/mount.ts';
-import { blockFacts } from '../../model/block.ts';
+import { attach } from '../../hero/bus.ts';
+import { type BlockFacts, blockFacts, feeBands, squaresFor } from '../../model/block.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
-import { type BlockText, blockText } from '../../postcard/words.ts';
+import { type BlockText, blockText, percentText, rateText } from '../../postcard/words.ts';
 import { BLOCK, PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
 import { BLOCK_TEXT } from '../../ui/copy-block.ts';
+import { crateInput } from '../../ui/crate-input.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
+import { mountParts } from '../../ui/scene-parts.ts';
+import { coinWorth, REWARD_COINS } from '../../util/coin-scale.ts';
 import { find } from '../../util/dom.ts';
-import { formatMinutes, formatUtcClock, formatWhole } from '../../util/format.ts';
+import { formatBtcExact, formatMinutes, formatUtcClock, formatWhole } from '../../util/format.ts';
 
 const AGE_TICK_MS = 15_000;
 const EXPLORER = 'https://mempool.space/block/';
@@ -57,6 +61,28 @@ function recent(tip: Tip): readonly ChainBlock[] {
     return tip.source === 'live' && tip.blocks[0]?.height === tip.height ? tip.blocks : [];
 }
 
+function partLine(part: keyof typeof BLOCK_TEXT.parts, facts: BlockFacts): string {
+    const count = facts.txCount ?? 0;
+    if (part === 'payments')
+        return BLOCK_TEXT.paymentsNow(
+            formatWhole(count),
+            BLOCK_TEXT.unit(count),
+            squaresFor(count).per,
+            facts.fullness === null ? null : percentText(facts.fullness),
+        );
+    if (part === 'best') {
+        const band = feeBands(facts.feeRange)?.at(-1);
+        return band ? BLOCK_TEXT.range(rateText(band.low), rateText(band.high)) : '';
+    }
+    if (part === 'coins') {
+        const worth = coinWorth(facts.newCoins + (facts.fees ?? 0), REWARD_COINS);
+        return BLOCK_TEXT.coinsNow(formatBtcExact(facts.newCoins), formatBtcExact(worth));
+    }
+    return facts.fees === null || facts.feeShare === null
+        ? ''
+        : BLOCK_TEXT.feesNow(formatBtcExact(facts.fees), percentText(facts.feeShare));
+}
+
 export function mountBlock(root: HTMLElement, siteUrl: string): () => void {
     const heights = heightFeed();
     const prices = priceFeed();
@@ -72,6 +98,25 @@ export function mountBlock(root: HTMLElement, siteUrl: string): () => void {
     const pick = find(root, '#block-pick');
     const pickRow = find(root, '#block-pick-row');
     const picture = mountPicture(root);
+
+    const stage = find(root, '[data-machine="crate"]');
+    let facts: BlockFacts | null = null;
+    const parts = mountParts(stage, {
+        parts: BLOCK_TEXT.parts,
+        sceneLabel: BLOCK_TEXT.sceneLabel,
+        close: BLOCK_TEXT.close,
+        now: (part) => (facts ? partLine(part, facts) : ''),
+        changed: () => show(),
+    });
+    const view = attach(stage, 'crate', crateInput(null), { page: true });
+    function show(): void {
+        parts.offer('payments', (facts?.txCount ?? 0) > 0);
+        parts.offer('best', feeBands(facts?.feeRange ?? null) !== null && (facts?.txCount ?? 0) > 1);
+        parts.offer('coins', (facts?.newCoins ?? 0) > 0);
+        parts.offer('fees', (facts?.fees ?? 0) > 0);
+        parts.refresh();
+        view.set({ ...crateInput(facts), focus: parts.focus, room: parts.room() });
+    }
 
     const extras = new Map<number, BlockExtras>();
     let asked = -1;
@@ -100,6 +145,8 @@ export function mountBlock(root: HTMLElement, siteUrl: string): () => void {
         pick.hidden = true;
         explorer.hidden = true;
         share.setEnabled(false);
+        facts = null;
+        show();
         picture.set(
             { id: 'block', squares: 0, bands: null, newCoins: 0, fees: null, labels: NO_LABELS },
             PICTURE.blockEmpty,
@@ -168,8 +215,10 @@ export function mountBlock(root: HTMLElement, siteUrl: string): () => void {
         const readAt = tip.blocksAt ?? tip.checkedAt;
         const quote = prices.quote;
         const own = extras.get(block.height) ?? null;
+        facts = blockFacts(block, own);
+        show();
         const next = blockText({
-            facts: blockFacts(block, own),
+            facts,
             api: tip.api ?? 'mempool.space',
             readAt,
             now: Date.now(),
@@ -255,5 +304,7 @@ export function mountBlock(root: HTMLElement, siteUrl: string): () => void {
         stopPrices();
         share.dispose();
         picture.dispose();
+        view.detach();
+        parts.dispose();
     };
 }

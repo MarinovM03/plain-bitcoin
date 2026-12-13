@@ -54,6 +54,41 @@ export const BLOCK_TEXT = {
         return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)}h ${minutes % 60}m ago`;
     },
     pickTxs: (count: number) => `${count < 1000 ? count : `${(count / 1000).toFixed(count < 10_000 ? 1 : 0)}k`} tx`,
+    sceneLabel: 'The block as a crate of payments, and what its miner was paid. Pick a part to see what it means.',
+    close: 'Close',
+    parts: {
+        payments: {
+            label: 'The payments',
+            body: [
+                'The cubes are the payments in this block, sorted by the fee rate they paid. The darkest, at the bottom, paid the least.',
+                'The pile shows how many there are, not how much space they took: one large payment can take the room of many small ones.',
+            ],
+        },
+        best: {
+            label: 'Paid the most',
+            body: [
+                'The brightest cubes are the tenth of the payments with the highest fee rates.',
+                'Space in a block is limited, so miners take the ones that pay the most for it first.',
+            ],
+        },
+        coins: {
+            label: 'New coins',
+            body: [
+                'The orange coins did not exist before this block. The rules let the miner who finds a block create them.',
+                'The amount halves every 210,000 blocks, about every four years.',
+            ],
+        },
+        fees: {
+            label: 'Fees',
+            body: [
+                'The blue coins are the fees of every payment in the crate, added up. They go to the same miner, on top of the new coins.',
+            ],
+        },
+    },
+    paymentsNow: (count: string, unit: string, per: number, full: string | null) =>
+        `${count} ${unit}, ${per === 1 ? 'one' : per} to a cube.${full ? ` ${full} of the space used.` : ''}`,
+    coinsNow: (amount: string, coin: string) => `${amount}. One coin here is ${coin}.`,
+    feesNow: (amount: string, share: string) => `${amount}, ${share} of the reward.`,
     source: (api: string, clock: string, detail: boolean) =>
         `Block: ${api}, read at ${clock}${detail ? '. Pool and fees: mempool.space' : ''}. New coins worked out from the height.`,
 } as const;

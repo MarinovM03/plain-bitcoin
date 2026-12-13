@@ -1,15 +1,17 @@
 import { type DifficultyReading, fetchDifficulty } from '../../data/difficulty.ts';
 import { heightFeed } from '../../data/height.ts';
 import { mountPicture } from '../../gauges/mount.ts';
-import { difficultyClock } from '../../model/difficulty.ts';
+import { attach } from '../../hero/bus.ts';
+import { type DifficultyClock, difficultyClock } from '../../model/difficulty.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
-import { type DifficultyText, difficultyText } from '../../postcard/words.ts';
+import { type DifficultyText, difficultyText, signedPercent } from '../../postcard/words.ts';
 import { DIFFICULTY, PICTURE, TOOL_PAGE } from '../../ui/copy.ts';
 import { DIFFICULTY_TEXT } from '../../ui/copy-difficulty.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
+import { mountParts } from '../../ui/scene-parts.ts';
 import { find } from '../../util/dom.ts';
-import { formatUtcClock } from '../../util/format.ts';
+import { formatShortDay, formatUtcClock, formatWhole } from '../../util/format.ts';
 
 /** The ten-minute count moves with the clock, so the picture is redrawn this often between blocks. */
 const TICK_MS = 60_000;
@@ -28,6 +30,42 @@ export function mountDifficulty(root: HTMLElement, siteUrl: string): () => void 
     const numbers = find(root, '#difficulty-numbers');
     const picture = mountPicture(root);
 
+    const stage = find(root, '[data-machine="scale"]');
+    let clock: DifficultyClock | null = null;
+    const parts = mountParts(stage, {
+        parts: DIFFICULTY_TEXT.parts,
+        sceneLabel: DIFFICULTY_TEXT.sceneLabel,
+        close: DIFFICULTY_TEXT.close,
+        now: (part) => {
+            if (!clock) return '';
+            if (part === 'found') return DIFFICULTY_TEXT.foundNow(formatWhole(clock.found));
+            if (part === 'period')
+                return DIFFICULTY_TEXT.periodNow(
+                    DIFFICULTY_TEXT.blocks(formatWhole(clock.blocks), clock.blocks === 1),
+                    formatShortDay(clock.estimatedAt),
+                );
+            if (part === 'change')
+                return clock.change === null ? '' : DIFFICULTY_TEXT.changeNow(signedPercent(clock.change));
+            return clock.expected === null ? '' : DIFFICULTY_TEXT.expectedNow(formatWhole(Math.round(clock.expected)));
+        },
+        changed: () => show(),
+    });
+    const view = attach(stage, 'scale', { found: 0, expected: null, change: null }, { page: true });
+    function show(): void {
+        parts.offer('found', clock !== null);
+        parts.offer('period', clock !== null);
+        parts.offer('expected', clock?.expected != null);
+        parts.offer('change', clock?.change != null);
+        parts.refresh();
+        view.set({
+            found: clock?.found ?? 0,
+            expected: clock?.expected ?? null,
+            change: clock?.change ?? null,
+            focus: parts.focus,
+            room: parts.room(),
+        });
+    }
+
     let reading: DifficultyReading | null = null;
     let state: 'idle' | 'asking' | 'failed' = 'idle';
     let asked = -1;
@@ -45,6 +83,8 @@ export function mountDifficulty(root: HTMLElement, siteUrl: string): () => void 
 
     function loading(): void {
         text = null;
+        clock = null;
+        show();
         const empty = document.createElement('span');
         empty.className = 'result__empty';
         empty.textContent = DIFFICULTY.loading;
@@ -72,7 +112,8 @@ export function mountDifficulty(root: HTMLElement, siteUrl: string): () => void 
             return;
         }
         const live = tip.source === 'live';
-        const clock = difficultyClock(tip.height, Date.now(), live ? reading : null);
+        clock = difficultyClock(tip.height, Date.now(), live ? reading : null);
+        show();
         const readAt = tip.checkedAt;
         const next = difficultyText({ clock, height: tip.height, api: tip.api ?? 'mempool.space', readAt });
         text = next;
@@ -148,5 +189,7 @@ export function mountDifficulty(root: HTMLElement, siteUrl: string): () => void 
         stopTip();
         share.dispose();
         picture.dispose();
+        view.detach();
+        parts.dispose();
     };
 }

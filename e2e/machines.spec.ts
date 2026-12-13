@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { halvingClock } from '../src/model/halving.ts';
-import { LEFT_PAGE, TOOLS, TX } from '../src/ui/copy.ts';
+import { FEES, LEFT_PAGE, TOOLS, TX } from '../src/ui/copy.ts';
+import { BLOCK_TEXT } from '../src/ui/copy-block.ts';
 import { CONVERT_TEXT } from '../src/ui/copy-convert.ts';
+import { FEES_TEXT } from '../src/ui/copy-fees.ts';
 import { HALVING_TEXT } from '../src/ui/copy-halving.ts';
 import { LEFT_TEXT } from '../src/ui/copy-left.ts';
 import { TX_TEXT } from '../src/ui/copy-tx.ts';
 import { formatWhole } from '../src/util/format.ts';
-import { FAKE_HEIGHT, FAKE_TXID, fakeHeightApi } from './height-api.ts';
+import { FAKE_FEE_RANGE, FAKE_HEIGHT, FAKE_TXID, fakeHeightApi } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
 
 test.beforeEach(async ({ page }) => {
@@ -157,4 +159,69 @@ test('the converter counts the amount out in coins and says what one is worth', 
     await page.locator('#convert-btc').fill('');
     await expect(coins).toBeHidden();
     await expect(now).toBeHidden();
+});
+
+test('the crate names its parts, and the fees only when somebody reported them', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.goto('/block?hero=scene');
+    const stage = page.getByRole('group', { name: BLOCK_TEXT.sceneLabel });
+    await expect(stage).toBeVisible({ timeout: 30_000 });
+    const now = page.locator('#crate-part .part-card__now');
+    const part = (id: keyof typeof BLOCK_TEXT.parts) => stage.getByRole('button', { name: BLOCK_TEXT.parts[id].label });
+
+    await part('payments').click();
+    await expect(now).toHaveText(/^[\d,]+ transactions, (one|\d) to a cube\. [\d.]+% of the space used\.$/);
+    await part('best').click();
+    await expect(now).toHaveText(`${FAKE_FEE_RANGE.at(-2)} to 141 sat/vB`);
+    await part('coins').click();
+    await expect(now).toHaveText(BLOCK_TEXT.coinsNow('3.125 BTC', '0.01 BTC'));
+    await part('fees').click();
+    await expect(now).toHaveText(/^0\.0363631 BTC, 1\.2% of the reward\.$/);
+
+    await page.route(/^https:\/\/mempool\.space\/api\/v1\/blocks\//, (route) => route.abort());
+    await page.reload();
+    await expect(part('coins')).toBeVisible({ timeout: 30_000 });
+    await expect(part('fees')).toBeHidden();
+    await expect(part('best')).toBeHidden();
+});
+
+test('the parcel counter prices each wait in coins of one size', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.goto('/fees?hero=scene');
+    const stage = page.getByRole('group', { name: FEES_TEXT.sceneLabel });
+    await expect(stage).toBeVisible({ timeout: 30_000 });
+    const now = page.locator('#parcel-part .part-card__now');
+
+    await stage.getByRole('button', { name: FEES_TEXT.parts.parcel.label }).click();
+    await expect(now).toHaveText('About 141 virtual bytes.');
+    await stage.getByRole('button', { name: FEES_TEXT.parts.next.label }).click();
+    await expect(now).toHaveText('564 sats at 4 sat/vB. One coin here is 20 sats.');
+    await stage.getByRole('button', { name: FEES_TEXT.parts.noRush.label }).click();
+    await expect(now).toHaveText('141 sats at 1 sat/vB. One coin here is 20 sats.');
+    await page.getByLabel(FEES.inputs, { exact: true }).fill('3');
+    await expect(now).toHaveText('277 sats at 1 sat/vB. One coin here is 50 sats.');
+    await page.getByLabel(FEES.inputs, { exact: true }).fill('');
+    await expect(now).toHaveText('141 sats at 1 sat/vB. One coin here is 20 sats.');
+});
+
+test('a tool with a scene still draws its chart, on a sideways phone too', async ({ page }) => {
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.setViewportSize({ width: 844, height: 390 });
+    for (const route of ['block', 'difficulty', 'fees']) {
+        await page.goto(`/${route}?hero=scene`);
+        await expect(page.locator(':root')).toHaveAttribute('data-scene', 'live', { timeout: 30_000 });
+        const chart = page.locator('#picture-plot > svg.gauge-svg');
+        await expect(chart).toBeVisible();
+        expect((await chart.boundingBox())?.height).toBeGreaterThan(150);
+    }
+});
+
+test('without a scene, the chart keeps its place and no empty box is left', async ({ page }) => {
+    for (const route of ['block', 'difficulty', 'fees']) {
+        await page.goto(`/${route}?hero=still`);
+        await expect(page.locator('#picture-plot > svg.gauge-svg')).toBeVisible();
+        await expect(page.locator('.machine__stage')).toBeHidden();
+    }
 });
