@@ -24,18 +24,29 @@ export function link(text: string, href: string): HTMLAnchorElement {
     return anchor;
 }
 
+const PAINT_WAIT_MS = 3000;
+
 export function afterFirstPaint(task: () => void): void {
     const painted = performance.getEntriesByName('first-contentful-paint').length > 0;
     if (painted || !PerformanceObserver.supportedEntryTypes?.includes('paint')) {
         afterLoad(task);
         return;
     }
-    const observer = new PerformanceObserver((list) => {
-        if (list.getEntriesByName('first-contentful-paint').length === 0) return;
+    let started = false;
+    const start = () => {
+        if (started) return;
+        started = true;
         observer.disconnect();
         afterLoad(task);
+    };
+    const observer = new PerformanceObserver((list) => {
+        if (list.getEntriesByName('first-contentful-paint').length > 0) start();
     });
     observer.observe({ type: 'paint', buffered: true });
+    // WebKit now and then never reports the paint; a page in view must not wait for live data forever.
+    setTimeout(() => {
+        if (!document.hidden) start();
+    }, PAINT_WAIT_MS);
 }
 
 export function whenIdle(task: () => void): void {
