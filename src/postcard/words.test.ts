@@ -109,9 +109,17 @@ describe('feesText', () => {
     ] as const;
 
     it('leads with the next block in dollars and says what waiting costs, on the page and the postcard', () => {
-        const text = feesText({ type: 'segwit', vbytes: 141, costs: [...costs], height: 900_000, readAt: 0 });
+        const text = feesText({
+            type: 'segwit',
+            vbytes: 141,
+            costs: [...costs],
+            height: 900_000,
+            readAt: 0,
+        });
         expect(text?.figure).toBe('$0.45');
-        expect(text?.headline).toBe('A SegWit payment costs about 564 sats ($0.45) to make the next block.');
+        expect(text?.headline).toBe(
+            'Sending any amount from a SegWit wallet costs about 564 sats ($0.45) in the next block.',
+        );
         expect(text?.detail).toBe('At 4 sat/vB for about 141 virtual bytes. No rush: about 15 sats ($0.01).');
         expect(text?.rows.map((row) => row.line)).toEqual([
             '4 sat/vB · $0.45 · 564 sats',
@@ -128,7 +136,7 @@ describe('feesText', () => {
         const unpriced = costs.map((cost) => ({ ...cost, money: null }));
         const text = feesText({ type: 'legacy', vbytes: 226, costs: unpriced, height: 1, readAt: 0 });
         expect(text?.figure).toBe('564 sats');
-        expect(text?.headline).toBe('A Legacy payment costs about 564 sats to make the next block.');
+        expect(text?.headline).toBe('Sending any amount from a Legacy wallet costs about 564 sats in the next block.');
     });
 
     it('says nothing without costs', () => {
@@ -511,6 +519,33 @@ describe('difficultyText', () => {
         expect(text.figure).toBe('+4.2%');
         expect(text.detail).toContain('faster than the 10-minute target, so mining is set to get about 4.2% harder.');
         expect(text.gauge.labels.gap).toBe('Ahead of the pace 82');
+    });
+
+    it('says so when this period runs one way and the estimate points the other', () => {
+        const early = { ...READING, averageMs: 533_000, periodStart: NOW - 500 * 600_000 };
+        const detail = (change: number) =>
+            difficultyText({
+                clock: difficultyClock(978_241, NOW, { ...early, change }),
+                height: 978_241,
+                api: 'mempool.space',
+                readAt: NOW,
+            }).detail;
+        expect(detail(-0.1)).toBe(
+            'Blocks have come every 8 min 53 s on average this period, faster than the 10-minute target. This early, mempool.space also counts blocks from before the period, and it expects mining to get about 0.1% easier. The last change was +7.6%.',
+        );
+        expect(detail(0)).toContain('it expects difficulty to stay about the same.');
+        expect(detail(1.4)).toContain('so mining is set to get about 1.4% harder.');
+    });
+
+    it('never blames an early period once the estimate rests on this one alone', () => {
+        const detail = difficultyText({
+            clock: difficultyClock(979_000, NOW, { ...READING, change: 0.1, averageMs: 600_400 }),
+            height: 979_000,
+            api: 'mempool.space',
+            readAt: NOW,
+        }).detail;
+        expect(detail).not.toContain('This early');
+        expect(detail).toContain('stay about the same');
     });
 
     it('without an estimate counts blocks, and the date assumes ten minutes a block', () => {
