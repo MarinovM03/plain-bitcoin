@@ -1,27 +1,26 @@
 import {
     BoxGeometry,
-    CanvasTexture,
+    type CanvasTexture,
     Color,
     CylinderGeometry,
     Group,
-    InstancedMesh,
     MathUtils,
-    Matrix4,
     Mesh,
     MeshStandardMaterial,
     type Object3D,
     PerspectiveCamera,
     PlaneGeometry,
     Scene,
-    SRGBColorSpace,
     Vector3,
 } from 'three';
 import { TOKENS } from '../../styles/tokens.ts';
 import { GRID_DOTS, satsScale } from '../../util/sats-scale.ts';
 import type { SatsInput } from '../bus.ts';
+import { coinPool, layCoin, showCoins } from '../coins.ts';
 import { disposeTree, ORANGE, WHITE } from '../glow.ts';
 import { castsAndCatches, KIT, lamp, lightRig, matte, plinth } from '../kit.ts';
 import { approach, type Frame, frameOutline, type Machine } from '../machine.ts';
+import { texture } from '../print.ts';
 
 /** One drum per digit: the largest amount, 21 million BTC, has 8 whole digits and 8 after the point. */
 const SAT_DRUMS = 16;
@@ -60,22 +59,6 @@ const LOOKS: Record<Look, { ink: string; face: string }> = {
     coin: { ink: TOKENS.void, face: TOKENS.btc },
     money: { ink: TOKENS.void, face: TOKENS.inkCool },
 };
-
-function texture(width: number, height: number, paint: (context: CanvasRenderingContext2D) => void): CanvasTexture {
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d');
-    if (context) {
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        paint(context);
-    }
-    const map = new CanvasTexture(canvas);
-    map.colorSpace = SRGBColorSpace;
-    map.anisotropy = 4;
-    return map;
-}
 
 /** The ten digits lying on their side along the strip, so they stand upright once it is wrapped round a drum. */
 function strip(look: Look): CanvasTexture {
@@ -201,14 +184,8 @@ export function createSats(first: SatsInput, page: boolean): Machine<SatsInput> 
     moneyRow.add(cents, symbol);
 
     const tray = box(ACROSS * SPACING + 0.2, TRAY_TOP, DEEP * SPACING + 0.2, 0, TRAY_TOP / 2, 0.87);
-    const gold = matte(KIT.orange, 0.42, 0.2);
-    gold.emissive.copy(KIT.orange);
-    const coins = new InstancedMesh(new CylinderGeometry(COIN * 0.97, COIN, THICK, 20), gold, GRID_DOTS);
-    // Every other coin is a shade darker, so a tower reads as coins and not as a post.
-    const shade = new Color();
-    for (let index = 0; index < GRID_DOTS; index += 1) coins.setColorAt(index, shade.setScalar(index % 2 ? 0.72 : 1));
-    castsAndCatches(coins);
-    coins.frustumCulled = false;
+    const coins = coinPool(GRID_DOTS, COIN, THICK, KIT.orange);
+    const gold = coins.material as MeshStandardMaterial;
     machine.add(coins);
     const spots = coinSpots();
 
@@ -289,7 +266,6 @@ export function createSats(first: SatsInput, page: boolean): Machine<SatsInput> 
     }
     set(first);
 
-    const matrix = new Matrix4();
     function placeCoins(): void {
         const key = `${landed}|${target}`;
         if (key === drawn) return;
@@ -299,16 +275,11 @@ export function createSats(first: SatsInput, page: boolean): Machine<SatsInput> 
         for (let index = 0; index < count; index += 1) {
             const spot = spots[index];
             if (!spot) continue;
-            const thick = Math.max(0.05, Math.min(1, showing - index));
             const drop = Math.max(0, (index - landed) / FALLING) ** 2 * 1.5;
-            matrix.makeScale(1, thick, 1);
-            matrix.setPosition(spot.x, spot.y + (THICK * thick) / 2 + drop, spot.z);
-            coins.setMatrixAt(index, matrix);
+            layCoin(coins, index, spot.x, spot.y + drop, spot.z, THICK, showing - index);
         }
-        coins.count = count;
+        showCoins(coins, count);
         anchors.coins.y = top + TRAY_TOP + Math.min(TALL, count) * THICK;
-        coins.instanceMatrix.needsUpdate = true;
-        coins.boundingSphere = null;
     }
 
     const aim = new Vector3();

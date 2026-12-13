@@ -15,8 +15,8 @@ const SHAPES = [
     [42, 48],
     [36, 56],
 ] as const;
-/** IBM Plex Mono's advance width, in ems: enough to lay the key out without measuring text. */
-const MONO_ADVANCE = 0.6;
+/** The widest a letter of the key is drawn, in px: 12 px IBM Plex Mono (0.6 em) with its 0.03 em spacing. */
+const KEY_LETTER = 7.6;
 
 type Difficulty = Extract<SceneData, { id: 'difficulty' }>;
 
@@ -122,7 +122,7 @@ export function difficultyLayout(data: SceneData, raw: Viewport): Gauge {
         let cursor = 0;
         let lines = 1;
         for (const item of items) {
-            const width = size + 6 + item.text.length * size * MONO_ADVANCE;
+            const width = size + 6 + item.text.length * KEY_LETTER;
             if (cursor > 0 && cursor + width > span) {
                 cursor = 0;
                 lines += 1;

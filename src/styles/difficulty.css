@@ -1,9 +1,22 @@
+/* Room for the whole answer from the start, so the scene under it does not move when the estimate arrives. */
+.tool--difficulty .result {
+    align-content: start;
+    min-height: 10.75rem;
+}
+
+@media (max-width: 40rem) {
+    .tool--difficulty .result {
+        min-height: 13.125rem;
+    }
+}
+
 .tool--difficulty .picture__plot {
     height: 24rem;
 }
 
+/* With no scene, a short landscape screen gives the chart half its width and all its height. */
 @media (orientation: landscape) and (max-height: 32rem) {
-    .tool--difficulty .picture__plot {
+    :root[data-scene="still"] .tool--difficulty .picture__plot {
         height: auto;
         min-height: 0;
     }

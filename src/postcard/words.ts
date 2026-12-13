@@ -19,7 +19,7 @@ import {
 } from '../model/holding.ts';
 import type { PowerResult } from '../model/power.ts';
 import type { KeyState } from '../model/quantum.ts';
-import { MAX_SUPPLY, SATS_PER_BTC, type Supply, supplyAt } from '../model/supply.ts';
+import { MAX_SUPPLY, SATS_PER_BTC, type Supply, supplyAt, TARGET_BLOCK_SECONDS } from '../model/supply.ts';
 import { maskTxid } from '../model/tx.ts';
 import { type DCA, FEES, SHARE, type STACK } from '../ui/copy.ts';
 import { ADDRESS_TEXT } from '../ui/copy-address.ts';
@@ -414,7 +414,7 @@ export interface FeesText {
     postcard: Postcard;
 }
 
-function rateText(rate: number): string {
+export function rateText(rate: number): string {
     return rate.toLocaleString('en-GB', { maximumFractionDigits: rate < 10 ? 2 : 0 });
 }
 
@@ -479,7 +479,7 @@ export interface StackText {
     postcard: Postcard;
 }
 
-function percentText(fraction: number): string {
+export function percentText(fraction: number): string {
     return `${Math.abs(fraction * 100).toLocaleString('en-GB', { maximumFractionDigits: 1 })}%`;
 }
 
@@ -730,15 +730,24 @@ export interface DifficultyText {
 }
 
 /** A change in percent with its sign, as a number: "−9.0%", "+7.6%". */
-function signedPercent(percent: number): string {
+export function signedPercent(percent: number): string {
     const sign = percent > 0.05 ? '+' : percent < -0.05 ? '−' : '';
     return `${sign}${Math.abs(percent).toFixed(1)}%`;
 }
 
-function paceText(change: number, average: string): string {
+/** Until this many blocks into a period, mempool.space's estimate also counts blocks from before it. */
+const EARLY_BLOCKS = 503;
+
+function paceText(change: number, averageSeconds: number, found: number): string {
+    const average = formatAge(averageSeconds);
     const size = `${Math.abs(change).toFixed(1)}%`;
-    if (Math.abs(change) < 0.05) return DIFFICULTY_TEXT.steady(average);
-    return change < 0 ? DIFFICULTY_TEXT.slower(average, size) : DIFFICULTY_TEXT.faster(average, size);
+    const steady = Math.abs(change) < 0.05;
+    const lead = TARGET_BLOCK_SECONDS - averageSeconds;
+    if (!steady && lead * change >= 0)
+        return change < 0 ? DIFFICULTY_TEXT.slower(average, size) : DIFFICULTY_TEXT.faster(average, size);
+    if (found > EARLY_BLOCKS || (steady && Math.abs(lead) < 3)) return DIFFICULTY_TEXT.steady(average);
+    const outlook = steady ? DIFFICULTY_TEXT.outlookSame : DIFFICULTY_TEXT.outlook(size, change < 0);
+    return DIFFICULTY_TEXT.mixed(average, lead > 0, outlook);
 }
 
 export function difficultyText(reading: DifficultyReadingText): DifficultyText {
@@ -758,8 +767,8 @@ export function difficultyText(reading: DifficultyReadingText): DifficultyText {
         unit: change ? DIFFICULTY_TEXT.unitChange : DIFFICULTY_TEXT.unitBlocks(clock.blocks),
         headline,
         detail:
-            live && clock.change !== null && average !== null
-                ? `${paceText(clock.change, average)}${previous}`
+            clock.change !== null && clock.averageSeconds !== null
+                ? `${paceText(clock.change, clock.averageSeconds, clock.found)}${previous}`
                 : DIFFICULTY_TEXT.noReading,
         rows: [
             { label: DIFFICULTY_TEXT.rows.next, value: formatWhole(clock.nextHeight) },

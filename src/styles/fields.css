@@ -176,6 +176,50 @@
     align-items: end;
 }
 
+.count-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+}
+
+.count__input {
+    padding-inline: 0;
+    text-align: center;
+}
+
+.count__step {
+    flex: none;
+    width: var(--tap);
+    height: calc(var(--tap) - 2px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--step-title);
+    line-height: 1;
+    cursor: pointer;
+}
+
+.count__step:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -4px;
+    border-radius: var(--radius-control);
+}
+
+/* A sideways phone has no room for it above the answer. How this works, in short says the same. */
+@media (orientation: landscape) and (max-height: 32rem) {
+    .count-row + .note-line {
+        display: none;
+    }
+}
+
+.count__step:disabled {
+    color: var(--ink-dim);
+    opacity: 0.45;
+    cursor: default;
+}
+
 .more {
     border-top: 1px solid var(--edge);
 }
@@ -242,21 +286,10 @@
     transition: border-color var(--duration) var(--ease);
 }
 
-.chip__hint {
-    color: var(--btc);
-    font-family: var(--font-mono);
-    font-size: var(--step-tiny);
-    letter-spacing: 0.04em;
-}
-
 .chip[aria-pressed="true"] {
     border-color: var(--ink);
     background: var(--ink);
     color: var(--void);
-}
-
-.chip[aria-pressed="true"] .chip__hint {
-    color: color-mix(in srgb, var(--void) 75%, var(--btc));
 }
 
 @media (hover: hover) {

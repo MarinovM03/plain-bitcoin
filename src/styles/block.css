@@ -1,3 +1,9 @@
+/* Room for the whole answer from the start, so the scene under it does not move when the block arrives. */
+.tool--block .result {
+    align-content: start;
+    min-height: 9.5rem;
+}
+
 .block-pick {
     display: grid;
     gap: 0.5rem;
@@ -141,8 +147,9 @@
     height: calc(min(100vw - 3.75rem, 20rem) + 16.5rem);
 }
 
+/* With no scene, a short landscape screen gives the chart half its width and all its height. */
 @media (orientation: landscape) and (max-height: 32rem) {
-    .tool--block .picture__plot {
+    :root[data-scene="still"] .tool--block .picture__plot {
         height: auto;
         min-height: 0;
     }

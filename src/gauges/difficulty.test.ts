@@ -53,6 +53,22 @@ function sane(gauge: Gauge): void {
 }
 
 describe('difficulty gauge', () => {
+    it('never draws one part of the key over the next, at the widest its letters get', () => {
+        const letter = 12 * 0.63;
+        for (const width of [320, 440, 496, 640, 900]) {
+            const gauge = difficultyLayout(DATA, { width, height: 360, mini: false });
+            const parts = ['found', 'gap', 'left'].map((key) => ({
+                from: attr(gauge, `k-${key}`, 'x'),
+                line: attr(gauge, `k-${key}`, 'y'),
+                to: attr(gauge, `kt-${key}`, 'x') + DATA.labels[key as 'found' | 'gap' | 'left'].length * letter,
+            }));
+            parts.slice(1).forEach((part, i) => {
+                const before = parts[i];
+                if (before && before.line === part.line) expect(part.from).toBeGreaterThan(before.to);
+            });
+        }
+    });
+
     it('tables the same counts the squares show, and the average time against the target', () => {
         expect(difficultyLayout(DATA, DESK).table?.rows).toEqual([
             ['Blocks found', '482'],

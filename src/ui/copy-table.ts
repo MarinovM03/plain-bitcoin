@@ -60,7 +60,7 @@ export const CAPTION = {
     power: (log: boolean, year: string) =>
         `Blue: the money kept as cash. Orange: the same money put into bitcoin. Each column is its value today${log ? ', on a log scale' : ''}, and under it, what that buys in ${year} money. The dashed outline is what the cash would need to be today to keep up with prices.`,
     dca: 'Each line runs from the first buy to today. The orange dot is your answer.',
-    fees: 'Each bar is the same payment at a different wait. Longer means it costs more.',
+    fees: 'Each bar is the same payment at a different wait. The longer the bar, the more it costs.',
     feesFlat: 'Each bar is the same payment at a different wait. Right now they cost the same: waiting saves nothing.',
     stack: 'The orange line is what these coins were worth at each daily close, ending at the price now.',
     address: 'Each cell is one character, coloured by its part once the checksum proves the type.',

@@ -30,7 +30,7 @@ test('prices a usual SegWit payment at every wait from the live rates, asking on
     const next = Math.ceil(FAKE_FEES.fastestFee * 141);
     await expect(page.locator('#tool-result-figure')).toHaveText(dollars(next));
     await expect(page.locator('#tool-result')).toHaveText(
-        `A SegWit payment costs about ${next} sats (${dollars(next)}) to make the next block.`,
+        FEES_TEXT.headline(FEES.types.segwit, String(next), dollars(next)),
     );
     await expect(page.locator('#fees-noRush')).toHaveText(`1 sat/vB · ${dollars(141)} · 141 sats`);
     await expect(page.locator('#picture-plot > svg.gauge-svg')).toHaveCount(1);
@@ -41,7 +41,7 @@ test('prices a usual SegWit payment at every wait from the live rates, asking on
     expect(realProblems(problems)).toEqual([]);
 });
 
-test('the wallet type, coins spent and outputs change the size and the cost', async ({ page }) => {
+test('the wallet type, pieces spent and addresses paid change the size and the cost', async ({ page }) => {
     await fakeHeightApi(page);
     await fakePriceApi(page);
     await page.goto('/fees?hero=still');
@@ -53,6 +53,33 @@ test('the wallet type, coins spent and outputs change the size and the cost', as
     await expect(page.locator('#tool-result-detail')).toContainText('about 269 virtual bytes');
     await page.locator('#fees-outputs').fill('1');
     await expect(page.locator('#tool-result-detail')).toContainText('about 226 virtual bytes');
+});
+
+test('the count buttons step by one, stop at 1, and tidy what is typed', async ({ page }) => {
+    await fakeHeightApi(page);
+    await fakePriceApi(page);
+    await page.goto('/fees?hero=still');
+    const pieces = page.locator('#fees-inputs');
+    const detail = page.locator('#tool-result-detail');
+    const less = page.getByRole('button', { name: FEES.less(FEES.inputs) });
+    const more = page.getByRole('button', { name: FEES.more(FEES.inputs) });
+    await expect(detail).toContainText('about 141 virtual bytes');
+    await expect(less).toBeDisabled();
+    await more.click();
+    await expect(pieces).toHaveValue('2');
+    await expect(detail).toContainText('about 209 virtual bytes');
+    await less.click();
+    await expect(pieces).toHaveValue('1');
+    await expect(less).toBeDisabled();
+    await page.getByRole('button', { name: FEES.less(FEES.outputs) }).click();
+    await expect(detail).toContainText('about 110 virtual bytes');
+    await pieces.fill('9999');
+    await pieces.blur();
+    await expect(pieces).toHaveValue('500');
+    await expect(more).toBeDisabled();
+    await pieces.fill('');
+    await pieces.blur();
+    await expect(pieces).toHaveValue('1');
 });
 
 test('says so plainly when mempool.space cannot be reached, and shares nothing', async ({ page }) => {

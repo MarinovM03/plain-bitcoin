@@ -5,7 +5,14 @@ import { fetchFees, fetchLine, minedFills } from '../data/mempool.ts';
 import { priceFeed } from '../data/price.ts';
 import { HIDDEN_PERCENT, QUANTUM_SUPPLY } from '../data/quantum-supply.ts';
 import type { SceneData, SceneId } from '../gauges/types.ts';
-import { attach, type MachineId, type QueueInput, type View } from '../hero/bus.ts';
+import {
+    attach,
+    type MachineId,
+    type MachineInputs,
+    type QueueInput,
+    type ScaleInput,
+    type View,
+} from '../hero/bus.ts';
 import { difficultyClock } from '../model/difficulty.ts';
 import { type FeeRates, feeCosts, paymentSize } from '../model/fees.ts';
 import { targetZeroBits } from '../model/header.ts';
@@ -24,9 +31,9 @@ import { html, type SafeHtml } from './html.ts';
 import { rollText } from './roll.ts';
 
 /** A machine shows its live scene; a calculator shows its own chart, drawn from the same model as its page. */
-/** `pair` spans two columns only on the widest grid, where it closes the row; `end` spans the row only on two columns. */
-type Tile = { id: ToolId; size: 'hero' | 'wide' | 'pair' | 'end' | 'small' } & (
-    | { machine: MachineId }
+/** `pair` spans two columns only on the widest grid, where it closes the row. */
+type Tile = { id: ToolId; size: 'hero' | 'wide' | 'pair' | 'small' } & (
+    | { machine: MachineId; chart?: SceneId }
     | { chart: SceneId }
 );
 
@@ -36,11 +43,11 @@ const GALLERY: readonly { group: GroupId; tiles: readonly Tile[] }[] = [
         group: 'now',
         tiles: [
             { id: 'miner', machine: 'miner', size: 'hero' },
-            { id: 'fees', chart: 'fees', size: 'small' },
+            { id: 'fees', machine: 'parcel', chart: 'fees', size: 'small' },
             { id: 'tx', machine: 'queue', size: 'small' },
             { id: 'halving', machine: 'halving', size: 'small' },
-            { id: 'difficulty', chart: 'difficulty', size: 'pair' },
-            { id: 'block', chart: 'block', size: 'small' },
+            { id: 'difficulty', machine: 'scale', chart: 'difficulty', size: 'pair' },
+            { id: 'block', machine: 'crate', chart: 'block', size: 'small' },
             { id: 'left', machine: 'wall', size: 'pair' },
         ],
     },
@@ -94,7 +101,7 @@ function renderTile(tile: Tile): SafeHtml {
     const { id, size } = tile;
     const scene =
         'machine' in tile
-            ? html`<div class="tile__scene" data-machine="${tile.machine}" aria-hidden="true"></div>`
+            ? html`<div class="tile__scene" data-machine="${tile.machine}"${tile.chart ? html` data-chart="${tile.chart}"` : ''} aria-hidden="true"></div>`
             : html`<div class="tile__scene tile__chart" data-chart="${tile.chart}" aria-hidden="true"></div>`;
     const badge = id === 'miner' ? html`<span class="tile__badge">${HOME.fresh}</span>` : '';
     return html`<li class="tile tile--${size}">
@@ -240,14 +247,20 @@ interface TileCharts {
     stop(): void;
 }
 
-/** Paints each calculator tile's chart once its data is in, and again whenever its tile changes size. */
+/**
+ * Paints each calculator tile's chart once its data is in, and again whenever its tile changes size. A tile with a
+ * scene keeps its chart for devices that cannot run one.
+ */
 function tileCharts(root: HTMLElement): TileCharts {
     const charts: Partial<Record<SceneId, SceneData>> = {};
     const boxes = [...root.querySelectorAll<HTMLElement>('[data-chart]')];
+    const page = document.documentElement;
     let stopped = false;
     const ready = Promise.all([import('../gauges/paint.ts'), import('../gauges/index.ts')]);
     const paint = (box: HTMLElement) => {
         const data = charts[box.dataset.chart as SceneId];
+        if (box.dataset.machine && page.dataset.scene !== 'still') return;
+        box.classList.add('tile__chart');
         if (!data || box.clientWidth <= 0 || box.clientHeight <= 0) return;
         ready
             .then(async ([{ paintGauge }, { loadLayout }]) => {
@@ -261,6 +274,8 @@ function tileCharts(root: HTMLElement): TileCharts {
         for (const entry of entries) paint(entry.target as HTMLElement);
     });
     for (const box of boxes) resizes.observe(box);
+    const scenes = new MutationObserver(() => boxes.forEach(paint));
+    scenes.observe(page, { attributeFilter: ['data-scene'] });
     return {
         set(data) {
             charts[data.id] = data;
@@ -269,6 +284,7 @@ function tileCharts(root: HTMLElement): TileCharts {
         stop() {
             stopped = true;
             resizes.disconnect();
+            scenes.disconnect();
         },
     };
 }
@@ -316,7 +332,7 @@ export function mountHome(root: HTMLElement, site: string): () => void {
         if (unitTarget && unitText !== undefined) unitTarget.textContent = unitText;
     }
 
-    /** What a usual payment costs right now: one SegWit coin to two outputs, as on the Send now? page. */
+    /** What a usual payment costs right now: the one Cost to send opens with. */
     function showFees(): void {
         const current = rates;
         if (!current) return;
@@ -338,6 +354,7 @@ export function mountHome(root: HTMLElement, site: string): () => void {
                 setFact('fees', text.figure);
                 extras?.update();
                 charts.set({ id: 'fees', rows: text.rows });
+                parcel?.set({ vbytes, sats: costs.map((cost) => cost.sats) });
             })
             .catch(() => {});
     }
@@ -360,15 +377,20 @@ export function mountHome(root: HTMLElement, site: string): () => void {
         return root.querySelector<HTMLElement>(`[data-machine="${machine}"]`);
     }
 
-    const wallSlot = slot('wall');
-    const wall = wallSlot
-        ? attach(wallSlot, 'wall', { issued: supplyAt(heights.tip.height).issued / MAX_SUPPLY })
-        : null;
-    const satsSlot = slot('sats');
-    const sats = satsSlot ? attach(satsSlot, 'sats', { sats: 0, money: 0, symbol: '$' }) : null;
-    const halvingSlot = slot('halving');
-    const halving = halvingSlot ? attach(halvingSlot, 'halving', { height: heights.tip.height }) : null;
-    const queueSlot = slot('queue');
+    function scene<K extends MachineId>(id: K, input: MachineInputs[K]): View<K> | null {
+        const box = slot(id);
+        if (!box) return null;
+        const view = attach(box, id, input);
+        views.push(view as View<MachineId>);
+        return view;
+    }
+
+    const wall = scene('wall', { issued: supplyAt(heights.tip.height).issued / MAX_SUPPLY });
+    const sats = scene('sats', { sats: 0, money: 0, symbol: '$' });
+    const halving = scene('halving', { height: heights.tip.height });
+    const parcel = scene('parcel', { vbytes: 0, sats: [] });
+    const scale = scene('scale', { found: 0, expected: null, change: null });
+    const crate = scene('crate', { height: 0, cubes: 0, bands: null, newCoins: 0, fees: null });
     let waiting: WaitingLine = { floors: [], fills: [], counts: [] };
     const queueInput = (): QueueInput => ({
         ...waiting,
@@ -379,12 +401,9 @@ export function mountHome(root: HTMLElement, site: string): () => void {
         mined: minedFills(heights.tip),
         height: heights.tip.height,
     });
-    const queue = queueSlot ? attach(queueSlot, 'queue', queueInput()) : null;
+    const queue = scene('queue', queueInput());
     const minerSlot = slot('miner');
-    const miner = minerSlot
-        ? attach(minerSlot, 'miner', { needed: 79, best: -1, real: null, tally: null, focus: null, room: 0 })
-        : null;
-    for (const view of [wall, halving, queue, sats, miner]) if (view) views.push(view as View<MachineId>);
+    const miner = scene('miner', { needed: 79, best: -1, real: null, tally: null, focus: null, room: 0 });
 
     if (minerSlot && miner) {
         stops.push(
@@ -413,7 +432,13 @@ export function mountHome(root: HTMLElement, site: string): () => void {
         setFact('halving', formatWhole(supply.blocksToHalving));
         const period = difficultyClock(tip.height, Date.now(), null);
         setFact('difficulty', formatWhole(period.blocks));
-        charts.set({ id: 'difficulty', found: period.found, expected: null, averageSeconds: null, labels: NO_LABELS });
+        if (!extras) drawPeriod({ found: period.found, expected: null, change: null });
+    }
+
+    function drawPeriod(input: ScaleInput): void {
+        const { found, expected } = input;
+        charts.set({ id: 'difficulty', found, expected, averageSeconds: null, labels: NO_LABELS });
+        scale?.set(input);
     }
 
     function onPrice(): void {
@@ -446,6 +471,8 @@ export function mountHome(root: HTMLElement, site: string): () => void {
                             drawStack();
                         },
                         chart: (data) => charts.set(data),
+                        crate: (input) => crate?.set(input),
+                        period: drawPeriod,
                     },
                     setNow,
                     setFact,

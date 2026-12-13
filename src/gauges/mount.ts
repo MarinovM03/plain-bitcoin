@@ -63,7 +63,7 @@ export function mountPicture(root: ParentNode): Picture {
     }
 
     const resizes = new ResizeObserver(() => {
-        if (latest && drawn && (plot.clientWidth !== drawn.width || plot.clientHeight !== drawn.height))
+        if (latest && (plot.clientWidth !== drawn?.width || plot.clientHeight !== drawn?.height))
             paint().catch(() => {});
     });
     resizes.observe(plot);

@@ -1,8 +1,19 @@
-import { PAYMENT_TYPES, SPEEDS } from '../model/fees.ts';
+import { PAYMENT_TYPES } from '../model/fees.ts';
 import { FEES } from './copy.ts';
-import { amountField, segmentedControl } from './fields.ts';
+import { segmentedControl } from './fields.ts';
 import { html, type SafeHtml } from './html.ts';
 import { noteLine } from './output.ts';
+
+function countField(id: string, label: string, value: string): SafeHtml {
+    return html`<div class="field">
+    <label class="field__label" for="${id}">${label}</label>
+    <div class="field__control count">
+        <button class="count__step" type="button" data-count="${id}" data-step="-1" aria-label="${FEES.less(label)}"><span aria-hidden="true">−</span></button>
+        <input id="${id}" class="field__input field__input--amount count__input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" enterkeyhint="done" data-decimals="0" placeholder="${value}" value="${value}" />
+        <button class="count__step" type="button" data-count="${id}" data-step="1" aria-label="${FEES.more(label)}"><span aria-hidden="true">+</span></button>
+    </div>
+</div>`;
+}
 
 export function renderFeesInputs(): SafeHtml {
     return html`${segmentedControl({
@@ -11,30 +22,14 @@ export function renderFeesInputs(): SafeHtml {
         choices: PAYMENT_TYPES.map((type) => ({ value: type, label: FEES.types[type] })),
         selected: 'segwit',
     })}
-${amountField({ id: 'fees-inputs', label: FEES.inputs, decimals: 0, placeholder: '1', value: '1', inputmode: 'numeric' })}`;
+<div class="count-row">
+    ${countField('fees-inputs', FEES.inputs, '1')}
+    ${countField('fees-outputs', FEES.outputs, '2')}
+</div>
+${noteLine(FEES.hint)}`;
 }
 
-export function renderFeesMore(): SafeHtml {
-    return html`${amountField({ id: 'fees-outputs', label: FEES.outputs, decimals: 0, placeholder: '2', value: '2', inputmode: 'numeric' })}
-${noteLine(FEES.outputsNote)}`;
-}
-
+/** Filled in once the fees are known. */
 export function renderFeesDetail(): SafeHtml {
-    const rows = SPEEDS.map(
-        (speed) => html`<div class="stat">
-            <dt>${FEES.speeds[speed]}</dt>
-            <dd id="fees-${speed}"></dd>
-        </div>`,
-    );
-    return html`<div id="fees-detail" class="tool__more fees-detail" hidden>
-    <section class="details" aria-labelledby="fees-table-label">
-        <h2 id="fees-table-label" class="details__title">${FEES.tableHeading}</h2>
-        <dl class="stats">${rows}</dl>
-    </section>
-    <section class="details" aria-labelledby="fees-how-label">
-        <h2 id="fees-how-label" class="details__title">${FEES.howHeading}</h2>
-        <p class="formula">${FEES.formula}</p>
-        ${noteLine(FEES.caution)}
-    </section>
-</div>`;
+    return html`<div id="fees-detail" class="tool__more fees-detail" hidden></div>`;
 }

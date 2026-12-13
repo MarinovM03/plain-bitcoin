@@ -12,8 +12,8 @@ describe('menu search', () => {
     });
 
     it('needs every word of the query, and never matches the middle of a word', () => {
-        expect(matches('send fee', 'Send now? fee cost')).toBe(true);
-        expect(matches('send price', 'Send now? fee cost')).toBe(false);
+        expect(matches('send fee', 'Cost to send fee payment')).toBe(true);
+        expect(matches('send price', 'Cost to send fee payment')).toBe(false);
         expect(matches('ving', 'Halving clock')).toBe(false);
     });
 

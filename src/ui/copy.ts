@@ -45,19 +45,19 @@ export const OG_PAGES: Record<ToolId, { number: string; line: string; alt: strin
         alt: 'Plain Bitcoin postcard: Follow a transaction. Crates of waiting transactions lined up for the next blocks.',
     },
     fees: {
-        number: 'Send now?',
-        line: 'What it costs to send bitcoin right now, in sats and dollars, for every wait.',
-        alt: 'Plain Bitcoin postcard: Send now? The cost of one payment for each wait.',
+        number: 'Cost to send',
+        line: 'The fee for a bitcoin payment right now, in sats and dollars, for every wait.',
+        alt: 'Plain Bitcoin postcard: Cost to send. A parcel on a scale beside four steps of coins, one for each wait.',
     },
     difficulty: {
         number: 'Difficulty clock',
         line: 'Every 2,016 blocks Bitcoin resets how hard mining is. See the next change coming.',
-        alt: 'Plain Bitcoin postcard: Difficulty clock. The blocks of this period as squares.',
+        alt: 'Plain Bitcoin postcard: Difficulty clock. A balance of the blocks found against the blocks due.',
     },
     block: {
         number: 'The last block',
         line: 'What went into the newest Bitcoin block, who found it, and what it paid.',
-        alt: 'Plain Bitcoin postcard: The last block.',
+        alt: 'Plain Bitcoin postcard: The last block. A glass crate of payments beside the coins its miner was paid.',
     },
     road: {
         number: '1976',
@@ -128,7 +128,7 @@ export const HOME = {
     now: {
         block: { label: 'Block', unit: (age: string) => `found ${age} ago`, unitUnknown: 'latest height' },
         price: { label: 'Price', unit: 'for one bitcoin' },
-        fees: { label: 'Send now', unit: 'for a payment in the next block' },
+        fees: { label: 'Cost to send', unit: 'for a payment in the next block' },
         halving: { label: 'Halving', unit: 'blocks to go' },
         left: { label: 'Left to mine', unit: 'BTC' },
         stack: { label: 'Your stack', unit: 'Keep yours on this device' },
@@ -194,8 +194,8 @@ export const TOOLS: Record<ToolId, { name: string; description: string; privacy:
             'Reads the waiting line from mempool.space. A transaction id is only sent when you tap Follow or Pick one.',
     },
     fees: {
-        name: 'Send now?',
-        description: 'What it costs to send bitcoin right now',
+        name: 'Cost to send',
+        description: 'The fee for a bitcoin payment right now',
         privacy: 'Reads fee rates and the price from mempool.space, a public API. Nothing you type is sent.',
     },
     difficulty: {
@@ -366,15 +366,12 @@ export const DIFFICULTY = {
 export const FEES = {
     type: 'Your wallet type',
     types: { segwit: 'SegWit', taproot: 'Taproot', legacy: 'Legacy' },
-    inputs: 'Coins it spends',
-    outputs: 'Outputs',
+    inputs: 'Pieces you spend',
+    outputs: 'Addresses you pay',
+    less: (label: string) => `${label}: one less`,
+    more: (label: string) => `${label}: one more`,
+    hint: 'Every payment you received sits in your wallet as its own piece, and each piece you spend adds to the fee. Paying one person is usually 2 addresses: theirs, and yours for the change.',
     speeds: { next: 'Next block', halfHour: 'About 30 minutes', hour: 'About an hour', noRush: 'No rush' },
-    tableHeading: 'Every wait',
-    howHeading: 'How it is worked out',
-    formula:
-        'Fee = fee rate × size. Size ≈ fixed part + 68 vB per SegWit coin spent (57.5 Taproot, 148 legacy) + 31 vB per SegWit output (43 Taproot, 34 legacy).',
-    outputsNote: 'Two outputs is the usual payment: one to the person you pay, one back to you as change.',
-    caution: 'These are estimates. Blocks come every 10 minutes on average, sometimes much later, and fees can jump.',
 } as const;
 
 export const STACK = {

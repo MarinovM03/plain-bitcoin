@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 const PORT = 5176;
 
 /** The pages whose 3D scene is photographed for their card. */
-const SCENES = ['miner', 'left', 'halving', 'tx', 'convert'];
+const SCENES = ['miner', 'left', 'halving', 'tx', 'convert', 'fees', 'difficulty', 'block'];
 
 /** A waiting line for the transaction page's picture. An example: the card shows no numbers from it. */
 const LINE = [12, 7, 5, 3, 2, 1].map((fee, index) => ({
@@ -20,13 +20,38 @@ const site = (process.env.VITE_SITE_URL || 'https://plainbitcoin.org').replace(/
 
 const { blocks } = JSON.parse(await readFile(new URL('../src/data/blocks-snapshot.json', import.meta.url), 'utf8'));
 
+/** Examples in the same way: what four waits cost, a period a little ahead of its pace, and what the block was paid. */
+const FEES = { fastestFee: 12, halfHourFee: 8, hourFee: 5, economyFee: 2, minimumFee: 1 };
+const tip = blocks[0].height;
+const found = (tip % 2016) + 1;
+const PACE_MS = 580_000;
+const period = () => ({
+    difficultyChange: 3.4,
+    estimatedRetargetDate: Date.now() + (2016 - found) * PACE_MS,
+    previousTime: Math.round((Date.now() - found * PACE_MS) / 1000),
+    previousRetarget: 1,
+    nextRetargetHeight: tip - found + 2017,
+    timeAvg: PACE_MS,
+});
+const EXTRAS = {
+    reward: 317_500_000,
+    totalFees: 5_000_000,
+    medianFee: 3,
+    feeRange: [1, 2, 2, 3, 5, 9, 60],
+    pool: { id: 1, name: 'Example' },
+};
+
 /** What the pages would fetch, answered from the saved blocks; anything else fails as if offline. */
 function answer(route) {
     const url = route.request().url();
     const headers = { 'access-control-allow-origin': '*' };
     if (url.endsWith('/mempool-blocks')) return route.fulfill({ json: LINE, headers });
-    if (url.endsWith('/blocks/tip/height')) return route.fulfill({ body: String(blocks[0].height), headers });
-    if (url.endsWith(`/api/blocks/${blocks[0].height}`)) return route.fulfill({ json: blocks, headers });
+    if (url.endsWith('/fees/recommended')) return route.fulfill({ json: FEES, headers });
+    if (url.endsWith('/difficulty-adjustment')) return route.fulfill({ json: period(), headers });
+    if (url.endsWith(`/v1/blocks/${tip}`))
+        return route.fulfill({ json: blocks.map(({ id, height }) => ({ id, height, extras: EXTRAS })), headers });
+    if (url.endsWith('/blocks/tip/height')) return route.fulfill({ body: String(tip), headers });
+    if (url.endsWith(`/api/blocks/${tip}`)) return route.fulfill({ json: blocks, headers });
     return route.abort();
 }
 

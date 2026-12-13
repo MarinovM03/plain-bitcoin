@@ -21,7 +21,8 @@ const SIZES: Record<PaymentType, { base: number; input: number; output: number }
 
 export const MOST_COINS = 500;
 
-function count(value: number): number {
+/** A whole number of pieces or addresses, from 1 to the most this page prices. */
+export function count(value: number): number {
     return Math.min(MOST_COINS, Math.max(1, Math.floor(Number.isFinite(value) ? value : 1)));
 }
 

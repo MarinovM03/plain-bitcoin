@@ -196,7 +196,7 @@ test('home: the tile counts the transactions and draws the reward, and the top b
     page,
 }) => {
     await fakeHeightApi(page);
-    await page.goto('/');
+    await page.goto('/?hero=still');
     await expect(page.locator('[data-fact="block"]')).toHaveAttribute('data-roll', formatWhole(txs(FAKE_HEIGHT)));
     await expect(page.locator('[data-chart="block"] .gauge-block')).toBeVisible();
     await expect(page.locator('.now__item').first()).toHaveAttribute('href', '/block');

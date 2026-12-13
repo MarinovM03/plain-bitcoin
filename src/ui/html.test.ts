@@ -129,6 +129,34 @@ describe('renderToolPage', () => {
         }
     });
 
+    it('stands a scene between the answer and the chart on the tools that have both', () => {
+        for (const [id, machine] of [
+            ['fees', 'parcel'],
+            ['difficulty', 'scale'],
+            ['block', 'crate'],
+        ] as const) {
+            const markup = renderToolPage(id).value;
+            const order = ['class="result"', `data-machine="${machine}" aria-hidden="true"`, 'id="picture-plot"'].map(
+                (part) => markup.indexOf(part),
+            );
+            expect(order.every((at) => at >= 0)).toBe(true);
+            expect([...order].sort((a, b) => a - b)).toEqual(order);
+            expect(markup).toContain('tool--scene');
+        }
+        expect(renderToolPage('power').value).not.toContain('tool--scene');
+    });
+
+    it('keeps a chart on the home tiles of those tools, for a device that cannot run a scene', () => {
+        const markup = renderHome().value;
+        for (const [machine, chart] of [
+            ['parcel', 'fees'],
+            ['scale', 'difficulty'],
+            ['crate', 'block'],
+        ])
+            expect(markup).toContain(`data-machine="${machine}" data-chart="${chart}"`);
+        expect(markup).not.toContain('data-chart=""');
+    });
+
     it('puts the 21 million block, a counting figure, the zoom and an empty numbers panel on the bitcoin-left page', () => {
         const markup = renderToolPage('left').value;
         expect(markup).toContain('data-machine="wall" aria-hidden="true"');
