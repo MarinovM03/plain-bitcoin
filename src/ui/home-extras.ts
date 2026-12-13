@@ -1,8 +1,11 @@
 import { type BlockExtras, fetchBlockExtras } from '../data/block.ts';
+import { type DifficultyReading, fetchDifficulty } from '../data/difficulty.ts';
 import type { Tip } from '../data/height.ts';
 import type { PriceQuote } from '../data/price.ts';
 import type { SceneData } from '../gauges/types.ts';
+import type { CrateInput, ScaleInput } from '../hero/bus.ts';
 import { blockFacts } from '../model/block.ts';
+import { difficultyClock } from '../model/difficulty.ts';
 import { baseline, change, priceIn, visited, worth } from '../model/holding.ts';
 import { recordVisit, sinceVisit } from '../model/visit.ts';
 import { bindShareBar } from '../postcard/bar.ts';
@@ -12,6 +15,7 @@ import { formatBtcExact, formatMoney, formatSats } from '../util/format.ts';
 import { clearVisits, readHolding, readVisits, writeHolding, writeVisits } from '../util/store.ts';
 import { HOME } from './copy.ts';
 import { VISIT } from './copy-visit.ts';
+import { crateInput } from './crate-input.ts';
 
 export interface HomeReadings {
     tip(): Tip;
@@ -21,6 +25,8 @@ export interface HomeReadings {
     /** The kept stack in sats, or null when nothing is kept, so its tile can draw it. */
     held(sats: number | null): void;
     chart(data: SceneData): void;
+    crate(input: CrateInput): void;
+    period(input: ScaleInput): void;
 }
 
 export interface HomeExtras {
@@ -162,8 +168,10 @@ export function mountHomeExtras(
         const newest = tip.blocks[0];
         if (tip.source !== 'live' || newest?.height !== tip.height) return;
         const quote = read.quote();
+        const facts = blockFacts(newest, blockExtras);
+        read.crate(crateInput(facts));
         const text = blockText({
-            facts: blockFacts(newest, blockExtras),
+            facts,
             api: tip.api ?? 'mempool.space',
             readAt: tip.blocksAt ?? tip.checkedAt,
             now: Date.now(),
@@ -182,15 +190,36 @@ export function mountHomeExtras(
             .catch(() => {});
     }
 
+    let difficulty: DifficultyReading | null = null;
+    let difficultyHeight = -1;
+
+    /** The difficulty tile's balance: the count from the height, the rest once mempool.space answers. */
+    function drawDifficulty(): void {
+        const tip = read.tip();
+        const { found, expected, change } = difficultyClock(tip.height, Date.now(), difficulty);
+        read.period({ found, expected, change });
+        if (tip.source !== 'live' || tip.api !== 'mempool.space' || difficultyHeight === tip.height) return;
+        difficultyHeight = tip.height;
+        fetchDifficulty((url, init) => window.fetch(url, init))
+            .then((next) => {
+                if (disposed) return;
+                difficulty = next;
+                drawDifficulty();
+            })
+            .catch(() => {});
+    }
+
     bar.setEnabled(true);
     showStack();
     drawBlock();
+    drawDifficulty();
     showSince();
     read.held(holding?.sats ?? null);
     return {
         update() {
             showStack();
             drawBlock();
+            drawDifficulty();
             showSince();
             bar.refresh();
         },
