@@ -273,7 +273,7 @@ test('every step sits folded in one list; a line opens its story with the source
 
 test('home: the tile draws the road from the timeline alone and asks for no block', async ({ page }) => {
     const calls = await fakeDayBlockApi(page);
-    await page.goto('/');
+    await page.goto('/?hero=still');
     await expect(page.locator('[data-chart="road"] .gauge-road')).toBeVisible();
     await expect(page.locator('[data-fact="road"]')).toHaveText('1976');
     expect(calls).toEqual([]);
