@@ -1,4 +1,5 @@
 import type { SceneData } from '../gauges/types.ts';
+import type { TrailInput } from '../hero/bus.ts';
 import { type Distance, dayMs, fractionOn, GENESIS_DAY, periodOf, type Span, type When } from '../model/road.ts';
 import type { ToolId } from '../tools/index.ts';
 
@@ -746,6 +747,19 @@ const ROAD_START_MS = dayMs(periodOf(ROAD_STEPS[0]?.when ?? '1976').start);
 /** Where a moment sits on the road from its first entry to now, 0 to 1. */
 export function roadFraction(ms: number, nowMs: number): number {
     return fractionOn(ms, ROAD_START_MS, nowMs);
+}
+
+/** The same road as the numbers its 3D scene is drawn from. */
+export function roadTrail(data: SceneData): TrailInput {
+    if (data.id !== 'road') return { stops: [], big: [], eras: [], genesis: 0, you: null, selected: null };
+    return {
+        stops: data.dots,
+        big: data.big,
+        eras: data.eras.map((era) => era.start),
+        genesis: data.genesis,
+        you: data.you,
+        selected: data.selected,
+    };
 }
 
 /** The picture's data: the eras, a stop per step, the open step, and the typed date when there is one. */

@@ -1,6 +1,7 @@
 import { type DayBlock, fetchDayBlock, NoBlockYet } from '../../data/day-block.ts';
 import { heightFeed } from '../../data/height.ts';
 import { mountPicture } from '../../gauges/mount.ts';
+import { attach, PART_EVENT } from '../../hero/bus.ts';
 import { dayOf, dayStart, foundThatDay } from '../../model/day-block.ts';
 import {
     type DayParts,
@@ -30,6 +31,7 @@ import {
     ROAD_TEXT,
     type RoadEntry,
     roadScene,
+    roadTrail,
     STEP_ERAS,
     shownWhen,
     spanText,
@@ -185,6 +187,14 @@ export function mountRoad(root: HTMLElement, siteUrl: string): () => void {
     const scene = () => roadScene(Date.now(), placed ? youOf(placed.day) : null, selected);
     const stops = scene();
     const dots = stops.id === 'road' ? stops.dots : [];
+    const stage = find(root, '[data-machine="trail"]');
+    const trail = attach(stage, 'trail', roadTrail(stops), { page: true });
+    const onStop = (event: Event) => {
+        const part = (event as CustomEvent<string | null>).detail;
+        const step = part?.startsWith('step-') ? Number(part.slice(5)) : Number.NaN;
+        if (Number.isInteger(step)) select(step, true);
+    };
+    stage.addEventListener(PART_EVENT, onStop);
 
     const share = bindShareBar(root, {
         postcard: () => {
@@ -210,6 +220,7 @@ export function mountRoad(root: HTMLElement, siteUrl: string): () => void {
 
     function drawPicture(): void {
         picture.set(scene, placed ? ROAD_TEXT.caption : ROAD_TEXT.captionEmpty);
+        trail.set(roadTrail(scene()));
     }
 
     function eraOf(index: number): string {
@@ -537,5 +548,7 @@ export function mountRoad(root: HTMLElement, siteUrl: string): () => void {
         document.removeEventListener('keydown', onKey);
         share.dispose();
         picture.dispose();
+        stage.removeEventListener(PART_EVENT, onStop);
+        trail.detach();
     };
 }

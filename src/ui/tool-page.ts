@@ -35,6 +35,8 @@ interface Calculator {
     detail: SafeHtml;
     caption: string;
     scene?: MachineId;
+    /** A scene the picture box can show instead of the chart; the chart stays the first view and the postcard's. */
+    sceneView?: MachineId;
     head?: { title: string; key?: SafeHtml };
     afterResult?: SafeHtml;
     inPicture?: SafeHtml;
@@ -58,6 +60,7 @@ function calculator(id: CalculatorId): Calculator {
                 caption: PICTURE.powerEmpty,
                 head: { title: PICTURE.powerTitle },
                 below: renderPowerYears(EARLIEST_MONTH, thisMonth()),
+                sceneView: 'shelf',
             };
         case 'dca':
             return {
@@ -66,6 +69,7 @@ function calculator(id: CalculatorId): Calculator {
                 detail: renderDcaDetail(),
                 caption: PICTURE.dcaEmpty,
                 head: { title: PICTURE.dcaTitle, key: renderDcaKey() },
+                sceneView: 'columns',
             };
         case 'fees':
             return {
@@ -83,6 +87,7 @@ function calculator(id: CalculatorId): Calculator {
                 caption: PICTURE.stackEmpty,
                 head: { title: PICTURE.stackTitle },
                 afterResult: renderStackKeep(),
+                sceneView: 'safe',
             };
         case 'address':
             return {
@@ -90,6 +95,7 @@ function calculator(id: CalculatorId): Calculator {
                 more: [ADDRESS.samplesLabel, renderAddressMore()],
                 detail: renderAddressDetail(),
                 caption: PICTURE.addressEmpty,
+                scene: 'tray',
             };
         case 'road':
             return {
@@ -97,6 +103,7 @@ function calculator(id: CalculatorId): Calculator {
                 more: [ROAD.samplesLabel, renderRoadMore()],
                 detail: renderRoadList(),
                 caption: PICTURE.roadEmpty,
+                scene: 'trail',
                 head: { title: PICTURE.roadTitle },
                 afterResult: renderRoadAfter(),
                 inPicture: renderRoadStory(),
@@ -107,6 +114,7 @@ function calculator(id: CalculatorId): Calculator {
                 more: [ADDRESS.samplesLabel, renderQuantumMore()],
                 detail: renderQuantumDetail(),
                 caption: PICTURE.quantumEmpty,
+                scene: 'vault',
                 head: { title: PICTURE.quantumTitle },
                 afterResult: renderQuantumCheck(),
                 inPicture: renderQuantumKeys(),
@@ -126,13 +134,24 @@ export function toolHead(id: ToolId): SafeHtml {
  * rest. On a wide screen the picture stands beside the calculator; where the tool has a scene, the scene stands there
  * and the picture moves in with the words.
  */
-function page(id: CalculatorId, screen: SafeHtml, below: SafeHtml, scene: boolean): SafeHtml {
-    return html`<article class="tool tool--${id}${scene ? ' tool--scene' : ''} machine">
+function page(id: CalculatorId, screen: SafeHtml, below: SafeHtml, look: string): SafeHtml {
+    return html`<article class="tool tool--${id}${look} machine">
     <div class="machine__body">
         <div class="tool__screen">${toolHead(id)}${screen}</div>
         <div class="tool__below">${below}</div>
     </div>
 </article>`;
+}
+
+function pictureViews(picture: SafeHtml, machine: MachineId): SafeHtml {
+    const text = TOOL_PAGE.views;
+    return html`<div class="views" data-view="chart">
+            <div class="views__switch" role="group" aria-label="${text.label}">
+                <button class="views__button" type="button" data-view="chart" aria-pressed="true">${text.chart}</button>
+                <button class="views__button" type="button" data-view="scene" aria-pressed="false">${text.scene}</button>
+            </div>
+            <div class="views__box">${picture}${sceneBox(machine)}</div>
+        </div>`;
 }
 
 function renderCalculator(id: CalculatorId): SafeHtml {
@@ -151,13 +170,17 @@ function renderCalculator(id: CalculatorId): SafeHtml {
         ${parts.scene ? sceneBox(parts.scene) : ''}
         ${parts.afterResult ?? ''}
         ${infoPanel(id)}
-        ${pictureFrame(parts.caption, parts.head, parts.inPicture)}
+        ${
+            parts.sceneView
+                ? pictureViews(pictureFrame(parts.caption, parts.head, parts.inPicture), parts.sceneView)
+                : pictureFrame(parts.caption, parts.head, parts.inPicture)
+        }
         ${parts.below ?? ''}
         ${shareSection()}
         ${parts.more ? html`<form class="tool__more" novalidate>${moreOptions(...parts.more)}</form>` : ''}`,
         html`${parts.detail}
         ${sourceLine(TOOLS[id].privacy, IDLE[id]?.source ?? TOOL_PAGE.sourcePending)}`,
-        parts.scene !== undefined,
+        parts.scene ? ' tool--scene' : parts.sceneView ? ' tool--views' : '',
     );
 }
 

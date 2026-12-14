@@ -114,4 +114,31 @@ export const ADDRESS_TEXT = {
         `${count.toLocaleString('en-GB')} ${count === 1 ? 'transaction' : 'transactions'}, ${change}`,
     source: (spec: string) => `Checked in your browser with the ${spec} checksum. Nothing was sent.`,
     cardSource: (spec: string) => `Checked in your browser, nothing sent · ${spec}`,
+    tray: {
+        sceneLabel: 'The address as letter tiles, coloured by part. Pick a part to see what it means.',
+        close: 'Close',
+        parts: {
+            start: {
+                label: 'Start',
+                body: [
+                    'The start says what kind of address it is and which network it is for. bc1 is SegWit or Taproot; 1 and 3 are the older kinds.',
+                    'On a bc1 address the character after the 1 is the version: q for SegWit, p for Taproot.',
+                ],
+            },
+            body: {
+                label: 'Middle',
+                body: [
+                    'This is what the coins are locked to: a hash of a key or a script, or in Taproot the key itself.',
+                    'Change one character and it is a different address.',
+                ],
+            },
+            checksum: {
+                label: 'Checksum',
+                body: [
+                    'The last 6 characters are worked out from all the others. A typo stops them adding up, so wallets refuse to send.',
+                    'When they add up, these tiles and the tray light up. A likely typo stands up out of its row.',
+                ],
+            },
+        },
+    },
 } as const;
