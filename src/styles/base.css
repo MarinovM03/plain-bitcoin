@@ -4,6 +4,11 @@
     box-sizing: border-box;
 }
 
+/* A component's own display would otherwise beat the hidden attribute and show what the page means to hide. */
+[hidden] {
+    display: none !important;
+}
+
 html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;

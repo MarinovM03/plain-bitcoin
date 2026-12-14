@@ -69,6 +69,7 @@ test('decides from the type in the browser, and sends nothing until Check on cha
     const { external, problems } = watch(page);
     const lookup = page.getByRole('button', { name: QUANTUM.lookUp });
     await expect(lookup).toBeDisabled();
+    await expect(page.locator('#quantum-explorer')).toBeHidden();
     await page.getByLabel(ADDRESS.field).fill(SEGWIT);
     await expect(page.locator('#tool-result-figure')).toHaveText(QUANTUM_TEXT.figures.hidden);
     await expect(page.locator('#tool-result')).toHaveText(QUANTUM_TEXT.hiddenByType.headline);
