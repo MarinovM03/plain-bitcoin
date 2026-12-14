@@ -91,6 +91,18 @@ for (const route of ROUTES) {
     });
 }
 
+test('home passes axe with the Machines menu open', async ({ page }) => {
+    await open(page, '');
+    await page.getByRole('button', { name: NAV.menu }).click();
+    await expect(page.locator('#machines')).toBeVisible();
+    const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+        .analyze();
+    expect(results.violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`)).toEqual(
+        [],
+    );
+});
+
 for (const route of ['power', 'dca', 'stack', 'fees', 'block', 'difficulty', 'quantum', 'road', 'address'] as const) {
     test(`#/${route} puts the picture's numbers in a table for screen readers`, async ({ page }) => {
         await open(page, route);
@@ -115,8 +127,16 @@ test('a picture builds only when its shape changes, all on one clock, and never 
             .locator(selector)
             .first()
             .evaluate((node) => getComputedStyle(node).animationDuration);
+    const picture = page.locator('.picture');
+    const settledOnLivePrice = async () => {
+        await expect(page.locator('#tool-result-label')).toContainText('mempool.space');
+        await expect
+            .poll(async () => (await picture.getAttribute('data-settled')) === (await picture.getAttribute('data-rev')))
+            .toBe(true);
+        return Number(await picture.getAttribute('data-settled'));
+    };
     await page.goto('/power?hero=still');
-    await expect(page.locator('.picture')).toHaveAttribute('data-settled', '1');
+    await settledOnLivePrice();
     await expect(svg).not.toHaveClass(/is-build/);
     await page.getByLabel('Amount', { exact: true }).fill('250000');
     await expect(svg).toHaveClass(/is-build--grow/);
@@ -125,14 +145,15 @@ test('a picture builds only when its shape changes, all on one clock, and never 
     await expect(svg).not.toHaveClass(/is-build/);
 
     await page.goto('/dca?hero=still');
-    await expect(page.locator('.picture')).toHaveAttribute('data-settled', '1');
+    const painted = await settledOnLivePrice();
+    await expect(svg).not.toHaveClass(/is-build--draw/);
     await page.locator('[data-preset="fiveYears"]').click();
     await expect(svg).toHaveClass(/is-build--draw/);
     expect(await duration('#picture-plot .gauge-body')).toBe('0.64s');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.locator('[data-preset="oneYear"]').click();
-    await expect(page.locator('.picture')).toHaveAttribute('data-settled', '3');
+    await expect(picture).toHaveAttribute('data-settled', String(painted + 2));
     await expect(svg).not.toHaveClass(/is-build/);
 });
 

@@ -5,6 +5,16 @@ const STEP_MS = 22;
 /** The one easing every move on the site shares; the same curve as `--ease`. */
 export const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
+const rolledAt = new WeakMap<HTMLElement, number>();
+
+/**
+ * A figure that changes again before its last roll has settled would show half-faded digits, so it just changes.
+ * One roll lasts ROLL_MS plus the stagger of up to 14 cells.
+ */
+export function settled(lastAt: number | undefined, now: number): boolean {
+    return lastAt === undefined || now - lastAt >= ROLL_MS + 14 * STEP_MS;
+}
+
 function amount(text: string): number {
     return Number(text.replace(/[^\d.]/g, '')) || 0;
 }
@@ -18,7 +28,9 @@ export function rollText(target: HTMLElement, text: string): void {
     const before = target.dataset.roll;
     if (before === text) return;
     target.dataset.roll = text;
-    const still = prefersReducedMotion();
+    const now = performance.now();
+    const still = prefersReducedMotion() || !settled(rolledAt.get(target), now);
+    rolledAt.set(target, now);
     const was = before ?? '';
     const from = amount(text) >= amount(was) ? '0.7em' : '-0.7em';
     const seen = document.createElement('span');
