@@ -167,7 +167,7 @@ export const STATUS = {
     stale: (source: string, clock: string) => `${source} ${clock}, not live`,
     lastClose: (day: string) => `last close ${day}`,
     since: (age: string) => `${age} since last block`,
-    estimatedSince: (age: string) => `est. ${age} since last block`,
+    checkingTime: 'checking the last block',
     unknownTime: 'block time unknown',
 } as const;
 
@@ -572,7 +572,7 @@ export const HALVING = {
     resultLabel: 'Blocks to the next halving',
     unit: 'blocks',
     sentence: (from: string, to: string, at: string) => `The reward drops from ${from} to ${to} at block ${at}.`,
-    when: (date: string, pace: string) => `About ${date}, at the recent pace of one block every ${pace}.`,
+    when: (date: string, pace: string) => `About ${date}, at the pace since the last halving: one block every ${pace}.`,
     whenTarget: (date: string) => `About ${date}, at the target pace of one block every 10 minutes.`,
     scrub: 'Drag through every halving',
     scrubNow: 'Back to now',

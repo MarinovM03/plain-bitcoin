@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Tip } from '../../data/height.ts';
 import { MAX_SUPPLY, supplyAt } from '../../model/supply.ts';
 import { arrivalLine, CUBE_SATS, cubeFilledAt, supplyLines, tipAge, tipLine } from './counter.ts';
+import { lastBlockLine } from './last-block.ts';
 
 const NOW = Date.UTC(2026, 9, 30, 18, 0, 0);
 
@@ -18,6 +19,15 @@ function tip(over: Partial<Tip>): Tip {
         ...over,
     };
 }
+
+describe('lastBlockLine', () => {
+    it('gives an age for a live tip only', () => {
+        expect(lastBlockLine(tip({}), NOW)).toBe('4 min 12 s ago');
+        expect(lastBlockLine(tip({ source: 'offline' }), NOW)).toBe('Time not known');
+        expect(lastBlockLine(tip({ source: 'checking' }), NOW)).toBe('Counting');
+        expect(lastBlockLine(tip({ time: null }), NOW)).toBe('Time not known');
+    });
+});
 
 describe('tipAge', () => {
     it('counts from the block timestamp', () => {

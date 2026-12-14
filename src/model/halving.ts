@@ -2,15 +2,20 @@ import { HALVING_INTERVAL, supplyAt, TARGET_BLOCK_SECONDS } from './supply.ts';
 
 const SLOWEST = 3600;
 const FASTEST = 60;
+/** One difficulty period: fewer blocks than this since the halving say too little about the pace. */
+const FEWEST_BLOCKS = 2016;
 
 /**
- * The average seconds between the given blocks, newest first. Null when there are too few times to say, or when
- * the answer is not a believable block pace.
+ * Average seconds per block since this era's halving, from the tip's time and the day the halving block was mined
+ * (UTC midnight, so the answer is off by at most a day across the whole era). Null early in an era, or when the
+ * answer is not a believable block pace.
  */
-export function recentBlockSeconds(times: readonly (number | null)[]): number | null {
-    const known = times.filter((time): time is number => time !== null && Number.isFinite(time));
-    if (known.length < 2) return null;
-    const pace = (Math.max(...known) - Math.min(...known)) / (known.length - 1);
+export function eraBlockSeconds(height: number, tipTime: number | null, halvingDays: readonly string[]): number | null {
+    const era = Math.floor(height / HALVING_INTERVAL);
+    const day = halvingDays[era - 1];
+    const blocks = height - era * HALVING_INTERVAL;
+    if (tipTime === null || !Number.isFinite(tipTime) || day === undefined || blocks < FEWEST_BLOCKS) return null;
+    const pace = (tipTime - Date.parse(`${day}T00:00:00Z`) / 1000) / blocks;
     return pace >= FASTEST && pace <= SLOWEST ? pace : null;
 }
 

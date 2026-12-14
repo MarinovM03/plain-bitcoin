@@ -1,6 +1,7 @@
+import { nextHalving } from '../../data/halvings.ts';
 import { HEIGHT_ANCHOR, heightFeed, type Tip } from '../../data/height.ts';
 import { attach } from '../../hero/bus.ts';
-import { estimatedHalvingTime, MAX_SUPPLY, supplyAt, TARGET_BLOCK_SECONDS } from '../../model/supply.ts';
+import { MAX_SUPPLY, supplyAt, TARGET_BLOCK_SECONDS } from '../../model/supply.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { leftPostcard } from '../../postcard/words.ts';
@@ -10,7 +11,8 @@ import { ZOOM_STEPS } from '../../ui/left-view.ts';
 import { mountParts } from '../../ui/scene-parts.ts';
 import { afterFirstPaint, find, link } from '../../util/dom.ts';
 import { formatBtc, formatBtcExact, formatDay, formatPpm, formatUtcStamp, formatWhole } from '../../util/format.ts';
-import { CUBE_SATS, cubeFilledAt, tipAge, watchActive } from './counter.ts';
+import { CUBE_SATS, cubeFilledAt, watchActive } from './counter.ts';
+import { lastBlockLine } from './last-block.ts';
 
 const MEMPOOL = 'https://mempool.space/';
 export function mountLeft(root: HTMLElement, siteUrl: string): () => void {
@@ -83,11 +85,7 @@ export function mountLeft(root: HTMLElement, siteUrl: string): () => void {
         },
     });
 
-    function lastBlock(now = Date.now()): string {
-        const age = tipAge(tip, now);
-        if (age === null) return LEFT_TEXT.unknownTime;
-        return tip.source === 'live' ? LEFT_TEXT.ago(age) : LEFT_TEXT.estimatedTime(age);
-    }
+    const lastBlock = () => lastBlockLine(tip);
 
     function renderSource(): void {
         const parts: (string | Node)[] = [LEFT_TEXT.heightLabel];
@@ -117,9 +115,11 @@ export function mountLeft(root: HTMLElement, siteUrl: string): () => void {
             formatWhole(supply.blocksToHalving),
         );
         cell('next-reward').textContent = formatBtcExact(supply.nextSubsidy);
-        cell('halving-date').textContent = LEFT_TEXT.halvingDay(
-            formatDay(estimatedHalvingTime(supply.blocksToHalving, Date.now())),
-        );
+        const halving = nextHalving(tip, Date.now());
+        const day = formatDay(halving.estimatedAt);
+        cell('halving-date').textContent = halving.measured
+            ? LEFT_TEXT.halvingDayPaced(day)
+            : LEFT_TEXT.halvingDay(day);
         cell('max').textContent = formatBtcExact(MAX_SUPPLY);
         panel.dataset.source = tip.source;
         renderSource();
