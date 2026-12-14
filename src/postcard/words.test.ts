@@ -37,6 +37,7 @@ const BASE: PowerResult = {
     cashBuysNow: 689.105,
     btc: 6.9138,
     btcValueNow: 435_560.4,
+    pricedAt: null,
     btcRealNow: 300_154.7,
     path: [
         { month: '2015-02', value: 900 },
@@ -49,6 +50,14 @@ const BASE: PowerResult = {
 };
 
 describe('powerText', () => {
+    it('says when the bitcoin is valued at the live price, and still dates the prices', () => {
+        const text = powerText({ ...BASE, pricedAt: LIVE.asOf }, 'GBP', LIVE);
+        expect(text.asOf).toBe('today = CPI Sept 2026, mempool.space 19:20 UTC');
+        expect(text.postcard.kicker).toBe('Inflation melt · 30 Oct 2026');
+        expect(text.postcard.source).toMatch(/· Bitcoin: mempool\.space price · calculated in your browser$/);
+        expect(powerText(BASE, 'GBP', LIVE).asOf).toBe('today = close, September 2026');
+    });
+
     it('builds the answer sentence with rounded pounds and a full month name', () => {
         const text = powerText(BASE, 'GBP');
         expect(text.headline).toBe('£1,000 in January 2015 is worth £1,451 today.');
@@ -261,6 +270,7 @@ const DCA_RESULT: DcaResult = {
     fees: 0,
     sats: 123_456_789,
     priceNow: 58_462.4,
+    pricedAt: null,
     valueNow: 72_175.4,
     averageCost: 14_458.5,
     drawdown: 0.6012,
@@ -284,6 +294,16 @@ describe('dcaText', () => {
         );
         expect(text.postcard.signature).toEqual({ kind: 'lines', ...MARKS });
         expect(text.asOf).toBe('today = close, 29 October 2026');
+    });
+
+    it('says when the answer is valued at the live price, and still dates the buys', () => {
+        const text = dcaText({ ...DCA_RESULT, pricedAt: LIVE.asOf }, 'GBP', MARKS, LIVE);
+        expect(text.asOf).toBe('today = mempool.space 19:20 UTC');
+        expect(text.postcard.kicker).toBe('Steady stacking · to 30 Oct 2026');
+        expect(text.postcard.source).toBe(
+            'Bitcoin: Coin Metrics daily closes to 29 Oct 2026, valued at the mempool.space price · fees not included · calculated in your browser',
+        );
+        expect(dcaText(DCA_RESULT, 'GBP', MARKS, LIVE).asOf).toBe('today = close, 29 October 2026');
     });
 
     it('names the lump sum in the chart description only while its line is drawn', () => {

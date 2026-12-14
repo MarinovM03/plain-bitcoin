@@ -176,6 +176,13 @@ export function createPriceFeed(options: PriceFeedOptions): PriceFeed {
 
 let feed: PriceFeed | null = null;
 
+/** A live, fresh price in one currency, or null when the feed has only the bundled last close or has stopped. */
+export function livePrice(quote: PriceQuote, currency: 'USD' | 'GBP'): { at: number; price: number } | null {
+    if (quote.source === 'last close' || quote.stale) return null;
+    const price = currency === 'GBP' ? quote.value.gbp : quote.value.usd;
+    return typeof price === 'number' && Number.isFinite(price) && price > 0 ? { at: quote.asOf, price } : null;
+}
+
 export function priceFeed(): PriceFeed {
     if (!feed) {
         const created = createPriceFeed({

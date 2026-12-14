@@ -100,6 +100,9 @@ export const POSTCARD = {
         line: (headline: string, bitcoin: string) => `${headline} As bitcoin, ${bitcoin}.`,
         source: (cpi: string, cpiMonth: string, closeMonth: string) =>
             `CPI: ${cpi} to ${cpiMonth} · Bitcoin: Coin Metrics close, ${closeMonth} · calculated in your browser`,
+        kickerPriced: (day: string) => `${TOOLS.power.name} · ${day}`,
+        sourcePriced: (cpi: string, cpiMonth: string, api: string) =>
+            `CPI: ${cpi} to ${cpiMonth} · Bitcoin: ${api} price · calculated in your browser`,
     },
     convert: {
         kicker: (amount: string) => `${TOOLS.convert.name} · ${amount}`,
@@ -111,6 +114,8 @@ export const POSTCARD = {
             `${amount} ${every} since ${since} is worth ${worth} today.`,
         source: (day: string, fees: string) =>
             `Bitcoin: Coin Metrics daily closes to ${day} · ${fees} · calculated in your browser`,
+        sourcePriced: (day: string, api: string, fees: string) =>
+            `Bitcoin: Coin Metrics daily closes to ${day}, valued at the ${api} price · ${fees} · calculated in your browser`,
         fees: (percent: string) => `${percent} fee per buy`,
         noFees: 'fees not included',
     },

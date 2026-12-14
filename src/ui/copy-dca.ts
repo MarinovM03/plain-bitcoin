@@ -10,6 +10,7 @@ export const DCA_TEXT = {
         `${amount} ${every} since ${since} is worth ${worth} today.`,
     detail: (invested: string, buys: string, btc: string) => `${invested} put in over ${buys}, buying ${btc}.`,
     asOf: (day: string) => `today = close, ${day}`,
+    asOfPriced: (api: string, clock: string) => `today = ${api} ${clock}`,
     buys: (count: number) => `${count.toLocaleString('en-GB')} ${count === 1 ? 'buy' : 'buys'}`,
     buysRange: (buys: string, first: string, last: string) => `${buys}, ${first} to ${last}`,
     perBtc: (value: string) => `${value} per bitcoin`,
