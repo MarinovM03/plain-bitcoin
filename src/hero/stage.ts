@@ -15,6 +15,12 @@ const FACTORIES: Record<MachineId, () => Promise<MachineFactory<never>>> = {
     crate: () => import('./machines/crate.ts').then((module) => module.createCrate),
     scale: () => import('./machines/scale.ts').then((module) => module.createScale),
     parcel: () => import('./machines/parcel.ts').then((module) => module.createParcel),
+    tray: () => import('./machines/tray.ts').then((module) => module.createTray),
+    vault: () => import('./machines/vault.ts').then((module) => module.createVault),
+    trail: () => import('./machines/trail.ts').then((module) => module.createTrail),
+    shelf: () => import('./machines/shelf.ts').then((module) => module.createShelf),
+    safe: () => import('./machines/safe.ts').then((module) => module.createSafe),
+    columns: () => import('./machines/columns.ts').then((module) => module.createColumns),
 };
 
 /** Lower pixel ratios, tried in turn while frames stay slow. */

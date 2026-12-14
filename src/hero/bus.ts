@@ -1,4 +1,4 @@
-/** Every scene is handed plain numbers only, never anything a person typed. */
+/** Scenes are handed plain numbers, and the tray the characters of a checked address; never anything secret. */
 export interface MinerInput {
     /** Zero bits a hash needs to win a block today. */
     readonly needed: number;
@@ -109,6 +109,76 @@ export interface ParcelInput {
     readonly room?: number;
 }
 
+export type TrayRole = 'hrp' | 'separator' | 'version' | 'program' | 'checksum' | 'prefix' | 'body' | 'unknown';
+
+export interface TrayInput {
+    /** The characters of an address the page has already checked; never anything it took for a secret. */
+    readonly chars: string;
+    /** The part of the address each character belongs to. */
+    readonly roles: readonly TrayRole[];
+    readonly state: 'empty' | 'valid' | 'invalid';
+    /** The place of a likely typo, when the check can tell. */
+    readonly suspect: number | null;
+    readonly checksumBad: boolean;
+    /** The part the person picked, or null. */
+    readonly focus?: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card. */
+    readonly room?: number;
+}
+
+export interface VaultInput {
+    /** Where the address's public key stands; empty before an address is typed. */
+    readonly state: 'empty' | 'hidden' | 'shown' | 'revealed' | 'unknown';
+    /** The part the person picked, or null. */
+    readonly focus?: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card. */
+    readonly room?: number;
+}
+
+export interface TrailInput {
+    /** Where each step sits on the road, 0 at its first step to 1 for today. */
+    readonly stops: readonly number[];
+    /** Steps drawn as larger stops. */
+    readonly big: readonly number[];
+    /** Where each era begins, oldest first. */
+    readonly eras: readonly number[];
+    readonly genesis: number;
+    /** The typed date, or null. */
+    readonly you: number | null;
+    /** The step that is open, or null. */
+    readonly selected: number | null;
+}
+
+export interface ShelfInput {
+    /** What the cash buys now as a share of what it bought in its year: 1 keeps every box on the shelf. */
+    readonly kept: number;
+    /** The part the person picked, or null. */
+    readonly focus?: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card. */
+    readonly room?: number;
+}
+
+export interface SafeInput {
+    readonly sats: number;
+    /** The part the person picked, or null. */
+    readonly focus?: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card. */
+    readonly room?: number;
+}
+
+export interface ColumnsInput {
+    /** When each column was bought, oldest first, in milliseconds. */
+    readonly t: readonly number[];
+    /** The cash put in by then, one entry per column. */
+    readonly invested: readonly number[];
+    /** What the bitcoin bought by then was worth, in the same money. */
+    readonly worth: readonly number[];
+    /** The part the person picked, or null. */
+    readonly focus?: string | null;
+    /** Share of the box's height, from the bottom, the page needs clear for its card. */
+    readonly room?: number;
+}
+
 export interface MachineInputs {
     miner: MinerInput;
     sats: SatsInput;
@@ -118,6 +188,12 @@ export interface MachineInputs {
     crate: CrateInput;
     scale: ScaleInput;
     parcel: ParcelInput;
+    tray: TrayInput;
+    vault: VaultInput;
+    trail: TrailInput;
+    shelf: ShelfInput;
+    safe: SafeInput;
+    columns: ColumnsInput;
 }
 
 export type MachineId = keyof MachineInputs;
