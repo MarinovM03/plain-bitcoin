@@ -1,5 +1,6 @@
 import { POWER_SERIES, powerData } from '../../data/power.ts';
 import { mountPicture } from '../../gauges/mount.ts';
+import { attach } from '../../hero/bus.ts';
 import { type PowerOutcome, type PowerResult, purchasingPower, sortedMonths, worstStart } from '../../model/power.ts';
 import { barScale, sparkline } from '../../model/scale.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
@@ -11,6 +12,8 @@ import { CAPTION, GAUGE } from '../../ui/copy-table.ts';
 import { readMonthField, setMonthField } from '../../ui/field-behaviour.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { POWER_DEFAULT_START, type PowerPreset } from '../../ui/power-view.ts';
+import { mountParts } from '../../ui/scene-parts.ts';
+import { bindViews } from '../../ui/view-switch.ts';
 import { parseAmount } from '../../util/amount-input.ts';
 import { find, link } from '../../util/dom.ts';
 import { type Fiat, formatMoney, formatWhole } from '../../util/format.ts';
@@ -39,6 +42,28 @@ export function mountPower(root: HTMLElement, siteUrl: string): () => void {
     const sparkLine = find<SVGPolylineElement>(spark, '.spark__line');
 
     const picture = mountPicture(root);
+    const stage = find(root, '[data-machine="shelf"]');
+    let boxes: number | null = null;
+    let since = '';
+    const shelfParts = mountParts(stage, {
+        parts: POWER_TEXT.shelf.parts,
+        sceneLabel: POWER_TEXT.shelf.sceneLabel,
+        close: POWER_TEXT.shelf.close,
+        now: (part) => {
+            if (boxes === null) return '';
+            if (part === 'now') return POWER_TEXT.shelf.kept(boxes);
+            return part === 'lost' ? POWER_TEXT.shelf.lost(100 - boxes, since) : '';
+        },
+        changed: () => showShelf(),
+    });
+    const unbindViews = bindViews(root);
+    const shelf = attach(stage, 'shelf', { kept: 1 }, { page: true });
+    function showShelf(): void {
+        shelfParts.offer('now', boxes !== null);
+        shelfParts.offer('lost', boxes !== null && boxes < 100);
+        shelfParts.refresh();
+        shelf.set({ kept: (boxes ?? 100) / 100, focus: shelfParts.focus, room: shelfParts.room() });
+    }
     const site = siteAddress(siteUrl);
     const months = sortedMonths(POWER_SERIES.USD.prices.months);
     const firstMonth = parseMonth(months[0] ?? '');
@@ -103,6 +128,8 @@ export function mountPower(root: HTMLElement, siteUrl: string): () => void {
         detail.textContent = '';
         panel.hidden = true;
         picture.set({ id: 'power', cash: 0, bitcoin: 0 }, PICTURE.powerEmpty);
+        boxes = null;
+        showShelf();
         share.setEnabled(false);
         settle(message);
     }
@@ -172,6 +199,9 @@ export function mountPower(root: HTMLElement, siteUrl: string): () => void {
         big.textContent = formatMoney(result.equivalentNow, fiat);
         detail.textContent = text.bitcoin;
         const year = result.start.slice(0, 4);
+        boxes = Math.round(Math.min(1, result.cashBuysNow / result.amount) * 100);
+        since = year;
+        showShelf();
         picture.set(
             {
                 id: 'power',
@@ -230,5 +260,8 @@ export function mountPower(root: HTMLElement, siteUrl: string): () => void {
         window.clearTimeout(settleTimer);
         share.dispose();
         picture.dispose();
+        shelf.detach();
+        unbindViews();
+        shelfParts.dispose();
     };
 }

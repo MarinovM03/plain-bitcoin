@@ -1,6 +1,7 @@
 import type { PriceQuote } from '../../data/price.ts';
 import { priceFeed } from '../../data/price.ts';
 import { mountPicture } from '../../gauges/mount.ts';
+import { attach } from '../../hero/bus.ts';
 import { type Parsed, parseBtc, parseSats } from '../../model/convert.ts';
 import type { DailyCloses } from '../../model/dca.ts';
 import { type Holding, type HoldingFiat, keep, type PriceMark, valueSeries, visited } from '../../model/holding.ts';
@@ -13,9 +14,12 @@ import { DCA_TEXT } from '../../ui/copy-dca.ts';
 import { STACK_TEXT } from '../../ui/copy-stack.ts';
 import { CAPTION } from '../../ui/copy-table.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
+import { mountParts } from '../../ui/scene-parts.ts';
 import { STACK_ROWS } from '../../ui/stack-view.ts';
+import { bindViews } from '../../ui/view-switch.ts';
 import { find } from '../../util/dom.ts';
-import { btcParts, formatShortDay, isoDayMs } from '../../util/format.ts';
+import { btcParts, formatShortDay, formatWhole, isoDayMs } from '../../util/format.ts';
+import { satsScale } from '../../util/sats-scale.ts';
 import { forgetHolding, readHolding, writeHolding } from '../../util/store.ts';
 
 const YEAR_DAYS = 365;
@@ -61,6 +65,29 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
     const source = find(root, '#tool-source');
     const panel = find(root, '#stack-detail');
     const picture = mountPicture(root);
+    const stage = find(root, '[data-machine="safe"]');
+    let held = 0;
+    let worth = '';
+    const safeParts = mountParts(stage, {
+        parts: STACK_TEXT.safe.parts,
+        sceneLabel: STACK_TEXT.safe.sceneLabel,
+        close: STACK_TEXT.safe.close,
+        now: (part) => {
+            if (held === 0) return '';
+            return part === 'coins'
+                ? STACK_TEXT.safe.coin(formatWhole(satsScale(held).perDot))
+                : STACK_TEXT.safe.worth(worth);
+        },
+        changed: () => showSafe(),
+    });
+    const unbindViews = bindViews(root);
+    const safe = attach(stage, 'safe', { sats: 0 }, { page: true });
+    function showSafe(): void {
+        safeParts.offer('coins', held > 0);
+        safeParts.offer('value', held > 0);
+        safeParts.refresh();
+        safe.set({ sats: held, focus: safeParts.focus, room: safeParts.room() });
+    }
     const loaded = new Map<HoldingFiat, DailySeries>();
 
     let holding: Holding | null = readHolding();
@@ -113,6 +140,8 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
         detail.textContent = '';
         panel.hidden = true;
         keepButton.disabled = true;
+        held = 0;
+        showSafe();
         picture.set(
             { id: 'stack', fiat: fiat(), worth: '', alt: '', t: [], value: [], invested: [], lump: [] },
             PICTURE.stackEmpty,
@@ -155,6 +184,9 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
         sentence.textContent = text.headline;
         detail.textContent = text.detail;
         keepButton.disabled = false;
+        held = sats;
+        worth = text.figure;
+        showSafe();
         const { rows, chart } = text;
         if (rows) for (const row of STACK_ROWS) find(panel, `#stack-${row}`).textContent = rows[row];
         panel.hidden = rows === null;
@@ -244,5 +276,8 @@ export function mountStack(root: HTMLElement, siteUrl: string): () => void {
         stopPrices();
         share.dispose();
         picture.dispose();
+        safe.detach();
+        unbindViews();
+        safeParts.dispose();
     };
 }

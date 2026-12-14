@@ -1,5 +1,6 @@
 import { mountPicture } from '../../gauges/mount.ts';
 import type { DcaMarks } from '../../gauges/types.ts';
+import { attach, type ColumnsInput } from '../../hero/bus.ts';
 import { MAX_SATS } from '../../model/convert.ts';
 import { type DailyCloses, type DcaOutcome, dca, FREQUENCIES, type Frequency } from '../../model/dca.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
@@ -11,6 +12,8 @@ import { CAPTION } from '../../ui/copy-table.ts';
 import { DCA_DEFAULT_START, DCA_ROWS, type DcaPreset } from '../../ui/dca-view.ts';
 import { readMonthField, setMonthField } from '../../ui/field-behaviour.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
+import { mountParts } from '../../ui/scene-parts.ts';
+import { bindViews } from '../../ui/view-switch.ts';
 import { parseAmount } from '../../util/amount-input.ts';
 import { find, link } from '../../util/dom.ts';
 import { type Fiat, formatDay, isoDayMs } from '../../util/format.ts';
@@ -56,6 +59,27 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
     const lumpKey = find(root, '.picture__key-item--lump');
 
     const picture = mountPicture(root);
+    const stage = find(root, '[data-machine="columns"]');
+    const NO_PLAN: ColumnsInput = { t: [], invested: [], worth: [] };
+    let plan = NO_PLAN;
+    const columnParts = mountParts(stage, {
+        parts: DCA_TEXT.columns.parts,
+        sceneLabel: DCA_TEXT.columns.sceneLabel,
+        close: DCA_TEXT.columns.close,
+        now: (part) => {
+            if (!text) return '';
+            if (part === 'worth') return DCA_TEXT.columns.worth(text.rows.worth);
+            return part === 'cash' ? DCA_TEXT.columns.cash(text.rows.invested) : '';
+        },
+        changed: () => showColumns(),
+    });
+    const unbindViews = bindViews(root);
+    const columns = attach(stage, 'columns', NO_PLAN, { page: true });
+    function showColumns(): void {
+        for (const part of ['worth', 'cash', 'year'] as const) columnParts.offer(part, plan.t.length > 0);
+        columnParts.refresh();
+        columns.set({ ...plan, focus: columnParts.focus, room: columnParts.room() });
+    }
     const site = siteAddress(siteUrl);
     const loaded = new Map<Fiat, DailySeries>();
     let text: DcaText | null = null;
@@ -118,6 +142,8 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
             { id: 'dca', fiat: currency(), worth: '', alt: '', t: [], value: [], invested: [], lump: [] },
             PICTURE.dcaEmpty,
         );
+        plan = NO_PLAN;
+        showColumns();
         share.setEnabled(false);
         settle(message);
     }
@@ -188,6 +214,8 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
         detail.textContent = text.detail;
         for (const row of DCA_ROWS) find(panel, `#dca-${row}`).textContent = text.rows[row];
         renderChart(text, marks, fiat);
+        plan = { t: full.t, invested: full.invested, worth: full.value };
+        showColumns();
         renderNotes(text);
         renderSource(series, fiat);
         panel.hidden = false;
@@ -248,5 +276,8 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
         window.clearTimeout(settleTimer);
         share.dispose();
         picture.dispose();
+        columns.detach();
+        unbindViews();
+        columnParts.dispose();
     };
 }

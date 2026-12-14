@@ -13,4 +13,22 @@ export const STACK_TEXT = {
     notKeptDetail: 'Keep it on this device and your next visit shows how far it moved.',
     rowValue: (money: string, day: string) => `${money} on ${day}`,
     source: (price: string, day: string) => `Price: ${price}. The year: Coin Metrics daily closes to ${day}.`,
+    safe: {
+        sceneLabel: 'Your stack as coins in an open safe. Pick a part to see what it means.',
+        close: 'Close',
+        parts: {
+            coins: {
+                label: 'Coins',
+                body: [
+                    'Every coin is worth the same as on the Sats converter, so a bigger stack fills more of the safe.',
+                ],
+            },
+            value: {
+                label: 'Worth',
+                body: ['The lit strip on the door is what the coins are worth in money at the price above.'],
+            },
+        },
+        coin: (sats: string) => `Each coin here is ${sats} sats.`,
+        worth: (money: string) => `Worth ${money} now.`,
+    },
 } as const;

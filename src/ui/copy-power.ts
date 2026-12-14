@@ -36,4 +36,24 @@ export const POWER_TEXT = {
     priceSource: 'Coin Metrics reference price',
     priceTo: (month: string) => `, month-end closes to ${month}.`,
     fxNote: "Pounds use the Federal Reserve's last USD/GBP rate of each month.",
+    shelf: {
+        sceneLabel: 'A shop shelf of 100 boxes, emptied by rising prices. Pick a part to see what it means.',
+        close: 'Close',
+        parts: {
+            start: {
+                label: 'Then',
+                body: ['The whole shelf is what your cash bought in its year: 100 boxes of the usual shopping.'],
+            },
+            now: {
+                label: 'Now',
+                body: ['The boxes still standing are what the same cash buys today, from official consumer prices.'],
+            },
+            lost: {
+                label: 'Lost',
+                body: ['Each gap is a box the cash no longer buys. Move the year to watch the shelf fill or empty.'],
+            },
+        },
+        kept: (boxes: number) => `Today the same cash buys ${boxes} of the 100 boxes.`,
+        lost: (boxes: number, year: string) => `${boxes} boxes gone since ${year}.`,
+    },
 } as const;

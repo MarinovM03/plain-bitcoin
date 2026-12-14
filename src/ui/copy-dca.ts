@@ -29,4 +29,24 @@ export const DCA_TEXT = {
     source: 'Coin Metrics reference price',
     sourceTo: (day: string) => `, daily closes to ${day}. All dates UTC.`,
     fxNote: "Pounds use the Federal Reserve's USD/GBP rate for each day.",
+    columns: {
+        sceneLabel: 'The plan as two rows of columns over time. Pick a part to see what it means.',
+        close: 'Close',
+        parts: {
+            worth: {
+                label: 'Worth',
+                body: ['The back row in orange is what the bitcoin bought so far was worth on each date.'],
+            },
+            cash: {
+                label: 'Cash in',
+                body: ['The front row in blue is the cash put in by each date. It only ever grows by the same step.'],
+            },
+            year: {
+                label: 'A year',
+                body: ['Each lit line on the floor is where a new year starts.'],
+            },
+        },
+        worth: (money: string) => `Worth ${money} at the end.`,
+        cash: (money: string) => `${money} put in.`,
+    },
 } as const;
