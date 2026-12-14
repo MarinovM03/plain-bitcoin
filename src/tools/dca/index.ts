@@ -1,3 +1,4 @@
+import { livePrice, priceFeed } from '../../data/price.ts';
 import { mountPicture } from '../../gauges/mount.ts';
 import type { DcaMarks } from '../../gauges/types.ts';
 import { attach, type ColumnsInput } from '../../hero/bus.ts';
@@ -81,6 +82,7 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
         columns.set({ ...plan, focus: columnParts.focus, room: columnParts.room() });
     }
     const site = siteAddress(siteUrl);
+    const prices = priceFeed();
     const loaded = new Map<Fiat, DailySeries>();
     let text: DcaText | null = null;
     let settleTimer = 0;
@@ -121,7 +123,8 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
         }
     }
 
-    function settle(message: string): void {
+    function settle(message: string, quiet = false): void {
+        if (quiet) return;
         window.clearTimeout(settleTimer);
         settleTimer = window.setTimeout(() => {
             status.textContent = message;
@@ -180,7 +183,7 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
         source.replaceChildren(...parts);
     }
 
-    function render(series: DailySeries, fiat: Fiat): void {
+    function render(series: DailySeries, fiat: Fiat, quiet = false): void {
         const last = endMonth(series);
         const start = readMonthField(monthFieldset) ?? DCA_DEFAULT_START;
         markPresets(start, last);
@@ -193,6 +196,7 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
                 feePercent: fee,
             },
             series,
+            livePrice(prices.quote, fiat),
         );
         if (!outcome.ok) {
             showMessage(messageFor(outcome, series));
@@ -207,7 +211,7 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
         lumpKey.hidden = !lumpOn;
         const full = dcaMarks(outcome.result);
         const marks = lumpOn ? full : { ...full, lump: [] };
-        text = dcaText(outcome.result, fiat, marks);
+        text = dcaText(outcome.result, fiat, marks, prices.quote);
         label.textContent = `${TOOL_PAGE.resultLabel} · ${text.asOf}`;
         figure.textContent = text.headline;
         big.textContent = text.rows.worth;
@@ -220,7 +224,7 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
         renderSource(series, fiat);
         panel.hidden = false;
         share.setEnabled(true);
-        settle(`${text.headline} ${text.detail}`);
+        settle(`${text.headline} ${text.detail}`, quiet);
     }
 
     async function seriesFor(fiat: Fiat): Promise<DailySeries> {
@@ -238,12 +242,12 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
         return series;
     }
 
-    function update(): void {
+    function update(quiet = false): void {
         const fiat = currency();
         const mine = ++request;
         const cached = loaded.get(fiat);
         if (cached) {
-            render(cached, fiat);
+            render(cached, fiat, quiet);
             return;
         }
         seriesFor(fiat)
@@ -257,10 +261,10 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
 
     // The start presets and the fee sit in a second form below the answer; both forms feed the same answer.
     for (const inputs of [form, find<HTMLFormElement>(root, '.tool__more')]) {
-        inputs.addEventListener('input', update);
-        inputs.addEventListener('change', update);
+        inputs.addEventListener('input', () => update());
+        inputs.addEventListener('change', () => update());
     }
-    lumpToggle.addEventListener('change', update);
+    lumpToggle.addEventListener('change', () => update());
     for (const button of presetButtons) {
         button.addEventListener('click', () => {
             const series = loaded.get(currency());
@@ -270,9 +274,13 @@ export function mountDca(root: HTMLElement, siteUrl: string): () => void {
         });
     }
     update();
+    const stopPrices = prices.subscribe(() => {
+        if (text) update(true);
+    });
 
     return () => {
         disposed = true;
+        stopPrices();
         window.clearTimeout(settleTimer);
         share.dispose();
         picture.dispose();

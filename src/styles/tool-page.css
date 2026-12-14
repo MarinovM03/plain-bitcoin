@@ -149,7 +149,9 @@
         order: 3;
     }
 
-    .picture__title {
+    /* Under the chart the tag would read as a heading for the key, so on a phone it goes with the title. */
+    .picture__title,
+    .picture__tag {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -218,7 +220,8 @@
         display: none;
     }
 
-    .picture__plot {
+    .picture__plot,
+    .tool--dca .picture__plot {
         min-height: 6rem;
     }
 }

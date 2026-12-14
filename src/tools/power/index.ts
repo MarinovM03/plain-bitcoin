@@ -1,4 +1,5 @@
 import { POWER_SERIES, powerData } from '../../data/power.ts';
+import { livePrice, priceFeed } from '../../data/price.ts';
 import { mountPicture } from '../../gauges/mount.ts';
 import { attach } from '../../hero/bus.ts';
 import { type PowerOutcome, type PowerResult, purchasingPower, sortedMonths, worstStart } from '../../model/power.ts';
@@ -24,6 +25,7 @@ const SPARK_WIDTH = 300;
 const SPARK_HEIGHT = 48;
 
 export function mountPower(root: HTMLElement, siteUrl: string): () => void {
+    const feed = priceFeed();
     const form = find<HTMLFormElement>(root, '.tool__inputs');
     const amountInput = find<HTMLInputElement>(root, '#power-amount');
     const monthFieldset = find<HTMLFieldSetElement>(root, '.month-field');
@@ -172,6 +174,7 @@ export function mountPower(root: HTMLElement, siteUrl: string): () => void {
             link(POWER_TEXT.priceSource, prices.url),
             POWER_TEXT.priceTo(monthKeyLabel(result.priceMonth)),
         ];
+        if (result.pricedAt !== null) parts.push(POWER_TEXT.pricedBy(feed.quote.source));
         if (fiat === 'GBP') parts.push(` ${POWER_TEXT.fxNote}`);
         source.replaceChildren(...parts);
     }
@@ -183,17 +186,22 @@ export function mountPower(root: HTMLElement, siteUrl: string): () => void {
         return POWER_TEXT.empty;
     }
 
-    function update(): void {
+    function update(quiet = false): void {
         const fiat = currency();
         const start = readMonthField(monthFieldset) ?? POWER_DEFAULT_START;
         markPresets(start, fiat);
-        const outcome = purchasingPower(parseAmount(amountInput.value) ?? 0, monthValue(start), powerData(fiat));
+        const outcome = purchasingPower(
+            parseAmount(amountInput.value) ?? 0,
+            monthValue(start),
+            powerData(fiat),
+            livePrice(feed.quote, fiat),
+        );
         if (!outcome.ok) {
             showMessage(messageFor(outcome, fiat));
             return;
         }
         const { result } = outcome;
-        text = powerText(result, fiat);
+        text = powerText(result, fiat, feed.quote);
         label.textContent = `${TOOL_PAGE.resultLabel} · ${text.asOf}`;
         figure.textContent = text.headline;
         big.textContent = formatMoney(result.equivalentNow, fiat);
@@ -222,7 +230,7 @@ export function mountPower(root: HTMLElement, siteUrl: string): () => void {
         renderSources(result, fiat);
         panel.hidden = false;
         share.setEnabled(true);
-        settle(`${text.headline} ${text.bitcoin}`);
+        if (!quiet) settle(`${text.headline} ${text.bitcoin}`);
     }
 
     const years = find<HTMLInputElement>(root, '#power-years');
@@ -240,8 +248,8 @@ export function mountPower(root: HTMLElement, siteUrl: string): () => void {
     });
     form.addEventListener('input', showYear);
     form.addEventListener('change', showYear);
-    form.addEventListener('input', update);
-    form.addEventListener('change', update);
+    form.addEventListener('input', () => update());
+    form.addEventListener('change', () => update());
     for (const button of presetButtons) {
         button.addEventListener('click', () => {
             const month = presetMonth(button.dataset.preset as PowerPreset, currency());
@@ -255,8 +263,12 @@ export function mountPower(root: HTMLElement, siteUrl: string): () => void {
     years.max = String(last.year);
     showYear();
     update();
+    const stopPrices = feed.subscribe(() => {
+        if (text) update(true);
+    });
 
     return () => {
+        stopPrices();
         window.clearTimeout(settleTimer);
         share.dispose();
         picture.dispose();

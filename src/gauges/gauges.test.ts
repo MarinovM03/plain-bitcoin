@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addressLayout, foreignChars } from './address.ts';
-import { dcaFrame, dcaLayout, niceStep, tableIndices, yearTicks } from './dca.ts';
+import { dcaFrame, dcaLayout, endLabelY, niceStep, tableIndices, yearTicks } from './dca.ts';
 import { feesLayout } from './fees.ts';
 import { loadLayout } from './index.ts';
 import { powerFills, powerLayout } from './power.ts';
@@ -122,7 +122,7 @@ describe('power gauge', () => {
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2020, 0, 1);
-function dcaData(length: number, scale = 1): SceneData {
+function dcaData(length: number, scale = 1): Extract<SceneData, { id: 'dca' | 'stack' }> {
     return {
         id: 'dca',
         fiat: 'GBP',
@@ -164,6 +164,18 @@ describe('dca gauge', () => {
         expect(gauge.alt).toBe('Line chart.');
     });
 
+    it('lifts the answer label above a higher stretch of line under it, or drops it below when the top is full', () => {
+        const x = (t: number) => t;
+        const y = (value: number) => 200 - value;
+        const falling = { t: [0, 60, 90, 100], value: [10, 150, 120, 40], worth: '$28,806' };
+        expect(endLabelY(falling, x, y, 100, 12, 200)).toBe(200 - 150 - 8);
+        expect(endLabelY({ ...falling, worth: '$1' }, x, y, 100, 12, 200)).toBe(200 - 120 - 8);
+        const flat = { t: [0, 100], value: [50, 50], worth: '$1' };
+        expect(endLabelY(flat, x, y, 100, 12, 200)).toBe(200 - 50 - 8);
+        const atTop = { t: [0, 90, 100], value: [10, 195, 190], worth: '$9,999' };
+        expect(endLabelY(atTop, x, y, 100, 12, 200)).toBe(200 - 190 + 12 + 6);
+    });
+
     it('puts the end point inside the plot, never clipped, and on the last value', () => {
         const gauge = dcaLayout(dcaData(300), VIEW);
         const dot = gauge.marks.find((mark) => mark.key === 'end-dot');
@@ -176,7 +188,23 @@ describe('dca gauge', () => {
 
     it('keeps its structure when only the amount changes, so the lines do not replay', () => {
         expect(dcaLayout(dcaData(300), VIEW).rebuild).toBe(dcaLayout(dcaData(300, 3), VIEW).rebuild);
-        expect(dcaLayout(dcaData(300), VIEW).rebuild).not.toBe(dcaLayout(dcaData(120), VIEW).rebuild);
+        const plan = dcaData(300);
+        const later = { ...plan, t: plan.t.map((t) => t + 28 * DAY) };
+        const monthly = { ...plan, t: plan.t.map((_, i) => T0 + i * 30 * DAY) };
+        expect(dcaLayout(later, VIEW).rebuild).not.toBe(dcaLayout(plan, VIEW).rebuild);
+        expect(dcaLayout(monthly, VIEW).rebuild).not.toBe(dcaLayout(plan, VIEW).rebuild);
+    });
+
+    it('moves only the last point when a live price adds one, so the lines do not replay', () => {
+        const plan = dcaData(300);
+        const priced = {
+            ...plan,
+            t: [...plan.t, (plan.t.at(-1) ?? 0) + 40 * DAY],
+            value: [...plan.value, 100],
+            invested: [...plan.invested, plan.invested.at(-1) ?? 0],
+            lump: [...plan.lump, 100],
+        };
+        expect(dcaLayout(priced, VIEW).rebuild).toBe(dcaLayout(plan, VIEW).rebuild);
     });
 
     it('draws an honest empty chart with no answer, and labels axes in money and years', () => {

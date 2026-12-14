@@ -23,10 +23,11 @@ export interface StatusView {
     live: boolean;
 }
 
+/** An estimated tip's time is worked out from the schedule, not read from a block, so it gives no age. */
 export function blockAge(tip: Pick<Tip, 'source' | 'time'>, now: number): string {
-    if (tip.time === null) return STATUS.unknownTime;
-    const age = formatMinutes(now / 1000 - tip.time);
-    return tip.source === 'live' ? STATUS.since(age) : STATUS.estimatedSince(age);
+    if (tip.source === 'checking') return STATUS.checkingTime;
+    if (tip.source !== 'live' || tip.time === null) return STATUS.unknownTime;
+    return STATUS.since(formatMinutes(now / 1000 - tip.time));
 }
 
 /** Share of the ten-minute average block interval that has passed since the last block, 0..1; 0 when the time is unknown. */

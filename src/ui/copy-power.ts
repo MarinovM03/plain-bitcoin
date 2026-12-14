@@ -15,6 +15,8 @@ export const POWER_TEXT = {
     headline: (amount: string, when: string, worth: string) => `${amount} in ${when} is worth ${worth} today.`,
     bitcoin: (value: string, btc: string) => `As bitcoin, it would be ${value} today (${btc}).`,
     asOf: (close: string) => `today = close, ${close}`,
+    pricedBy: (api: string) => `, and today's bitcoin value at the ${api} price`,
+    asOfPriced: (cpiMonth: string, api: string, clock: string) => `today = CPI ${cpiMonth}, ${api} ${clock}`,
     buysThen: (value: string) => `Buys what ${value} bought then.`,
     logScale: (times: string) =>
         `One bar is ${times} times the other, so the bars use a log scale: each tick is ten times more.`,

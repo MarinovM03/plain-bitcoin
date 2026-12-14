@@ -54,7 +54,7 @@ test('home shows the live amount left and the left page counts down from the liv
 test('the numbers panel shows every figure for the live height', async ({ page }) => {
     await fakeHeightApi(page);
     const { problems } = watch(page);
-    await page.goto('/left');
+    await page.goto('/left?hero=still');
 
     const panel = page.locator('#numbers-panel');
     await expect(panel.locator('#left-height')).toHaveText(BLOCK);
@@ -67,7 +67,7 @@ test('the numbers panel shows every figure for the live height', async ({ page }
     );
     await expect(panel.locator('#left-next-reward')).toHaveText('1.5625 BTC');
     await expect(panel.locator('#left-halving-date')).toHaveText(
-        /^About \d{1,2} \w+ 20\d\d, assuming 10-minute blocks$/,
+        /^About \d{1,2} \w+ 20\d\d, at the pace since the last halving$/,
     );
     await expect(panel.locator('#left-max')).toHaveText('20,999,999.9769 BTC');
     await expect(page.locator('#tool-source')).toContainText('mempool.space, checked');

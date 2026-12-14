@@ -74,7 +74,3 @@ export function supplyAt(height: number): Supply {
         blocksToHalving: nextHalving - height,
     };
 }
-
-export function estimatedHalvingTime(blocksToHalving: number, nowMs: number): number {
-    return nowMs + blocksToHalving * TARGET_BLOCK_SECONDS * 1000;
-}

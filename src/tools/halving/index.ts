@@ -1,7 +1,6 @@
-import { PAST_HALVINGS } from '../../data/halvings.ts';
+import { nextHalving, PAST_HALVINGS } from '../../data/halvings.ts';
 import { heightFeed } from '../../data/height.ts';
 import { attach } from '../../hero/bus.ts';
-import { halvingClock, recentBlockSeconds } from '../../model/halving.ts';
 import { HALVING_INTERVAL, issuedBeforeEra, MAX_SUPPLY, subsidy, supplyAt } from '../../model/supply.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
@@ -71,8 +70,7 @@ export function mountHalving(root: HTMLElement, siteUrl: string): () => void {
         view.set({ height, focus: parts.focus, room: parts.room() });
     }
 
-    const pace = () => (tip.source === 'live' ? recentBlockSeconds(tip.blocks.map((block) => block.time)) : null);
-    const clock = () => halvingClock(tip.height, Date.now(), pace());
+    const clock = () => nextHalving(tip, Date.now());
 
     const share = bindShareBar(root, {
         postcard: () =>

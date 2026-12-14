@@ -61,6 +61,31 @@ describe('dca', () => {
         expect(result.fall).toBeNull();
     });
 
+    it('values the coins at a price from after the last close, and ignores one that is not newer', () => {
+        const data = series(
+            '2020-01-01',
+            days(29, () => 10_000),
+        );
+        const input: DcaInput = { amount: 100, frequency: 'weekly', start: data.start, feePercent: 0 };
+        const closedAt = Date.UTC(2020, 0, 30);
+        const later = dca(input, data, { at: closedAt + 3_600_000, price: 6_000 });
+        if (!later.ok) throw new Error('expected a result');
+        expect(later.result.sats).toBe(5_000_000);
+        expect(later.result.valueNow).toBe(300);
+        expect(later.result.lumpSum.valueNow).toBe(300);
+        expect(later.result.pricedAt).toBe(closedAt + 3_600_000);
+        for (const stale of [
+            { at: closedAt - 1, price: 6_000 },
+            { at: closedAt + 1, price: 0 },
+            { at: closedAt + 1, price: Number.NaN },
+        ]) {
+            const outcome = dca(input, data, stale);
+            if (!outcome.ok) throw new Error('expected a result');
+            expect(outcome.result.valueNow).toBe(500);
+            expect(outcome.result.pricedAt).toBeNull();
+        }
+    });
+
     it('with a rising price, the lump sum on day one beats buying on the way up', () => {
         const result = solve(
             {},

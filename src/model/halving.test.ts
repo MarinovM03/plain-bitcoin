@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { halvingClock, recentBlockSeconds } from './halving.ts';
+import { eraBlockSeconds, halvingClock } from './halving.ts';
 
 describe('halving clock', () => {
     it('counts the blocks to the next halving and the rewards either side', () => {
@@ -13,16 +13,20 @@ describe('halving clock', () => {
         expect(clock.estimatedAt).toBe(50_000 * 600 * 1000);
     });
 
-    it('uses the recent pace when there is one', () => {
+    it('uses a measured pace when there is one', () => {
         const clock = halvingClock(1_049_999, 1000, 540);
         expect(clock.blocks).toBe(1);
         expect(clock.estimatedAt).toBe(1000 + 540_000);
         expect(clock.measured).toBe(true);
     });
 
-    it('measures the pace from block times and refuses unbelievable ones', () => {
-        expect(recentBlockSeconds([1_200, 600, 0])).toBe(600);
-        expect(recentBlockSeconds([10, 0])).toBeNull();
-        expect(recentBlockSeconds([5000, null])).toBeNull();
+    it('measures the pace since the last halving and refuses an early or unbelievable one', () => {
+        const days = ['2012-11-28', '2016-07-09', '2020-05-11', '2024-04-20'];
+        const halving = Date.UTC(2024, 3, 20) / 1000;
+        expect(eraBlockSeconds(840_000 + 100_000, halving + 100_000 * 590, days)).toBe(590);
+        expect(eraBlockSeconds(840_000 + 2_015, halving + 2_015 * 590, days)).toBeNull();
+        expect(eraBlockSeconds(840_000 + 100_000, null, days)).toBeNull();
+        expect(eraBlockSeconds(840_000 + 100_000, halving + 100_000 * 30, days)).toBeNull();
+        expect(eraBlockSeconds(100_000, 1_300_000_000, days)).toBeNull();
     });
 });

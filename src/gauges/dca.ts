@@ -77,6 +77,35 @@ const LINE_CLASS: Record<SeriesKey, string> = {
  * Buys accumulating along time: orange for what the stack was worth at each buy, a thin white line for the money
  * put in and a dashed steel line for one lump sum on the first day. The last orange point is the answer.
  */
+/** Mono numerals are about 0.6 of the type size wide. */
+const MONO_WIDTH = 0.6;
+
+/**
+ * The answer's label ends at the last point, above the highest stretch of the line under it so the two never cross;
+ * when that leaves no room at the top, it goes under the lowest stretch instead.
+ */
+export function endLabelY(
+    data: { t: readonly number[]; value: readonly number[]; worth: string },
+    x: (t: number) => number,
+    y: (value: number) => number,
+    endX: number,
+    size: number,
+    base: number,
+): number {
+    const from = endX - data.worth.length * size * MONO_WIDTH;
+    let high = Number.POSITIVE_INFINITY;
+    let low = Number.NEGATIVE_INFINITY;
+    data.t.forEach((t, i) => {
+        if (x(t) < from) return;
+        const at = y(data.value[i] ?? 0);
+        high = Math.min(high, at);
+        low = Math.max(low, at);
+    });
+    if (!Number.isFinite(high)) return size * 1.2;
+    const above = high - 8;
+    return above >= size * 1.2 ? above : Math.min(base - 4, low + size + 6);
+}
+
 export function dcaLayout(data: SceneData, raw: Viewport): Gauge {
     const view = safeView(raw);
     const frame = dcaFrame(data);
@@ -134,12 +163,20 @@ export function dcaLayout(data: SceneData, raw: Viewport): Gauge {
         marks.push(circle('end-dot', endX, endY, mini ? 2 : 3.5, 'g-dot--btc'));
         if (!mini)
             marks.push(
-                label('end', endX, Math.max(size * 1.2, endY - 9), data.worth, 'g-label g-label--btc g-end', 'end'),
+                label(
+                    'end',
+                    endX,
+                    endLabelY(data, x, y, endX, size, base),
+                    data.worth,
+                    'g-label g-label--btc g-end',
+                    'end',
+                ),
             );
     }
     return gauge(view, {
         marks,
-        rebuild: `dca:${frame.t0}:${frame.t1}:${frame.length}`,
+        // The start and the gap to the next mark are the plan; a newer live price only moves the last point.
+        rebuild: `dca:${frame.t0}:${data.t[1] ?? frame.t1}`,
         build: 'draw',
         className: 'dca-chart',
         alt: data.alt,

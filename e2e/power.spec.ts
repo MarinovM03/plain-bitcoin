@@ -25,14 +25,17 @@ async function openPower(page: Page) {
     return { requests, problems };
 }
 
-test('answers the default question at once, from bundled data only', async ({ page }) => {
+test('answers the default question at once, and values the bitcoin at the live price', async ({ page }) => {
     const { requests, problems } = await openPower(page);
     await expect(page.locator('#tool-result')).toHaveText(/^\$1,000 in January 2015 is worth \$[\d,]+ today\.$/);
     await expect(page.locator('#tool-result-detail')).toHaveText(
         /^As bitcoin, it would be \$[\d,]+ today \([\d.]+ BTC\)\.$/,
     );
-    await expect(page.locator('#tool-result-label')).toHaveText(/close, \w+ \d{4}$/);
+    await expect(page.locator('#tool-result-label')).toHaveText(
+        /today = CPI \w{3,4} \d{4}, mempool\.space \d\d:\d\d UTC$/,
+    );
     await expect(page.locator('#tool-source')).toContainText('US Bureau of Labor Statistics');
+    await expect(page.locator('#tool-source')).toContainText("today's bitcoin value at the mempool.space price");
     await expect(page.getByText(POWER.caution)).toHaveCount(1);
     await expect(page.locator('#tool-result-status')).toHaveText(/^\$1,000 in January 2015/);
     expect(requests).toEqual([]);
