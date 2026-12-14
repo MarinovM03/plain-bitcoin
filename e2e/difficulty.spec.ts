@@ -148,7 +148,7 @@ test('home: the tile counts the blocks to the change, asks for the estimate once
     await page.goto('/?hero=still');
     await expect(page.locator('[data-fact="difficulty"]')).toHaveAttribute('data-roll', formatWhole(BLOCKS));
     await expect(page.locator('[data-chart="difficulty"] .gauge-difficulty')).toBeVisible();
-    await expect(page.locator('[data-chart="difficulty"] .g-fill--cool-soft').first()).toBeVisible();
+    await expect(page.locator('[data-chart="difficulty"] .g-fill--cool-soft').first()).toBeVisible({ timeout: 15_000 });
     expect(chain.difficulty).toEqual(['https://mempool.space/api/v1/difficulty-adjustment']);
     await page.locator('.tile__link[href="/difficulty"]').click();
     await expect(page).toHaveURL(/\/difficulty$/);

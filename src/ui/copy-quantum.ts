@@ -130,6 +130,39 @@ export const QUANTUM_TEXT = {
         need: 'What a quantum computer would need',
         behind: 'Hidden behind the hash',
     },
+    vault: {
+        sceneLabel: 'The private key, the public key and the address, side by side. Pick one to see what it means.',
+        close: 'Close',
+        parts: {
+            private: {
+                label: 'Private key',
+                body: [
+                    'The secret that signs for the coins. It never goes on chain, in any kind of address.',
+                    'A big enough quantum computer would try to work it out from the public key.',
+                ],
+            },
+            public: {
+                label: 'Public key',
+                body: [
+                    'Made from the private key, and checked against every signature.',
+                    'The shutter is open when the key is on chain: in Taproot from the start, and in other kinds once the address has spent.',
+                ],
+            },
+            address: {
+                label: 'Address',
+                body: [
+                    'What you share to be paid, so it is out in the open.',
+                    'Most kinds are a hash of the public key, which a quantum computer is not expected to undo. Taproot is the key itself.',
+                ],
+            },
+        },
+        now: {
+            hidden: 'For this address: behind its hash, not on chain.',
+            revealed: 'For this address: on chain, because it has spent.',
+            shown: 'For this address: on chain, because the address is the key.',
+            unknown: 'For this address: no rules yet for this kind.',
+        },
+    },
     captions: {
         hidden: 'The address is a hash of the public key. The key stays off chain until the address spends.',
         revealed: 'The address spent before, so its public key is on chain next to the hash.',

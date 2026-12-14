@@ -1,11 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { halvingClock } from '../src/model/halving.ts';
-import { FEES, LEFT_PAGE, TOOLS, TX } from '../src/ui/copy.ts';
+import { FEES, LEFT_PAGE, TOOL_PAGE, TOOLS, TX } from '../src/ui/copy.ts';
+import { ADDRESS_TEXT } from '../src/ui/copy-address.ts';
 import { BLOCK_TEXT } from '../src/ui/copy-block.ts';
 import { CONVERT_TEXT } from '../src/ui/copy-convert.ts';
+import { DCA_TEXT } from '../src/ui/copy-dca.ts';
 import { FEES_TEXT } from '../src/ui/copy-fees.ts';
 import { HALVING_TEXT } from '../src/ui/copy-halving.ts';
 import { LEFT_TEXT } from '../src/ui/copy-left.ts';
+import { POWER_TEXT } from '../src/ui/copy-power.ts';
+import { QUANTUM_TEXT } from '../src/ui/copy-quantum.ts';
+import { ROAD_STEPS, ROAD_TEXT } from '../src/ui/copy-road.ts';
+import { STACK_TEXT } from '../src/ui/copy-stack.ts';
 import { TX_TEXT } from '../src/ui/copy-tx.ts';
 import { formatWhole } from '../src/util/format.ts';
 import { FAKE_FEE_RANGE, FAKE_HEIGHT, FAKE_TXID, fakeHeightApi } from './height-api.ts';
@@ -206,10 +212,170 @@ test('the parcel counter prices each wait in coins of one size', async ({ page }
     await expect(now).toHaveText('141 sats at 1 sat/vB. One coin here is 20 sats.');
 });
 
+const SEGWIT = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
+const TAPROOT = 'bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297';
+
+test('the letter tray names the parts of the typed address, and a checksum that does not add up', async ({
+    page,
+}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.goto('/address?hero=scene');
+    const stage = page.getByRole('group', { name: ADDRESS_TEXT.tray.sceneLabel });
+    await expect(page.locator(':root')).toHaveAttribute('data-scene', 'live', { timeout: 30_000 });
+    const part = (id: keyof typeof ADDRESS_TEXT.tray.parts) =>
+        stage.getByRole('button', { name: ADDRESS_TEXT.tray.parts[id].label });
+    await expect(part('start')).toBeHidden();
+
+    await page.locator('#address-input').fill(SEGWIT);
+    const now = page.locator('#tray-part .part-card__now');
+    const words = ADDRESS_TEXT.parts;
+    await part('start').click();
+    await expect(now).toHaveText(
+        `${words.hrp(ADDRESS_TEXT.networks.mainnet)}. ${words.separator}. ${words.version(0)}.`,
+    );
+    await part('checksum').click();
+    await expect(now).toHaveText(`${words.checksum(ADDRESS_TEXT.encodings.bech32)}.`);
+
+    await page.locator('#address-input').fill(`${SEGWIT.slice(0, -1)}p`);
+    await expect(now).toHaveText(new RegExp(`^${words.checksumBad}\\.`));
+    await page.locator('#address-input').fill('1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2');
+    await expect(part('checksum')).toBeHidden();
+    await expect(part('body')).toBeVisible();
+});
+
+test('the key cases open the public key shutter only when the key is on chain', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.goto('/quantum?hero=scene');
+    const stage = page.getByRole('group', { name: QUANTUM_TEXT.vault.sceneLabel });
+    await expect(stage).toBeVisible({ timeout: 30_000 });
+    const now = page.locator('#vault-part .part-card__now');
+    await stage.getByRole('button', { name: QUANTUM_TEXT.vault.parts.public.label }).click();
+    await expect(now).toBeHidden();
+    await page.locator('#quantum-input').fill(SEGWIT);
+    await expect(now).toHaveText(QUANTUM_TEXT.vault.now.hidden);
+    await page.locator('#quantum-input').fill(TAPROOT);
+    await expect(now).toHaveText(QUANTUM_TEXT.vault.now.shown);
+});
+
+test('a tap on a post of the road opens that step', async ({ page }) => {
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.goto('/road?hero=scene');
+    await expect(page.locator(':root')).toHaveAttribute('data-scene', 'live', { timeout: 30_000 });
+    const step = 5;
+    await page
+        .locator('[data-machine="trail"]')
+        .evaluate(
+            (stage, part) => stage.dispatchEvent(new CustomEvent('scene-part', { detail: part })),
+            `step-${step}`,
+        );
+    await expect(page.locator('#road-count')).toHaveText(ROAD_TEXT.story.count(step + 1, ROAD_STEPS.length));
+    await expect(page).toHaveURL(new RegExp(`#${ROAD_STEPS[step]?.id}$`));
+});
+
+test('the shelf keeps the boxes the cash still buys and counts the ones it lost', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.goto('/power?hero=scene');
+    await expect(page.locator('main')).toHaveAttribute('data-ready', 'power');
+    await page.getByRole('button', { name: TOOL_PAGE.views.scene }).click();
+    const stage = page.getByRole('group', { name: POWER_TEXT.shelf.sceneLabel });
+    await expect(stage).toBeVisible({ timeout: 30_000 });
+    const now = page.locator('#shelf-part .part-card__now');
+    await stage.getByRole('button', { name: POWER_TEXT.shelf.parts.now.label }).click();
+    await expect(now).toHaveText(/^Today the same cash buys \d+ of the 100 boxes\.$/);
+    const kept = Number((await now.textContent())?.match(/\d+/)?.[0]);
+    await stage.getByRole('button', { name: POWER_TEXT.shelf.parts.lost.label }).click();
+    await expect(now).toHaveText(POWER_TEXT.shelf.lost(100 - kept, '2015'));
+    await page.locator('#power-amount').fill('');
+    await expect(now).toBeHidden();
+});
+
+test('the safe counts the stack in converter coins and shows its worth', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.goto('/stack?hero=scene');
+    await expect(page.locator('main')).toHaveAttribute('data-ready', 'stack');
+    await page.getByRole('button', { name: TOOL_PAGE.views.scene }).click();
+    const stage = page.getByRole('group', { name: STACK_TEXT.safe.sceneLabel });
+    await expect(stage).toBeVisible({ timeout: 30_000 });
+    await page.locator('#stack-amount').fill('0.25');
+    const now = page.locator('#safe-part .part-card__now');
+    await stage.getByRole('button', { name: STACK_TEXT.safe.parts.coins.label }).click();
+    await expect(now).toHaveText(STACK_TEXT.safe.coin('100,000'));
+    await stage.getByRole('button', { name: STACK_TEXT.safe.parts.value.label }).click();
+    await expect(now).toHaveText(
+        STACK_TEXT.safe.worth((await page.locator('#tool-result-figure').textContent()) ?? ''),
+    );
+    await page.locator('#stack-amount').fill('');
+    await expect(stage.getByRole('button', { name: STACK_TEXT.safe.parts.coins.label })).toBeHidden();
+});
+
+test('the columns read the plan the chart draws', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the labels sit beside the parts on a wide screen');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await page.goto('/dca?hero=scene');
+    await expect(page.locator('main')).toHaveAttribute('data-ready', 'dca');
+    await page.getByRole('button', { name: TOOL_PAGE.views.scene }).click();
+    const stage = page.getByRole('group', { name: DCA_TEXT.columns.sceneLabel });
+    await expect(stage).toBeVisible({ timeout: 30_000 });
+    const now = page.locator('#columns-part .part-card__now');
+    await stage.getByRole('button', { name: DCA_TEXT.columns.parts.worth.label }).click();
+    await expect(now).toHaveText(DCA_TEXT.columns.worth((await page.locator('#dca-worth').textContent()) ?? ''));
+    await stage.getByRole('button', { name: DCA_TEXT.columns.parts.cash.label }).click();
+    await expect(now).toHaveText(DCA_TEXT.columns.cash((await page.locator('#dca-invested').textContent()) ?? ''));
+});
+
+test('the chart shows first, and the switch puts the scene in its box until Chart is picked again', async ({
+    page,
+}) => {
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    const chartButton = page.getByRole('button', { name: TOOL_PAGE.views.chart });
+    const sceneButton = page.getByRole('button', { name: TOOL_PAGE.views.scene });
+    for (const route of ['power', 'stack', 'dca']) {
+        await page.goto(`/${route}?hero=scene`);
+        await expect(page.locator('main')).toHaveAttribute('data-ready', route);
+        const chart = page.locator('.views .picture');
+        const stage = page.locator('.views .machine__stage');
+        await expect(chart).toBeVisible();
+        await expect(stage).toBeHidden();
+        await expect(chartButton).toHaveAttribute('aria-pressed', 'true');
+        const chartHeight = (await chart.boundingBox())?.height ?? 0;
+        await sceneButton.click();
+        await expect(sceneButton).toHaveAttribute('aria-pressed', 'true');
+        await expect(stage).toHaveAttribute('data-scene', 'live', { timeout: 30_000 });
+        await expect(chart).toBeHidden();
+        const box = await page.locator('.views__box').boundingBox();
+        const scene = await stage.boundingBox();
+        expect(box && scene).toBeTruthy();
+        if (!box || !scene) continue;
+        expect(Math.abs(scene.y - box.y)).toBeLessThan(2);
+        expect(Math.abs(scene.width - box.width)).toBeLessThan(2);
+        expect(scene.height).toBeGreaterThanOrEqual(Math.min(chartHeight, 300) - 2);
+        await chartButton.click();
+        await expect(chart).toBeVisible();
+        await expect(stage).toBeHidden();
+    }
+});
+
+test('the 3D choice holds from one of these pages to the next', async ({ page }) => {
+    await page.goto('/power?hero=scene');
+    await expect(page.locator('main')).toHaveAttribute('data-ready', 'power');
+    await page.getByRole('button', { name: TOOL_PAGE.views.scene }).click();
+    await page.evaluate(() => {
+        history.pushState(null, '', '/dca');
+        dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await expect(page.locator('main')).toHaveAttribute('data-ready', 'dca');
+    await expect(page.locator('.views')).toHaveAttribute('data-view', 'scene');
+    await expect(page.locator('.views__button[data-view="scene"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a tool with a scene still draws its chart, on a sideways phone too', async ({ page }) => {
     test.slow(true, 'a live scene starts slowly on a software renderer');
     await page.setViewportSize({ width: 844, height: 390 });
-    for (const route of ['block', 'difficulty', 'fees']) {
+    for (const route of ['block', 'difficulty', 'fees', 'address', 'quantum', 'road']) {
         await page.goto(`/${route}?hero=scene`);
         await expect(page.locator(':root')).toHaveAttribute('data-scene', 'live', { timeout: 30_000 });
         const chart = page.locator('#picture-plot > svg.gauge-svg');
@@ -219,9 +385,11 @@ test('a tool with a scene still draws its chart, on a sideways phone too', async
 });
 
 test('without a scene, the chart keeps its place and no empty box is left', async ({ page }) => {
-    for (const route of ['block', 'difficulty', 'fees']) {
+    for (const route of ['block', 'difficulty', 'fees', 'address', 'quantum', 'road', 'power', 'stack', 'dca']) {
         await page.goto(`/${route}?hero=still`);
         await expect(page.locator('#picture-plot > svg.gauge-svg')).toBeVisible();
         await expect(page.locator('.machine__stage')).toBeHidden();
+        await expect(page.locator('.views__switch')).toHaveCount(['power', 'stack', 'dca'].includes(route) ? 1 : 0);
+        await expect(page.locator('.views__switch')).toBeHidden();
     }
 });

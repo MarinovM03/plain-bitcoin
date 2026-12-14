@@ -175,13 +175,93 @@
 }
 
 /* The scene is drawn behind the page, so a tool that has one stands on the page itself and not on a plate. */
-.tool--scene .tool__screen {
+.tool--scene .tool__screen,
+.tool--views .tool__screen {
     padding: 0;
     border: 0;
     background: none;
 }
 
-:root[data-scene="still"] .tool--scene .machine__stage {
+:root[data-scene="still"] .tool--scene .machine__stage,
+:root[data-scene="still"] .tool--views .machine__stage {
+    display: none;
+}
+
+/* The chart and the scene share one box and a switch between them; the hidden chart keeps the box its size. */
+.views {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.625rem;
+}
+
+.views__switch {
+    display: flex;
+    justify-self: end;
+    gap: 0.125rem;
+    padding: 0.1875rem;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-control);
+    background: var(--well);
+}
+
+:root[data-scene="still"] .views__switch {
+    display: none;
+}
+
+.views__button {
+    min-width: 4.5rem;
+    min-height: calc(var(--tap) - 0.5rem);
+    padding-inline: 0.875rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--ink-dim);
+    font: inherit;
+    font-size: var(--step-small);
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background-color var(--duration) var(--ease),
+        color var(--duration) var(--ease);
+}
+
+.views__button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--void);
+}
+
+.views__button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+.views__box {
+    display: grid;
+    min-height: 0;
+}
+
+.views .views__box > * {
+    grid-area: 1 / 1;
+    min-height: 0;
+}
+
+.views .machine__stage {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+}
+
+.views[data-view="scene"] .views__box {
+    min-height: min(24rem, 62svh);
+}
+
+:root:not([data-scene="still"]) .views[data-view="scene"] .picture {
+    visibility: hidden;
+}
+
+.views[data-view="chart"] .machine__stage {
     display: none;
 }
 
@@ -678,8 +758,23 @@
     /* An address is a few rows of cells, the fees four bars and a stack one line: only as tall as they need. */
     .tool.tool--address .tool__screen > .picture,
     .tool.tool--fees .tool__screen > .picture,
-    .tool.tool--stack .tool__screen > .picture {
+    .tool.tool--stack .views .picture {
         height: min(28rem, calc(100svh - var(--chrome, 3.5rem) - 2.5rem));
+    }
+
+    .tool.machine .tool__screen > .views {
+        position: sticky;
+        top: calc(var(--chrome, 3.5rem) + 1rem);
+        grid-column: 2;
+        grid-row: 1 / span 20;
+        align-self: start;
+        height: calc(100svh - var(--chrome, 3.5rem) - 2.5rem);
+        margin-top: clamp(1rem, 3vh, 2rem);
+    }
+
+    .views .picture {
+        align-self: start;
+        height: 100%;
     }
 
     /* These plots set their own height, so the frame fits the drawing with no tall plate around it. */
@@ -770,6 +865,21 @@
 
     :root:not([data-scene="still"]) .tool--scene .picture__plot {
         min-height: 11rem;
+    }
+
+    .tool.machine .tool__screen > .views {
+        grid-column: 2;
+        grid-row: 1 / span 6;
+        align-self: start;
+        height: calc(100svh - var(--chrome, 4rem) - 1.5rem);
+    }
+
+    .views .picture {
+        height: 100%;
+    }
+
+    .views[data-view="scene"] .views__box {
+        min-height: 0;
     }
 
     .machine__title {

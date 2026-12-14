@@ -24,9 +24,9 @@ import { DEPTHS } from '../tools/miner/protocol.ts';
 import { afterFirstPaint } from '../util/dom.ts';
 import { formatAmount, formatDay, formatMinutes, formatMoney, formatWhole, isoDayMs } from '../util/format.ts';
 import { prefersReducedMotion } from '../util/motion.ts';
-import { SAMPLE_PARTS } from './address-view.ts';
 import { HOME, NAV, SHARE, TOOLS } from './copy.ts';
 import type { HomeExtras } from './home-extras.ts';
+import type { Yours } from './home-yours.ts';
 import { html, type SafeHtml } from './html.ts';
 import { rollText } from './roll.ts';
 
@@ -54,13 +54,13 @@ const GALLERY: readonly { group: GroupId; tiles: readonly Tile[] }[] = [
     {
         group: 'yours',
         tiles: [
-            { id: 'stack', chart: 'stack', size: 'wide' },
+            { id: 'stack', machine: 'safe', chart: 'stack', size: 'wide' },
             { id: 'convert', machine: 'sats', size: 'small' },
-            { id: 'dca', chart: 'dca', size: 'small' },
-            { id: 'power', chart: 'power', size: 'small' },
-            { id: 'address', chart: 'address', size: 'small' },
-            { id: 'quantum', chart: 'quantum', size: 'small' },
-            { id: 'road', chart: 'road', size: 'pair' },
+            { id: 'dca', machine: 'columns', chart: 'dca', size: 'small' },
+            { id: 'power', machine: 'shelf', chart: 'power', size: 'small' },
+            { id: 'address', machine: 'tray', chart: 'address', size: 'small' },
+            { id: 'quantum', machine: 'vault', chart: 'quantum', size: 'small' },
+            { id: 'road', machine: 'trail', chart: 'road', size: 'pair' },
         ],
     },
 ];
@@ -85,7 +85,6 @@ const FACT_UNITS: Record<ToolId, string> = {
     stack: HOME.now.stack.unit,
 };
 
-const PLAN_MONTHS = 72;
 /** Tiles whose fact never changes, so it is written into the page instead of waiting for data. */
 const STATIC_FIGURES: Partial<Record<ToolId, string>> = {
     address: HOME.facts.address.figure,
@@ -93,7 +92,6 @@ const STATIC_FIGURES: Partial<Record<ToolId, string>> = {
     road: HOME.facts.road.figure,
 };
 const NO_LABELS = { found: '', gap: '', left: '', pace: '', average: '', target: '' };
-const YEAR_MONTHS = 13;
 const HASH_TICK_MS = 150;
 const HASHES_PER_TICK = 400;
 
@@ -226,22 +224,6 @@ function hashOnTile(slot: HTMLElement, view: View<'miner'>, onCount: (count: num
     };
 }
 
-/** The home preview of a buying plan: the tile's own amount every month for six years, at month-end closes. */
-function monthlyPlan(months: readonly string[], closes: Readonly<Record<string, number>>): SceneData {
-    const t: number[] = [];
-    const value: number[] = [];
-    const invested: number[] = [];
-    let coins = 0;
-    for (const [i, month] of months.entries()) {
-        const close = closes[month] ?? 0;
-        if (close > 0) coins += HOME.facts.dca.amount / close;
-        t.push(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1));
-        value.push(coins * close);
-        invested.push((i + 1) * HOME.facts.dca.amount);
-    }
-    return { id: 'dca', fiat: 'USD', worth: '', alt: '', t, value, invested, lump: [] };
-}
-
 interface TileCharts {
     set(data: SceneData): void;
     stop(): void;
@@ -298,23 +280,8 @@ export function mountHome(root: HTMLElement, site: string): () => void {
     let ratesHeight = -1;
     let feeFigure: string | null = null;
     let extras: HomeExtras | null = null;
-    let stackSats: number = HOME.facts.stack.sats;
-    let yearCloses: readonly (readonly [string, number])[] = [];
-
-    /** The stack tile: the kept stack, or the page's own example, valued at each month-end close and today. */
-    function drawStack(): void {
-        if (yearCloses.length === 0) return;
-        const t: number[] = [];
-        const value: number[] = [];
-        for (const [month, close] of yearCloses) {
-            if (!(close > 0)) continue;
-            t.push(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1));
-            value.push((stackSats / SATS_PER_BTC) * close);
-        }
-        t.push(Date.now());
-        value.push((stackSats / SATS_PER_BTC) * prices.quote.value.usd);
-        charts.set({ id: 'stack', fiat: 'USD', worth: '', alt: '', t, value, invested: [], lump: [] });
-    }
+    let yours: Yours | null = null;
+    let held: number | null = null;
     const unit = (id: ToolId) => root.querySelector<HTMLElement>(`[data-unit="${id}"]`);
     const views: View<MachineId>[] = [];
     const stops: (() => void)[] = [];
@@ -450,6 +417,7 @@ export function mountHome(root: HTMLElement, site: string): () => void {
         setNow('price', formatMoney(usd, 'USD'));
         showFees();
         extras?.update();
+        yours?.priced();
     }
 
     let started = false;
@@ -467,8 +435,8 @@ export function mountHome(root: HTMLElement, site: string): () => void {
                         quote: () => prices.quote,
                         fee: () => feeFigure,
                         held: (sats) => {
-                            stackSats = sats ?? HOME.facts.stack.sats;
-                            drawStack();
+                            held = sats;
+                            yours?.held(sats);
                         },
                         chart: (data) => charts.set(data),
                         crate: (input) => crate?.set(input),
@@ -488,32 +456,11 @@ export function mountHome(root: HTMLElement, site: string): () => void {
                 if (floor !== undefined) setFact('tx', floor.toLocaleString('en-GB', { maximumFractionDigits: 1 }));
             })
             .catch(() => {});
-        import('./copy-road.ts')
-            .then(({ roadScene }) => {
-                if (!disposed) charts.set(roadScene(Date.now(), null));
-            })
-            .catch(() => {});
-        import('./copy-quantum.ts')
-            .then(({ QUANTUM_TEXT }) => {
-                if (!disposed) charts.set({ id: 'quantum', state: 'hidden', labels: QUANTUM_TEXT.picture });
-            })
-            .catch(() => {});
-        Promise.all([import('../data/power.ts'), import('../model/power.ts'), import('../model/melt.ts')])
-            .then(([{ powerData }, { purchasingPower, sortedMonths }, { melt: meltOf }]) => {
+        import('./home-yours.ts')
+            .then(({ mountYours }) => {
                 if (disposed) return;
-                const data = powerData('USD');
-                const kept = meltOf(HOME.facts.power.amount, HOME.facts.power.year, data.cpi);
-                if (kept.ok) setFact('power', formatMoney(kept.result.buysNow, 'USD'));
-                const months = sortedMonths(data.closes);
-                charts.set(monthlyPlan(months.slice(-PLAN_MONTHS), data.closes));
-                yearCloses = months.slice(-YEAR_MONTHS).map((month) => [month, data.closes[month] ?? 0] as const);
-                drawStack();
-                charts.set({ id: 'address', ...SAMPLE_PARTS, state: 'valid', suspect: null, checksumBad: false });
-                // Bitcoin has no close before mid-2010, so the tile's year starts at its first close.
-                const asked = `${HOME.facts.power.year}-01`;
-                const start = months[0] && months[0] > asked ? months[0] : asked;
-                const power = purchasingPower(HOME.facts.power.amount, start, data);
-                if (power.ok) charts.set({ id: 'power', cash: power.result.amount, bitcoin: power.result.btcValueNow });
+                yours = mountYours({ quote: () => prices.quote, chart: (data) => charts.set(data), scene, setFact });
+                if (held !== null) yours.held(held);
             })
             .catch(() => {});
     });

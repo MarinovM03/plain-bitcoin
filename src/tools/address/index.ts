@@ -1,6 +1,6 @@
 import { type ChainStats, explorerUrl, fetchChainStats } from '../../data/address.ts';
 import { mountPicture } from '../../gauges/mount.ts';
-import type { CharRole } from '../../gauges/types.ts';
+import { attach } from '../../hero/bus.ts';
 import {
     type Address,
     type AddressPart,
@@ -17,12 +17,26 @@ import { ADDRESS, PICTURE } from '../../ui/copy.ts';
 import { ADDRESS_TEXT } from '../../ui/copy-address.ts';
 import { CAPTION } from '../../ui/copy-table.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
+import { mountParts } from '../../ui/scene-parts.ts';
 import { find } from '../../util/dom.ts';
 import { formatBtcExact, formatSats, formatUtcStamp } from '../../util/format.ts';
 import { mountCompare } from './compare.ts';
+import { charRoles, EMPTY_TRAY, trayInput } from './tray-input.ts';
 
 const SETTLE_MS = 700;
 const MULTISIG_TYPES = new Set(['p2sh', 'p2wsh', 'p2tr']);
+
+type TrayPart = keyof typeof ADDRESS_TEXT.tray.parts;
+
+const TRAY_PART: Record<PartRole, TrayPart> = {
+    hrp: 'start',
+    separator: 'start',
+    version: 'start',
+    prefix: 'start',
+    program: 'body',
+    body: 'body',
+    checksum: 'checksum',
+};
 
 interface Legend {
     swatch: PartRole;
@@ -70,12 +84,6 @@ function partLabel(part: AddressPart, analysis: Address | InvalidAddress): strin
     }
 }
 
-function charRoles(analysis: Address | InvalidAddress): CharRole[] {
-    const roles: CharRole[] = Array.from({ length: analysis.text.length }, () => 'unknown');
-    for (const part of analysis.parts) roles.fill(part.role, part.start, part.end);
-    return roles;
-}
-
 function invalidCaption(analysis: InvalidAddress): string {
     if (analysis.suspect !== null || analysis.reason === 'characters') return CAPTION.addressBad;
     return analysis.reason === 'checksum' ? CAPTION.addressLoose : CAPTION.address;
@@ -118,6 +126,34 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
 
     const picture = mountPicture(root);
     const compare = mountCompare(root, input);
+    const stage = find(root, '[data-machine="tray"]');
+    let checked: Address | InvalidAddress | null = null;
+    let tray = EMPTY_TRAY;
+    const trayParts = mountParts(stage, {
+        parts: ADDRESS_TEXT.tray.parts,
+        sceneLabel: ADDRESS_TEXT.tray.sceneLabel,
+        close: ADDRESS_TEXT.tray.close,
+        now: (part) => {
+            if (!checked) return '';
+            const found = checked;
+            const lines = found.parts
+                .filter((piece) => TRAY_PART[piece.role] === part)
+                .map((piece) => partLabel(piece, found));
+            const suspect = found.kind === 'invalid' ? found.suspect : null;
+            const role = suspect === null ? undefined : found.parts.find((p) => suspect >= p.start && suspect < p.end);
+            if (suspect !== null && role && TRAY_PART[role.role] === part)
+                lines.push(ADDRESS_TEXT.parts.suspect(suspect + 1));
+            return lines.length > 0 ? `${lines.join('. ')}.` : '';
+        },
+        changed: () => showTray(),
+    });
+    const trayView = attach(stage, 'tray', EMPTY_TRAY, { page: true });
+    function showTray(): void {
+        const roles = new Set(checked?.parts.map((piece) => TRAY_PART[piece.role]) ?? []);
+        for (const part of ['start', 'body', 'checksum'] as const) trayParts.offer(part, roles.has(part));
+        trayParts.refresh();
+        trayView.set({ ...tray, focus: trayParts.focus, room: trayParts.room() });
+    }
     const site = siteAddress(siteUrl);
     const samples = new Set<string>(Object.values(ADDRESS_SAMPLES));
     let address: Address | null = null;
@@ -280,6 +316,9 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
             suspect: null,
             checksumBad: false,
         } as const;
+        checked = analysis.kind === 'address' || analysis.kind === 'invalid' ? analysis : null;
+        tray = trayInput(analysis);
+        showTray();
         if (analysis.kind === 'address') {
             const kind = ADDRESS_TEXT.figures[analysis.type];
             big.textContent = kind;
@@ -445,5 +484,7 @@ export function mountAddress(root: HTMLElement, siteUrl: string): () => void {
         form.removeEventListener('submit', onSubmit);
         share.dispose();
         picture.dispose();
+        trayView.detach();
+        trayParts.dispose();
     };
 }

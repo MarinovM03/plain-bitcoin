@@ -5,7 +5,19 @@ import { createServer } from 'vite';
 const PORT = 5176;
 
 /** The pages whose 3D scene is photographed for their card. */
-const SCENES = ['miner', 'left', 'halving', 'tx', 'convert', 'fees', 'difficulty', 'block'];
+const SCENES = [
+    'miner',
+    'left',
+    'halving',
+    'tx',
+    'convert',
+    'fees',
+    'difficulty',
+    'block',
+    'address',
+    'quantum',
+    'road',
+];
 
 /** A waiting line for the transaction page's picture. An example: the card shows no numbers from it. */
 const LINE = [12, 7, 5, 3, 2, 1].map((fee, index) => ({
@@ -89,6 +101,8 @@ try {
                 .machine__stage { position: fixed !important; inset: 0; margin: 0 !important; width: 100vw; height: 100vh !important; }`,
         });
         await stage.waitForFunction(() => document.documentElement.dataset.scene === 'live', null, { timeout: 60_000 });
+        if (route === 'address' || route === 'quantum')
+            await stage.locator('[data-sample]').first().dispatchEvent('click');
         await stage.waitForTimeout(4000);
         const image = (await stage.screenshot()).toString('base64');
         await context.close();

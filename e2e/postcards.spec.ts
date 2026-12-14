@@ -147,6 +147,7 @@ test('Copy image says plainly when this browser cannot copy images', async ({ pa
 
 test('the postcard slides up into the tray, and appears at once under reduced motion', async ({ page }) => {
     await page.goto('/dca?hero=still');
+    await expect(page.locator('main')).toHaveAttribute('data-ready', 'dca');
     await page.locator('[data-share="print"]').click();
     await expect(page.locator('.tray__paper')).toHaveClass(/is-arriving/);
     await page.locator('.tray [data-tray="close"]').click();

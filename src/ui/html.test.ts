@@ -134,6 +134,9 @@ describe('renderToolPage', () => {
             ['fees', 'parcel'],
             ['difficulty', 'scale'],
             ['block', 'crate'],
+            ['address', 'tray'],
+            ['quantum', 'vault'],
+            ['road', 'trail'],
         ] as const) {
             const markup = renderToolPage(id).value;
             const order = ['class="result"', `data-machine="${machine}" aria-hidden="true"`, 'id="picture-plot"'].map(
@@ -146,12 +149,38 @@ describe('renderToolPage', () => {
         expect(renderToolPage('power').value).not.toContain('tool--scene');
     });
 
+    it('puts the chart first and the scene in the same box, behind a Chart / 3D switch, where the chart keeps its place', () => {
+        for (const [id, machine] of [
+            ['power', 'shelf'],
+            ['stack', 'safe'],
+            ['dca', 'columns'],
+        ] as const) {
+            const markup = renderToolPage(id).value;
+            const chart = markup.indexOf('id="picture-plot"');
+            const scene = markup.indexOf(`data-machine="${machine}" aria-hidden="true"`);
+            expect(chart).toBeGreaterThan(markup.indexOf('class="result"'));
+            expect(scene).toBeGreaterThan(chart);
+            expect(markup).toContain('tool--views');
+            expect(markup).toContain('<div class="views" data-view="chart">');
+            expect(markup).toContain('data-view="chart" aria-pressed="true"');
+            expect(markup).toContain('data-view="scene" aria-pressed="false"');
+            expect(markup.indexOf('class="views__box"')).toBeLessThan(chart);
+            expect(markup).not.toContain('tool--scene');
+        }
+    });
+
     it('keeps a chart on the home tiles of those tools, for a device that cannot run a scene', () => {
         const markup = renderHome().value;
         for (const [machine, chart] of [
             ['parcel', 'fees'],
             ['scale', 'difficulty'],
             ['crate', 'block'],
+            ['tray', 'address'],
+            ['vault', 'quantum'],
+            ['trail', 'road'],
+            ['safe', 'stack'],
+            ['columns', 'dca'],
+            ['shelf', 'power'],
         ])
             expect(markup).toContain(`data-machine="${machine}" data-chart="${chart}"`);
         expect(markup).not.toContain('data-chart=""');

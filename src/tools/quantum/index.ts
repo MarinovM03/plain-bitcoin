@@ -8,6 +8,7 @@ import {
 import { QUANTUM_SUPPLY } from '../../data/quantum-supply.ts';
 import { mountPicture } from '../../gauges/mount.ts';
 import type { SceneData } from '../../gauges/types.ts';
+import { attach, type VaultInput } from '../../hero/bus.ts';
 import { type Address, type Analysis, analyseAddress } from '../../model/address.ts';
 import { type KeySince, keyCheck, keySince } from '../../model/quantum.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
@@ -17,6 +18,7 @@ import { PICTURE, QUANTUM } from '../../ui/copy.ts';
 import { ADDRESS_TEXT } from '../../ui/copy-address.ts';
 import { QUANTUM_TEXT } from '../../ui/copy-quantum.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
+import { mountParts } from '../../ui/scene-parts.ts';
 import { find } from '../../util/dom.ts';
 import {
     formatBtcExact,
@@ -171,6 +173,20 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
     const explorer = find<HTMLAnchorElement>(root, '#quantum-explorer');
     const picture = mountPicture(root);
     const frame = root.querySelector<HTMLElement>('.picture');
+    const stage = find(root, '[data-machine="vault"]');
+    let keyState: VaultInput['state'] = 'empty';
+    const vaultParts = mountParts(stage, {
+        parts: QUANTUM_TEXT.vault.parts,
+        sceneLabel: QUANTUM_TEXT.vault.sceneLabel,
+        close: QUANTUM_TEXT.vault.close,
+        now: (part) => (part === 'public' && keyState !== 'empty' ? QUANTUM_TEXT.vault.now[keyState] : ''),
+        changed: () => showVault(),
+    });
+    const vault = attach(stage, 'vault', { state: 'empty' }, { page: true });
+    function showVault(): void {
+        vaultParts.refresh();
+        vault.set({ state: keyState, focus: vaultParts.focus, room: vaultParts.room() });
+    }
 
     let address: Address | null = null;
     let stats: ChainStats | null = null;
@@ -420,6 +436,8 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
         showType(found);
         showParts(found);
         const since = showHistory(found);
+        keyState = check.state;
+        showVault();
         picture.set(scene(check.state, since), QUANTUM_TEXT.captions[check.state]);
         source.textContent = QUANTUM_TEXT.source(checkedAt === null ? null : formatUtcStamp(checkedAt));
         share.setEnabled(check.state !== 'unknown');
@@ -434,6 +452,8 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
         typeBadge.hidden = true;
         parts.hidden = true;
         frame?.removeAttribute('data-history');
+        keyState = 'empty';
+        showVault();
         share.setEnabled(false);
         source.textContent = QUANTUM.sourceIdle;
         picture.set(scene('empty'), PICTURE.quantumEmpty);
@@ -569,5 +589,7 @@ export function mountQuantum(root: HTMLElement, siteUrl: string): () => void {
         form.removeEventListener('submit', onSubmit);
         share.dispose();
         picture.dispose();
+        vault.detach();
+        vaultParts.dispose();
     };
 }

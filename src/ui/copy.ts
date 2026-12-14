@@ -260,6 +260,7 @@ export const TOOL_PAGE = {
     resultEmpty: 'Your answer shows here.',
     sourcePending: 'Source and as-of date show here with each answer.',
     info: 'How this works, in short',
+    views: { label: 'Show the answer as', chart: 'Chart', scene: '3D' },
 } as const;
 
 export const PICTURE = {
