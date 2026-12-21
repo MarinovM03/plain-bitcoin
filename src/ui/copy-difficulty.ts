@@ -37,7 +37,7 @@ export const DIFFICULTY_TEXT = {
         found: (count: string) => `Found ${count}`,
         behind: (count: string) => `Behind the pace ${count}`,
         ahead: (count: string) => `Ahead of the pace ${count}`,
-        left: (count: string) => `To come ${count}`,
+        left: (count: string) => `Rest of the period ${count}`,
         pace: 'Average time between blocks',
         target: '10 min target',
     },

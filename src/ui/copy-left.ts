@@ -2,9 +2,9 @@
 export const LEFT_TEXT = {
     ago: (age: string) => `${age} ago`,
     unknownTime: 'Time not known',
-    estimatedTime: (age: string) => `About ${age} ago (estimated)`,
     halvingAt: (height: string, blocks: string) => `Block ${height}, in ${blocks} blocks`,
     halvingDay: (day: string) => `About ${day}, assuming 10-minute blocks`,
+    halvingDayPaced: (day: string) => `About ${day}, at the pace since the last halving`,
     heightLabel: 'Block height: ',
     heightLive: (stamp: string) => `, checked ${stamp}. `,
     heightFallback: 'mempool.space, with blockstream.info if it does not answer',

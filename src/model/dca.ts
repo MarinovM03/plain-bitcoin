@@ -31,6 +31,12 @@ export interface DcaPoint {
     lumpValue: number;
 }
 
+/** A price after the last close, such as the live one: the coins bought so far are valued at it. */
+export interface PriceNow {
+    at: number;
+    price: number;
+}
+
 export interface DcaResult {
     amount: number;
     frequency: Frequency;
@@ -45,6 +51,8 @@ export interface DcaResult {
     fees: number;
     sats: number;
     priceNow: number;
+    /** When the answer is priced after the last close; null when it is priced at that close. */
+    pricedAt: number | null;
     valueNow: number;
     averageCost: number;
     drawdown: number;
@@ -93,7 +101,7 @@ function satsFor(spend: number, price: number): number {
     return Math.round((spend * SATS_PER_BTC) / price);
 }
 
-export function dca(input: DcaInput, data: DailyCloses): DcaOutcome {
+export function dca(input: DcaInput, data: DailyCloses, now: PriceNow | null = null): DcaOutcome {
     if (!Number.isFinite(input.amount) || input.amount <= 0) return { ok: false, reason: 'amount' };
     if (!Number.isFinite(input.feePercent) || input.feePercent < 0 || input.feePercent >= 100) {
         return { ok: false, reason: 'fee' };
@@ -134,7 +142,10 @@ export function dca(input: DcaInput, data: DailyCloses): DcaOutcome {
     }
 
     const invested = buys * input.amount;
-    const priceNow = close(dataStart + lastIndex);
+    // A day's close is taken at the end of that day, so only a price from after it is newer.
+    const closedAt = (dataStart + lastIndex + 1) * DAY_MS;
+    const later = now !== null && Number.isFinite(now.price) && now.price > 0 && now.at >= closedAt ? now : null;
+    const priceNow = later?.price ?? close(dataStart + lastIndex);
     const startPrice = close(first);
     const lumpSats = satsFor(invested * keep, startPrice);
     points.forEach((point, i) => {
@@ -157,6 +168,7 @@ export function dca(input: DcaInput, data: DailyCloses): DcaOutcome {
             fees: invested * (1 - keep),
             sats,
             priceNow,
+            pricedAt: later?.at ?? null,
             valueNow: (sats * priceNow) / SATS_PER_BTC,
             averageCost: sats > 0 ? (invested * SATS_PER_BTC) / sats : 0,
             drawdown,

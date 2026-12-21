@@ -14,13 +14,13 @@ const MENU_ICON = html`<svg class="menu-button__icon" viewBox="0 0 12 12" aria-h
 /** Every machine by name and line, in its group. A native popover: Esc, an outside tap and the button close it. */
 function renderMenu(): SafeHtml {
     const groups = TOOL_GROUPS.map(
-        (group) => html`<section class="menu__group" aria-labelledby="menu-${group.id}">
+        (group) => html`<div class="menu__group" role="group" aria-labelledby="menu-${group.id}">
             <h2 id="menu-${group.id}" class="menu__heading">${NAV.groups[group.id]}</h2>
             <ul class="menu__list">${group.tools.map(
                 (id) =>
                     html`<li><a class="menu__link" href="${hrefFor(id)}" data-nav="${id}"><span class="menu__name">${TOOLS[id].name}</span><span class="menu__line">${TOOLS[id].description}</span></a></li>`,
             )}</ul>
-        </section>`,
+        </div>`,
     );
     return html`<nav id="machines" class="menu" popover aria-label="${NAV.menuLabel}">
     <div class="menu__inner">

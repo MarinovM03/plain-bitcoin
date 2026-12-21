@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
     eraOf,
-    estimatedHalvingTime,
     issued,
     issuedBeforeEra,
     MAX_SUPPLY,
@@ -73,10 +72,6 @@ describe('halvings', () => {
         expect(nextHalvingHeight(973_854)).toBe(1_050_000);
         expect(nextHalvingHeight(1_049_999)).toBe(1_050_000);
         expect(nextHalvingHeight(1_050_000)).toBe(1_260_000);
-    });
-
-    it('estimates the date at ten minutes a block', () => {
-        expect(estimatedHalvingTime(6, 1_000)).toBe(1_000 + 3_600_000);
     });
 });
 

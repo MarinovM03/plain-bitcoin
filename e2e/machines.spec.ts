@@ -384,6 +384,23 @@ test('a tool with a scene still draws its chart, on a sideways phone too', async
     }
 });
 
+test('on a sideways phone the switch sits in the chart box and the whole chart fits inside it', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    for (const route of ['power', 'stack', 'dca']) {
+        await page.goto(`/${route}?hero=scene`);
+        await expect(page.locator('main')).toHaveAttribute('data-ready', route);
+        await expect(page.locator('.views__switch')).toBeVisible();
+        const frame = await page.locator('.views .picture').boundingBox();
+        const chart = await page.locator('#picture-plot > svg.gauge-svg').boundingBox();
+        const views = await page.locator('.views').boundingBox();
+        expect(frame && chart && views, route).toBeTruthy();
+        if (!frame || !chart || !views) continue;
+        expect(frame.y, route).toBe(views.y);
+        expect(chart.y + chart.height, route).toBeLessThanOrEqual(frame.y + frame.height);
+        expect(frame.y + frame.height, route).toBeLessThanOrEqual(390);
+    }
+});
+
 test('without a scene, the chart keeps its place and no empty box is left', async ({ page }) => {
     for (const route of ['block', 'difficulty', 'fees', 'address', 'quantum', 'road', 'power', 'stack', 'dca']) {
         await page.goto(`/${route}?hero=still`);

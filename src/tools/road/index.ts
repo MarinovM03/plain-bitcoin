@@ -1,4 +1,5 @@
 import { type DayBlock, fetchDayBlock, NoBlockYet } from '../../data/day-block.ts';
+import { nextHalving } from '../../data/halvings.ts';
 import { heightFeed } from '../../data/height.ts';
 import { mountPicture } from '../../gauges/mount.ts';
 import { attach, PART_EVENT } from '../../hero/bus.ts';
@@ -18,7 +19,7 @@ import {
     splitPasted,
     typedPart,
 } from '../../model/road.ts';
-import { estimatedHalvingTime, SATS_PER_BTC, supplyAt } from '../../model/supply.ts';
+import { SATS_PER_BTC, supplyAt } from '../../model/supply.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { roadPostcard } from '../../postcard/words.ts';
@@ -450,7 +451,7 @@ export function mountRoad(root: HTMLElement, siteUrl: string): () => void {
         const { height } = heights.tip;
         if (height <= 0) return;
         const supply = supplyAt(height);
-        const at = new Date(estimatedHalvingTime(supply.blocksToHalving, Date.now())).toISOString();
+        const at = new Date(nextHalving(heights.tip, Date.now()).estimatedAt).toISOString();
         find(next, '#road-next-when').textContent = ROAD_TEXT.next.when(formatWhen(at.slice(0, 7)));
         find(next, '#road-next-title').textContent = ROAD_TEXT.next.title(
             String(supply.subsidy / SATS_PER_BTC),

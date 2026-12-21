@@ -20,7 +20,7 @@ const DATA: Extract<SceneData, { id: 'difficulty' }> = {
     labels: {
         found: 'Found 482',
         gap: 'Behind the pace 47',
-        left: 'To come 1,487',
+        left: 'Rest of the period 1,487',
         pace: 'Average time between blocks',
         average: '11 min 0 s',
         target: '10 min target',

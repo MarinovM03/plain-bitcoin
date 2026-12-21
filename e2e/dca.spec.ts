@@ -5,11 +5,11 @@ import { realProblems } from './console.ts';
 import { fakeHeightApi, isStatusFeed } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
 
-async function openDca(page: Page) {
+async function openDca(page: Page, priceDown = false) {
     const problems: string[] = [];
     const external: string[] = [];
     await fakeHeightApi(page);
-    await fakePriceApi(page);
+    await fakePriceApi(page, priceDown);
     page.on('console', (message) => {
         if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text());
     });
@@ -25,7 +25,7 @@ async function openDca(page: Page) {
 
 const money = /\$[\d,]+/.source;
 
-test('answers $50 a week since January 2020 from bundled closes only, the lump sum in the table', async ({ page }) => {
+test('answers $50 a week since January 2020 at the live price, the lump sum in the table', async ({ page }) => {
     const { problems, external } = await openDca(page);
     await expect(page.locator('#tool-result')).toHaveText(
         new RegExp(`^\\$50 a week since Jan 2020 is worth ${money} today\\.$`),
@@ -33,7 +33,7 @@ test('answers $50 a week since January 2020 from bundled closes only, the lump s
     await expect(page.locator('#tool-result-detail')).toHaveText(
         new RegExp(`^${money} put in over [\\d,]+ buys, buying [\\d.]+ BTC\\.$`),
     );
-    await expect(page.locator('#tool-result-label')).toHaveText(/today = close, \d{1,2} \w+ \d{4}$/);
+    await expect(page.locator('#tool-result-label')).toHaveText(/today = mempool\.space \d\d:\d\d UTC$/);
     await expect(page.locator('#dca-buys')).toHaveText(/^[\d,]+ buys, 1 Jan 2020 to \d{1,2} \w{3,4} \d{4}$/);
     await expect(page.locator('#dca-lump')).toHaveText(
         new RegExp(`^Worth ${money} today: [\\d.]+ BTC bought on 1 Jan 2020$`),
@@ -53,6 +53,14 @@ test('answers $50 a week since January 2020 from bundled closes only, the lump s
     await expect(page.locator('#tool-result-status')).toHaveText(/^\$50 a week since Jan 2020/);
     expect(external).toEqual([]);
     expect(realProblems(problems)).toEqual([]);
+});
+
+test('with no live price the answer is valued at the last bundled close, and says so', async ({ page }) => {
+    await openDca(page, true);
+    await expect(page.locator('#tool-result-label')).toHaveText(/today = close, \d{1,2} \w+ \d{4}$/);
+    await expect(page.locator('#picture-plot .g-end')).toHaveText(
+        (await page.locator('#tool-result-figure').textContent()) ?? '',
+    );
 });
 
 test('presets, cadence and currency recompute, and the start month is kept', async ({ page }) => {

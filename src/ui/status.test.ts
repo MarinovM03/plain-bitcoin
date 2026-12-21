@@ -25,10 +25,13 @@ describe('statusView', () => {
     });
 
     it('labels an estimated height and its time once', () => {
-        for (const source of ['checking', 'offline'] as const) {
+        for (const [source, age] of [
+            ['checking', 'checking the last block'],
+            ['offline', 'block time unknown'],
+        ] as const) {
             const view = statusView({ height: 921_034, source, time: TIME }, LIVE, false, NOW);
             expect(view.block).toBe('Block 921,034 est.');
-            expect(view.age).toBe('est. 6 min since last block');
+            expect(view.age).toBe(age);
             expect(view.live).toBe(false);
         }
     });

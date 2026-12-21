@@ -33,14 +33,24 @@ const CASES: Case[] = [
         },
     },
     { tool: 'left', route: 'left', figure: text('#left-figure') },
-    { tool: 'power', route: 'power', figure: text('#tool-result-figure') },
+    {
+        tool: 'power',
+        route: 'power',
+        figure: text('#tool-result-figure'),
+        prepare: (page) => expect(page.locator('#tool-result-label')).toContainText('mempool.space'),
+    },
     {
         tool: 'convert',
         route: 'convert',
         figure: text('#tool-result-figure'),
         prepare: (page) => expect(page.locator('#tool-result')).toHaveText('100,000 sats = $76.78'),
     },
-    { tool: 'dca', route: 'dca', figure: text('#tool-result-figure') },
+    {
+        tool: 'dca',
+        route: 'dca',
+        figure: text('#tool-result-figure'),
+        prepare: (page) => expect(page.locator('#tool-result-label')).toContainText('mempool.space'),
+    },
     {
         tool: 'address',
         route: 'address',

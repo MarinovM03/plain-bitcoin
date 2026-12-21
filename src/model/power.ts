@@ -19,6 +19,8 @@ export interface PowerResult {
     cashBuysNow: number;
     btc: number;
     btcValueNow: number;
+    /** When the bitcoin is priced after the last monthly close; null when it is priced at that close. */
+    pricedAt: number | null;
     btcRealNow: number;
     path: PathPoint[];
     maxDrawdown: number;
@@ -45,7 +47,17 @@ function cpiFor(month: string, cpi: MonthlyValues, cpiMonth: string): number | u
     return month > cpiMonth ? cpi[cpiMonth] : cpi[month];
 }
 
-export function purchasingPower(amount: number, start: string, data: PowerData): PowerOutcome {
+/** The first moment after a month's close, which is taken at the end of that month (UTC). */
+function afterMonth(month: string): number {
+    return Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1);
+}
+
+export function purchasingPower(
+    amount: number,
+    start: string,
+    data: PowerData,
+    now: { at: number; price: number } | null = null,
+): PowerOutcome {
     if (!Number.isFinite(amount) || amount <= 0) return { ok: false, reason: 'amount', month: start };
     const priceMonth = latestMonth(data.closes);
     const cpiMonth = latestMonth(data.cpi);
@@ -59,7 +71,9 @@ export function purchasingPower(amount: number, start: string, data: PowerData):
     if (cpiStart === undefined || cpiNow === undefined) return { ok: false, reason: 'no-cpi', month: start };
 
     const btc = amount / startClose;
-    const btcValueNow = btc * latestClose;
+    const later =
+        now !== null && Number.isFinite(now.price) && now.price > 0 && now.at >= afterMonth(priceMonth) ? now : null;
+    const btcValueNow = btc * (later?.price ?? latestClose);
     const path: PathPoint[] = [];
     let peak: PathPoint = { month: start, value: amount };
     let maxDrawdown = 0;
@@ -92,6 +106,7 @@ export function purchasingPower(amount: number, start: string, data: PowerData):
             cashBuysNow: (amount * cpiStart) / cpiNow,
             btc,
             btcValueNow,
+            pricedAt: later?.at ?? null,
             btcRealNow: (btcValueNow * cpiStart) / cpiNow,
             path,
             maxDrawdown,

@@ -39,6 +39,26 @@ describe('purchasingPower', () => {
         expect(result.cpiMonth).toBe('2020-04');
     });
 
+    it('values the bitcoin at a price from after the last monthly close, and ignores one that is not newer', () => {
+        const data = { cpi: RISING_CPI, closes: CRASH_CLOSES };
+        const afterApril = Date.UTC(2020, 4, 1);
+        const later = purchasingPower(1000, '2020-01', data, { at: afterApril + 60_000, price: 90 });
+        if (!later.ok) throw new Error('expected a result');
+        expect(later.result.btcValueNow).toBe(900);
+        expect(later.result.btcRealNow).toBeCloseTo(720, 10);
+        expect(later.result.pricedAt).toBe(afterApril + 60_000);
+        expect(later.result.path.at(-1)?.value).toBe(1500);
+        for (const stale of [
+            { at: afterApril - 1, price: 90 },
+            { at: afterApril, price: -1 },
+        ]) {
+            const outcome = purchasingPower(1000, '2020-01', data, stale);
+            if (!outcome.ok) throw new Error('expected a result');
+            expect(outcome.result.btcValueNow).toBe(1500);
+            expect(outcome.result.pricedAt).toBeNull();
+        }
+    });
+
     it('measures a 70% drawdown from the peak, the worst month and months below the start', () => {
         const result = solve(1000, '2020-01', { cpi: FLAT_CPI, closes: CRASH_CLOSES });
         expect(result.path.map((point) => point.month)).toEqual(['2020-02', '2020-03', '2020-04']);

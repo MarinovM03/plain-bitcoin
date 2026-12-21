@@ -45,6 +45,7 @@ import {
     formatPercent,
     formatSats,
     formatShortDay,
+    formatUtcClock,
     formatUtcStamp,
     formatWhole,
     isoDayMs,
@@ -116,7 +117,9 @@ function pathLine(result: PowerResult, currency: Fiat, amount: string): string {
     return `${fallLine} ${belowLine}`;
 }
 
-export function powerText(result: PowerResult, currency: Fiat): PowerText {
+/** `quote` is the price the bitcoin was valued at, when that came after the last monthly close. */
+export function powerText(result: PowerResult, currency: Fiat, quote: PriceQuote | null = null): PowerText {
+    const priced = result.pricedAt !== null && quote !== null ? quote : null;
     const amount = formatAmount(result.amount, currency);
     const worth = formatMoney(result.equivalentNow, currency);
     const headline = POWER_TEXT.headline(amount, monthKeyLabel(result.start), worth);
@@ -124,7 +127,9 @@ export function powerText(result: PowerResult, currency: Fiat): PowerText {
     return {
         headline,
         bitcoin: POWER_TEXT.bitcoin(bitcoinValue, formatBtcAmount(result.btc)),
-        asOf: POWER_TEXT.asOf(monthKeyLabel(result.priceMonth)),
+        asOf: priced
+            ? POWER_TEXT.asOfPriced(monthKeyLabel(result.cpiMonth, 'short'), priced.source, formatUtcClock(priced.asOf))
+            : POWER_TEXT.asOf(monthKeyLabel(result.priceMonth)),
         cashValue: amount,
         cashNote: POWER_TEXT.buysThen(formatMoney(result.cashBuysNow, currency)),
         bitcoinValue,
@@ -133,14 +138,22 @@ export function powerText(result: PowerResult, currency: Fiat): PowerText {
         postcard: card({
             tool: 'power',
             route: 'power',
-            kicker: POSTCARD.power.kicker(monthKeyLabel(result.priceMonth, 'short')),
+            kicker: priced
+                ? POSTCARD.power.kickerPriced(formatShortDay(priced.asOf))
+                : POSTCARD.power.kicker(monthKeyLabel(result.priceMonth, 'short')),
             number: worth,
             line: POSTCARD.power.line(headline, bitcoinValue),
-            source: POSTCARD.power.source(
-                POWER_TEXT.cpiShort[currency],
-                monthKeyLabel(result.cpiMonth, 'short'),
-                monthKeyLabel(result.priceMonth, 'short'),
-            ),
+            source: priced
+                ? POSTCARD.power.sourcePriced(
+                      POWER_TEXT.cpiShort[currency],
+                      monthKeyLabel(result.cpiMonth, 'short'),
+                      priced.source,
+                  )
+                : POSTCARD.power.source(
+                      POWER_TEXT.cpiShort[currency],
+                      monthKeyLabel(result.cpiMonth, 'short'),
+                      monthKeyLabel(result.priceMonth, 'short'),
+                  ),
             signature: {
                 kind: 'columns',
                 cash: result.amount,
@@ -211,7 +224,8 @@ function fallPercent(result: DcaResult): string | null {
     return result.fall === null || percent === '0%' ? null : percent;
 }
 
-export function dcaText(result: DcaResult, currency: Fiat, marks: DcaMarks): DcaText {
+/** `quote` is the price the answer was valued at, when that came after the last close. */
+export function dcaText(result: DcaResult, currency: Fiat, marks: DcaMarks, quote: PriceQuote | null = null): DcaText {
     const money = (value: number) => formatMoney(value, currency);
     const day = (iso: string) => formatDay(isoDayMs(iso));
     const shortDay = (iso: string) => formatShortDay(isoDayMs(iso));
@@ -226,10 +240,12 @@ export function dcaText(result: DcaResult, currency: Fiat, marks: DcaMarks): Dca
     const percent = `${result.feePercent}%`;
     const fees = result.feePercent > 0 ? DCA_TEXT.feesPaid(percent, money(result.fees)) : DCA_TEXT.feesNone;
     const notes = [fees, ...(result.clamped ? [DCA_TEXT.clamped(day(result.start))] : []), DCA_TEXT.lumpNote];
+    const priced = result.pricedAt !== null && quote !== null ? quote : null;
+    const feeNote = result.feePercent > 0 ? POSTCARD.dca.fees(percent) : POSTCARD.dca.noFees;
     return {
         headline,
         detail: DCA_TEXT.detail(invested, buys, formatBtcExact(result.sats)),
-        asOf: DCA_TEXT.asOf(day(result.end)),
+        asOf: priced ? DCA_TEXT.asOfPriced(priced.source, formatUtcClock(priced.asOf)) : DCA_TEXT.asOf(day(result.end)),
         rows: {
             invested,
             bought: formatBtcExact(result.sats),
@@ -253,13 +269,14 @@ export function dcaText(result: DcaResult, currency: Fiat, marks: DcaMarks): Dca
         postcard: card({
             tool: 'dca',
             route: 'dca',
-            kicker: POSTCARD.dca.kicker(shortDay(result.end)),
+            kicker: POSTCARD.dca.kicker(
+                result.pricedAt === null ? shortDay(result.end) : formatShortDay(result.pricedAt),
+            ),
             number: worth,
             line: POSTCARD.dca.line(amount, DCA_TEXT.every[result.frequency], since, worth),
-            source: POSTCARD.dca.source(
-                shortDay(result.end),
-                result.feePercent > 0 ? POSTCARD.dca.fees(percent) : POSTCARD.dca.noFees,
-            ),
+            source: priced
+                ? POSTCARD.dca.sourcePriced(shortDay(result.end), priced.source, feeNote)
+                : POSTCARD.dca.source(shortDay(result.end), feeNote),
             signature: { kind: 'lines', ...marks },
         }),
     };
