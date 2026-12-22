@@ -108,12 +108,15 @@ function show({ route, initial, notFound }: RouteChange, view: number): void {
     if (route === 'left') cleanups.push(mountCounter(main, announce));
     if (route !== 'home') {
         import('./ui/info.ts').then(({ fillInfo }) => fillInfo(main)).catch(() => {});
-        // A load cut short (the page left, or the network gone) leaves the prerendered page as it is.
         MOUNTS[route]()
             .then((mount) => {
                 whileCurrent(view, route, () => mount(main, SITE));
             })
-            .catch(() => {});
+            .catch(() => {
+                // After a deploy an open tab asks for code that is gone: the full page brings the new version. A page
+                // that was itself just loaded, was left meanwhile, or is offline stays as it is.
+                if (!initial && view === viewCount && navigator.onLine) window.location.reload();
+            });
     }
 
     if (initial && notFound) announce(ROUTE.notFound);

@@ -38,6 +38,14 @@ export function isImmutable(pathname: string): boolean {
     return /^\/(assets|fonts)\//.test(pathname);
 }
 
+/**
+ * Whether an answer is the file it was asked for. A host can answer a file it no longer has with the home page, and
+ * that must never be kept under the name of a script, a style or a font.
+ */
+export function isAsset(response: Pick<Response, 'ok' | 'headers'>): boolean {
+    return response.ok && !/text\/html/i.test(response.headers.get('content-type') ?? '');
+}
+
 /** At most this many files are taken from one page's list of what it loaded. */
 const KEEP_LIMIT = 200;
 

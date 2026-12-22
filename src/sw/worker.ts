@@ -1,4 +1,4 @@
-import { CACHE_PREFIX, isImmutable, keepable, pageKey, staleCaches } from './plan.ts';
+import { CACHE_PREFIX, isAsset, isImmutable, keepable, pageKey, staleCaches } from './plan.ts';
 
 /** Filled in by the build: this version's id, its pages and the files to keep. */
 declare const __PB_VERSION__: string;
@@ -46,7 +46,7 @@ async function plain(response: Response): Promise<Response> {
 
 async function store(cache: Cache, path: string): Promise<void> {
     const response = await fetch(path, { cache: 'reload', credentials: 'omit' });
-    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    if (!(PAGES.includes(path) ? response.ok : isAsset(response))) throw new Error(`${path}: ${response.status}`);
     await cache.put(path, await plain(response));
 }
 
@@ -73,12 +73,14 @@ worker.addEventListener('activate', (event) => {
  * kept for offline. Offline, or when the network is too slow, the kept copy answers. An address that is not a page
  * is never kept; offline it gets home, where the app sends it anyway.
  */
-async function page(request: Request, key: string, keep: boolean): Promise<Response> {
+async function page(event: FetchEvent, key: string, keep: boolean): Promise<Response> {
     const cache = await caches.open(CACHE);
-    const fresh = fetch(request).then(async (response) => {
+    const fresh = fetch(event.request).then(async (response) => {
         if (keep && response.ok && response.type === 'basic') await cache.put(key, await plain(response.clone()));
         return response;
     });
+    // An answer that comes after the kept copy was served still refreshes it.
+    event.waitUntil(fresh.catch(() => {}));
     const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), PAGE_WAIT_MS));
     const first = await Promise.race([fresh.catch(() => null), late]);
     if (first) return first;
@@ -91,7 +93,7 @@ async function file(request: Request, path: string): Promise<Response> {
     const kept = await cache.match(path);
     if (kept) return kept;
     const response = await fetch(request);
-    if (response.ok && isImmutable(path)) await cache.put(path, response.clone());
+    if (isAsset(response) && isImmutable(path)) await cache.put(path, response.clone());
     return response;
 }
 
@@ -103,7 +105,7 @@ worker.addEventListener('fetch', (event) => {
     if (url.origin !== worker.location.origin) return;
     if (request.mode === 'navigate') {
         const key = pageKey(url.pathname, PAGES);
-        event.respondWith(page(request, key ?? '/', key !== null));
+        event.respondWith(page(event, key ?? '/', key !== null));
         return;
     }
     if (url.search !== '') return;
@@ -125,7 +127,7 @@ worker.addEventListener('message', (event) => {
                     paths.map(async (path) => {
                         if (await cache.match(path)) return;
                         const response = await fetch(path);
-                        if (response.ok) await cache.put(path, response);
+                        if (isAsset(response)) await cache.put(path, response);
                     }),
                 ),
             )

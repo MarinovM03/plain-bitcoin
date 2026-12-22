@@ -102,6 +102,16 @@ test('keeps the code a first visit loaded before the worker took over, such as t
         .toEqual(expect.arrayContaining(loaded));
 });
 
+test('never keeps the home page a host answers in place of a file that is gone', async ({ page, context }) => {
+    await installed(page);
+    await context.route('**/assets/gone-00000000.js', (route) =>
+        route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html>' }),
+    );
+    await page.evaluate(() => fetch('/assets/gone-00000000.js').then((response) => response.text()));
+    await page.waitForTimeout(300);
+    expect((await cachedUrls(page)).filter((url) => url.includes('gone-'))).toEqual([]);
+});
+
 test('a new version clears the caches an old one left, and leaves other caches alone', async ({ page }) => {
     await page.addInitScript(() => {
         void caches.open('plain-bitcoin-old').then((cache) => cache.put('/old', new Response('old')));
