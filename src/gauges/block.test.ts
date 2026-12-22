@@ -57,6 +57,23 @@ function bandArea(gauge: Gauge, band: number, pitch: number): number {
 }
 
 describe('block gauge', () => {
+    it('sets the key and the reward closer in a short box, so no label runs out over the words below', () => {
+        for (const view of [
+            { width: 332, height: 208, mini: false },
+            { width: 302, height: 190, mini: false },
+        ]) {
+            const gauge = blockLayout(DATA, view);
+            expect(mark(gauge, 'key')).toBeDefined();
+            expect(mark(gauge, 'reward-value')).toBeDefined();
+            expect(mark(gauge, 'fees')).toBeDefined();
+            expect(mark(gauge, 'new-label')).toBeUndefined();
+            for (const { key, tag, attrs } of gauge.marks)
+                if (tag === 'text') expect(Number(attrs.y), key).toBeLessThanOrEqual(view.height);
+        }
+        expect(mark(blockLayout(DATA, WIDE), 'key')).toBeDefined();
+        expect(mark(blockLayout(DATA, WIDE), 'new-label')).toBeDefined();
+    });
+
     it('tables the fee bands and the reward for screen readers, and nothing before a block is known', () => {
         const table = blockLayout(DATA, WIDE).table;
         expect(table?.head).toEqual(['Item', 'Value']);

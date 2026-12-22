@@ -1,5 +1,6 @@
 import { TABLE } from '../ui/copy-table.ts';
 import { formatWhole } from '../util/format.ts';
+import { cuts, run, type Shape, whole } from './cells.ts';
 import { clamp, gauge, label, labelSize, line, px, rect, safeView } from './marks.ts';
 import type { Gauge, Mark, PictureTable, SceneData, Viewport } from './types.ts';
 
@@ -20,52 +21,13 @@ const KEY_LETTER = 7.6;
 
 type Difficulty = Extract<SceneData, { id: 'difficulty' }>;
 
-interface Shape {
-    cols: number;
-    rows: number;
-    pitch: number;
-}
-
 function shapeFor(width: number, height: number): Shape {
     let best: Shape = { cols: 84, rows: 24, pitch: 0 };
     for (const [cols, rows] of SHAPES) {
         const pitch = Math.min(width / cols, height / rows);
         if (pitch > best.pitch) best = { cols, rows, pitch };
     }
-    return { ...best, pitch: best.pitch >= 3 ? Math.floor(best.pitch) : best.pitch };
-}
-
-/** Squares from `start` to `end` in reading order: a part row, whole rows, a part row. */
-function run(key: string, start: number, end: number, shape: Shape, x: number, y: number, className: string): Mark[] {
-    if (end <= start) return [];
-    const { cols, pitch } = shape;
-    const first = Math.floor(start / cols);
-    const last = Math.floor((end - 1) / cols);
-    const tail = ((end - 1) % cols) + 1;
-    const row = (part: string, r: number, from: number, to: number) =>
-        rect(`${key}-${part}`, x + from * pitch, y + r * pitch, (to - from) * pitch, pitch, className);
-    if (first === last) return [row('a', first, start % cols, tail)];
-    const marks = [row('a', first, start % cols, cols)];
-    if (last - first > 1)
-        marks.push(rect(`${key}-b`, x, y + (first + 1) * pitch, cols * pitch, (last - first - 1) * pitch, className));
-    marks.push(row('c', last, 0, tail));
-    return marks;
-}
-
-function cuts(shape: Shape, x: number, y: number): Mark[] {
-    const { cols, rows, pitch } = shape;
-    if (pitch < 3) return [];
-    const width = pitch >= 8 ? 2 : 1;
-    const at = (value: number) => Math.round(value) + (width === 1 ? 0.5 : 0);
-    const marks: Mark[] = [];
-    const cut = (key: string, x1: number, y1: number, x2: number, y2: number): Mark => ({
-        key,
-        tag: 'line',
-        attrs: { class: 'g-cut', x1: px(x1), y1: px(y1), x2: px(x2), y2: px(y2), 'stroke-width': width },
-    });
-    for (let c = 1; c < cols; c++) marks.push(cut(`v${c}`, at(x + c * pitch), y, at(x + c * pitch), y + rows * pitch));
-    for (let r = 1; r < rows; r++) marks.push(cut(`h${r}`, x, at(y + r * pitch), x + cols * pitch, at(y + r * pitch)));
-    return marks;
+    return whole(best);
 }
 
 /**

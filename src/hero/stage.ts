@@ -206,7 +206,6 @@ export function runStage(): Stage | null {
     let slowTotal = 0;
     let slowCount = 0;
     let lost = false;
-    let shown = false;
     let queue: Promise<void> = Promise.resolve();
 
     function resize(): void {
@@ -291,10 +290,7 @@ export function runStage(): Stage | null {
             slot.dirty = false;
             drew += 1;
         }
-        if (drew > 0 && !shown) {
-            shown = true;
-            root.dataset.scene = 'live';
-        }
+        if (drew > 0 && root.dataset.scene !== 'live') root.dataset.scene = 'live';
     }
 
     function tick(now: number): void {
@@ -391,6 +387,8 @@ export function runStage(): Stage | null {
                     })
                     .catch(() => {
                         element.dataset.scene = 'still';
+                        // A page has one scene, so without it the page falls back to its drawing.
+                        if (slot.page && slots.has(slot)) root.dataset.scene = 'still';
                     });
             // A scene is built when its box first comes near the screen, so a long page never builds them all at once.
             const near = new IntersectionObserver(
@@ -399,7 +397,7 @@ export function runStage(): Stage | null {
                     near.disconnect();
                     queue = queue.then(build);
                 },
-                { rootMargin: '10% 0px' },
+                { rootMargin: '35% 0px' },
             );
             near.observe(element);
             slot.unbind = ((unbind) => () => {

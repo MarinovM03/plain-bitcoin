@@ -18,6 +18,13 @@ function load(id: SceneId): Promise<GaugeLayout> {
             return import('./road.ts').then((module) => module.roadLayout);
         case 'quantum':
             return import('./quantum.ts').then((module) => module.quantumLayout);
+        case 'miner':
+        case 'tx':
+        case 'halving':
+        case 'left':
+        case 'convert':
+        case 'waiting':
+            return import('./machines.ts').then((module) => module.machineLayout);
         case 'difficulty':
             return import('./difficulty.ts').then((module) => module.difficultyLayout);
     }

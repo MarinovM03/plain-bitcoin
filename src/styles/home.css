@@ -315,9 +315,13 @@
     aspect-ratio: 1 / 1;
 }
 
-/* Before the scene draws, and wherever it never will, a still grid of cells keeps the window from looking empty. */
-:root:not([data-scene="live"]) .tile__scene:not(.tile__chart),
-.tile__scene[data-scene="still"] {
+/* Room for the badge above the drawing. */
+.tile--hero .tile__chart {
+    margin-top: 3rem;
+}
+
+/* Until the scene or the drawing is in, a still grid of cells keeps the window from looking empty. */
+:root:not([data-scene="live"]) .tile__scene:not(.tile__chart) {
     background:
         radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--btc) 22%, transparent), transparent 60%),
         repeating-linear-gradient(90deg, var(--well) 0 1px, transparent 1px 14px),

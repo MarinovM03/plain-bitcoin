@@ -182,11 +182,6 @@
     background: none;
 }
 
-:root[data-scene="still"] .tool--scene .machine__stage,
-:root[data-scene="still"] .tool--views .machine__stage {
-    display: none;
-}
-
 /* The chart and the scene share one box and a switch between them; the hidden chart keeps the box its size. */
 .views {
     display: grid;
@@ -253,6 +248,13 @@
     min-height: 0;
 }
 
+/* Following a transaction needs its box and its answer above the fold, so its scene is a shorter band. */
+.machine--tx .machine__stage,
+.machine--halving .machine__stage {
+    height: 28svh;
+    min-height: 10rem;
+}
+
 .views .machine__stage {
     position: relative;
     top: auto;
@@ -273,17 +275,25 @@
     display: none;
 }
 
-/* Following a transaction needs its box and its answer above the fold, so its scene is a shorter band. */
-.machine--tx .machine__stage,
-.machine--halving .machine__stage {
-    height: 28svh;
-    min-height: 10rem;
-}
-
 :root:not([data-scene="live"]) .machine__stage {
     background:
         radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--btc) 18%, transparent), transparent 55%),
         var(--void);
+}
+
+/* The flat drawing of a machine, wherever its scene cannot run. */
+.drawn {
+    position: absolute;
+    inset: 0.75rem 1rem;
+}
+
+:root[data-scene="live"] .drawn {
+    display: none;
+}
+
+:root[data-scene="still"] .tool--scene .machine__stage,
+:root[data-scene="still"] .tool--views .machine__stage {
+    display: none;
 }
 
 .tool .machine__body {
@@ -712,6 +722,16 @@
         padding-top: clamp(1.5rem, 4vh, 3rem);
     }
 
+    .machine--tx .machine__stage,
+    .machine--halving .machine__stage {
+        height: calc(100svh - var(--chrome, 3.5rem));
+    }
+
+    .views .picture {
+        align-self: start;
+        height: 100%;
+    }
+
     /*
      * A calculator's picture takes the side a scene takes on the machines and holds still while the words scroll.
      * Its rows have no gap, so the rows it spans past the last word stay empty instead of adding space.
@@ -755,14 +775,6 @@
         margin-top: 0;
     }
 
-    :root:not([data-scene="still"]) .tool--scene.machine .tool__screen > .picture {
-        position: static;
-        grid-column: 1;
-        grid-row: auto;
-        height: auto;
-        margin-top: 1.125rem;
-    }
-
     /* An address is a few rows of cells, the fees four bars and a stack one line: only as tall as they need. */
     .tool.tool--address .tool__screen > .picture,
     .tool.tool--fees .tool__screen > .picture,
@@ -780,11 +792,6 @@
         margin-top: clamp(1rem, 3vh, 2rem);
     }
 
-    .views .picture {
-        align-self: start;
-        height: 100%;
-    }
-
     /* These plots set their own height, so the frame fits the drawing with no tall plate around it. */
     .tool.tool--block .tool__screen > .picture,
     .tool.tool--difficulty .tool__screen > .picture,
@@ -793,9 +800,12 @@
         height: auto;
     }
 
-    .machine--tx .machine__stage,
-    .machine--halving .machine__stage {
-        height: calc(100svh - var(--chrome, 3.5rem));
+    :root:not([data-scene="still"]) .tool--scene.machine .tool__screen > .picture {
+        position: static;
+        grid-column: 1;
+        grid-row: auto;
+        height: auto;
+        margin-top: 1.125rem;
     }
 }
 
@@ -826,6 +836,16 @@
         grid-row: 1;
         gap: 0.625rem;
         padding-top: 0.5rem;
+    }
+
+    /* A short screen has no row to spare, so the switch sits in the box's corner and the chart title wraps clear of it. */
+    .views {
+        position: relative;
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .views .picture {
+        height: 100%;
     }
 
     .tool.machine .machine__body {
@@ -882,18 +902,8 @@
         height: calc(100svh - var(--chrome, 4rem) - 1.5rem);
     }
 
-    .views .picture {
-        height: 100%;
-    }
-
     .views[data-view="scene"] .views__box {
         min-height: 0;
-    }
-
-    /* A short screen has no row to spare, so the switch sits in the box's corner and the chart title wraps clear of it. */
-    .views {
-        position: relative;
-        grid-template-rows: minmax(0, 1fr);
     }
 
     .views__switch {
