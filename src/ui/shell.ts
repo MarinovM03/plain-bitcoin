@@ -41,8 +41,13 @@ export function watchMenuSearch(): void {
     if (!menu || !(input instanceof HTMLInputElement)) return;
     // Only with a mouse or trackpad: on a touch screen the keyboard would rise and cover the list.
     const typing = window.matchMedia('(pointer: fine)');
+    let touched = false;
+    document.querySelector('[popovertarget="machines"]')?.addEventListener('pointerdown', (event) => {
+        touched = (event as PointerEvent).pointerType !== 'mouse';
+    });
     menu.addEventListener('toggle', (event) => {
-        if ((event as ToggleEvent).newState === 'open' && typing.matches) input.focus();
+        if ((event as ToggleEvent).newState === 'open' && typing.matches && !touched) input.focus();
+        touched = false;
     });
     menu.addEventListener(
         'toggle',

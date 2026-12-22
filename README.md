@@ -64,7 +64,7 @@ If a seed phrase, private key (WIF), extended private key or a descriptor holdin
 ## Real or estimated
 
 - **Real**: block height (live API), fee rates (mempool.space's own estimates, shown as estimates), supply figures (computed from the height and the issuance schedule), checksums and address types (computed from the BIPs), the live price in the status line, on the converter and for today's value on Inflation melt, My stack and Steady stacking, the bundled CPI and daily closes.
-- **Estimated, and labelled on screen**: the block height before the first answer or when offline (one block per 10 minutes after a recorded anchor block), the next halving date (10-minute blocks), and the price before the first answer or when offline (the last bundled close).
+- **Estimated, and labelled on screen**: the block height before the first answer or when offline (one block per 10 minutes after a recorded anchor block), the next halving date (this era's own pace once the live height is in, 10-minute blocks before that), and the price before the first answer or when offline (the last bundled close).
 - Past results are history, not a forecast.
 
 ## Sources

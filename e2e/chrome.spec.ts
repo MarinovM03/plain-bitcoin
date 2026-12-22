@@ -119,7 +119,8 @@ test('opening the menu with a mouse puts the cursor in the search, and the arrow
 test('on a touch screen opening the menu leaves the keyboard down', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Touch only');
     await page.goto('/?hero=still');
-    await page.getByRole('button', { name: NAV.menu }).click();
+    // A tap, not a click: Chromium's emulated phone turns into a mouse device the moment one is clicked.
+    await page.getByRole('button', { name: NAV.menu }).tap();
     await expect(page.getByRole('navigation', { name: NAV.menuLabel })).toBeVisible();
     await expect(page.locator('#menu-search')).not.toBeFocused();
 });
