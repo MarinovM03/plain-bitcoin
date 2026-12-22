@@ -22,7 +22,7 @@ export type InvalidReason =
     | 'version'
     | 'program'
     | 'unknown';
-export type SecretKind = 'seed' | 'wif' | 'extended-private' | 'descriptor';
+export type SecretKind = 'seed' | 'wif' | 'encrypted' | 'codex32' | 'extended-private' | 'descriptor';
 
 export interface AddressPart {
     role: PartRole;
@@ -141,13 +141,13 @@ export type SegwitDecoded =
 export function decodeSegwit(input: string): SegwitDecoded {
     const decoded = decodeBech32(input);
     const hrp = input.slice(0, Math.max(0, input.lastIndexOf('1'))).toLowerCase();
-    const hrpKnown = hrp in HRP_NETWORKS;
+    const hrpKnown = Object.hasOwn(HRP_NETWORKS, hrp);
     if (!decoded.ok) {
         const reason: InvalidReason =
             decoded.reason === 'separator' ? (hrpKnown ? 'short' : 'unknown') : decoded.reason;
         return { ok: false, reason, at: decoded.at, hrpKnown };
     }
-    const network = HRP_NETWORKS[decoded.hrp];
+    const network = hrpKnown ? HRP_NETWORKS[decoded.hrp] : undefined;
     if (!network) return { ok: false, reason: 'other-coin', at: null, hrpKnown };
     const [version, ...rest] = decoded.data;
     if (version === undefined) return { ok: false, reason: 'program', at: null, hrpKnown };
@@ -316,6 +316,10 @@ const WORD_BREAK = /[\s\p{Cf},;:.!()[\]{}<>"'`|/\\*•“”‘’„«»_-]+/u;
 const WORD = /^[\p{L}\p{M}]+$/u;
 const LIST_NUMBER = /^\d+/;
 const WIF = new RegExp(`^(?:[59][${B58}]{50}|[KLc][${B58}]{51})$`);
+/** A private key locked with a passphrase (BIP 38). */
+const ENCRYPTED = new RegExp(`^6P[${B58}]{56}$`);
+/** A seed, or one share of it, in codex32 (BIP 93). */
+const CODEX32 = /^ms1[02-9ac-hj-np-z]{45,124}$/i;
 const EXTENDED_PRIVATE = new RegExp(`(?<![${B58}])[xyztuvYZUV]prv[${B58}]{100,108}`);
 const EXTENDED_PUBLIC = new RegExp(`(?<![${B58}])[xyztuvYZUV]pub[${B58}]{100,108}`);
 const DESCRIPTOR = /(?<![a-z_])(?:sh|wsh|wpkh|pkh|pk|tr|combo|multi|sortedmulti|multi_a|sortedmulti_a|rawtr)\(/i;
@@ -324,7 +328,10 @@ const DESCRIPTOR = /(?<![a-z_])(?:sh|wsh|wpkh|pkh|pk|tr|combo|multi|sortedmulti|
 function detectKey(input: string): Exclude<SecretKind, 'seed'> | null {
     const visible = input.replace(HIDDEN, '');
     if (EXTENDED_PRIVATE.test(visible)) return 'extended-private';
-    if (visible.split(WORD_BREAK).some((token) => WIF.test(token))) {
+    const tokens = visible.split(WORD_BREAK);
+    if (tokens.some((token) => ENCRYPTED.test(token))) return 'encrypted';
+    if (tokens.some((token) => CODEX32.test(token))) return 'codex32';
+    if (tokens.some((token) => WIF.test(token))) {
         return DESCRIPTOR.test(visible) ? 'descriptor' : 'wif';
     }
     return null;
