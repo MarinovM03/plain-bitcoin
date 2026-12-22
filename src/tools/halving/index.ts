@@ -1,12 +1,12 @@
 import { nextHalving, PAST_HALVINGS } from '../../data/halvings.ts';
 import { heightFeed } from '../../data/height.ts';
-import { attach } from '../../hero/bus.ts';
 import { HALVING_INTERVAL, issuedBeforeEra, MAX_SUPPLY, subsidy, supplyAt } from '../../model/supply.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { halvingPostcard } from '../../postcard/words.ts';
 import { HALVING } from '../../ui/copy.ts';
 import { HALVING_TEXT } from '../../ui/copy-halving.ts';
+import { attachDrawn } from '../../ui/drawn.ts';
 import { halvingLines, SCRUB_ERAS, SCRUB_STEP, scrubLine } from '../../ui/halving-view.ts';
 import { rollText } from '../../ui/roll.ts';
 import { mountParts } from '../../ui/scene-parts.ts';
@@ -60,7 +60,13 @@ export function mountHalving(root: HTMLElement, siteUrl: string): () => void {
         },
         changed: () => show(shown),
     });
-    const view = attach(stage, 'halving', { height: shown, focus: null, room: 0 }, { page: true });
+    const view = attachDrawn(
+        stage,
+        'halving',
+        { height: shown, focus: null, room: 0 },
+        { page: true },
+        ({ height }) => ({ id: 'halving', height }),
+    );
     function show(height: number): void {
         shown = height;
         const era = Math.floor(height / HALVING_INTERVAL);

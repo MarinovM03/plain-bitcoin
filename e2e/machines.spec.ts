@@ -66,6 +66,48 @@ test('a transaction mempool.space does not know says so plainly', async ({ page 
     await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.notFound);
 });
 
+test('asking about another transaction clears the last answer, and a refresh does not bring it back', async ({
+    page,
+}) => {
+    await page.clock.install();
+    await page.goto('/tx?hero=still');
+    await expect(page.locator('main[data-ready="tx"]')).toBeAttached();
+    await page.getByRole('button', { name: TX.pick }).click();
+    await expect(page.locator('#tx-rate')).toHaveAttribute('data-roll', '2.5');
+    await page.locator('#tx-id').fill('f'.repeat(64));
+    await page.getByRole('button', { name: TX.follow }).click();
+    await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.notFound);
+    const cleared = async () => {
+        await expect(page.locator('#tx-rate')).toHaveAttribute('data-roll', '—');
+        await expect(page.locator('#tx-hash')).toBeHidden();
+        await expect(page.locator('.share-bar [data-share="print"]')).toBeDisabled();
+        await expect(page.locator('#tx-line .line-list__mine')).toHaveCount(0);
+    };
+    await cleared();
+    await page.clock.runFor(31_000);
+    await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.notFound);
+    await cleared();
+});
+
+test('a background refresh that fails leaves the followed transaction standing', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/tx?hero=still');
+    await expect(page.locator('main[data-ready="tx"]')).toBeAttached();
+    await page.getByRole('button', { name: TX.pick }).click();
+    await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.away('2'));
+    let failed = 0;
+    // Later than the waiting line's own refresh, so its answer cannot hide the failure.
+    await page.route(/\/api\/tx\//, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        await route.abort();
+        failed += 1;
+    });
+    await page.clock.runFor(31_000);
+    await expect.poll(() => failed).toBe(1);
+    await page.waitForTimeout(200);
+    await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.away('2'));
+});
+
 test('Bitcoin left zooms the stack from all 21 million to the cube being mined', async ({ page }) => {
     await page.goto('/left?hero=still');
     await expect(page.locator('main[data-ready="left"]')).toBeAttached();

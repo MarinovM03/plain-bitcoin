@@ -3,7 +3,7 @@ import { SAVED_HEADER } from '../src/data/header.ts';
 import { TOOLS } from '../src/ui/copy.ts';
 import { MINER_TEXT } from '../src/ui/copy-miner.ts';
 import { formatWhole } from '../src/util/format.ts';
-import { fakeHeaderApi, fakeHeightApi } from './height-api.ts';
+import { FAKE_HEIGHT, fakeHeaderApi, fakeHeightApi } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
 
 test.beforeEach(async ({ page }) => {
@@ -37,6 +37,29 @@ test('the miner hashes a real header on the device and checks the real block', a
     await expect(page.locator('#real-hash')).toHaveText(SAVED_HEADER.hash);
     await expect(page.locator('#real-verdict')).toHaveText(MINER_TEXT.realOk('79', '78'));
     await expect(page.locator('.share-bar [data-share="print"]')).toBeEnabled();
+});
+
+test('hashes stay with the block they were made for when a newer block comes in', async ({ page }) => {
+    const chain = await fakeHeightApi(page);
+    const headers = await fakeHeaderApi(page);
+    await page.clock.install();
+    await page.goto('/miner?hero=still');
+    const run = page.locator('#miner-run');
+    await expect(run).toBeEnabled();
+    await run.click();
+    await expect(page.locator('#miner-count')).not.toHaveText('0');
+    await run.click();
+    const tried = (await page.locator('#miner-count').textContent()) ?? '';
+
+    chain.height = FAKE_HEIGHT + 1;
+    await page.clock.runFor(46_000);
+    await expect.poll(() => headers.length).toBe(2);
+    await expect(page.locator('#miner-kicker-text')).toHaveText(MINER_TEXT.kicker(formatWhole(FAKE_HEIGHT)));
+    await expect(page.locator('#miner-count')).toHaveText(tried);
+
+    await run.click();
+    await expect(page.locator('#miner-kicker-text')).toHaveText(MINER_TEXT.kicker(formatWhole(FAKE_HEIGHT + 1)));
+    await expect(page.locator('#miner-best')).toHaveAttribute('data-roll', /^\d+$/);
 });
 
 test('with mempool.space out of reach the miner hashes the saved block and says so', async ({ page }) => {

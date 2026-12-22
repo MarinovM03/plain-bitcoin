@@ -1,6 +1,5 @@
 import { fetchHeader, type HeaderReading, SAVED_HEADER, savedHeader } from '../../data/header.ts';
 import { heightFeed, type Tip } from '../../data/height.ts';
-import { attach } from '../../hero/bus.ts';
 import { checkHeader, difficultyFromBits, targetZeroBits } from '../../model/header.ts';
 import { formatBigCount, formatHashrate, networkHashrate, soloYears } from '../../model/mining.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
@@ -8,7 +7,9 @@ import { siteAddress } from '../../postcard/site.ts';
 import { minerPostcard } from '../../postcard/words.ts';
 import { MINER } from '../../ui/copy.ts';
 import { MINER_TEXT } from '../../ui/copy-miner.ts';
+import { attachDrawn } from '../../ui/drawn.ts';
 import type { HeaderField } from '../../ui/miner-view.ts';
+import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { rollText } from '../../ui/roll.ts';
 import { mountParts } from '../../ui/scene-parts.ts';
 import { find } from '../../util/dom.ts';
@@ -58,6 +59,8 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
     const stat = (id: string) => find(root, `#miner-${id}`);
 
     let reading: HeaderReading | null = null;
+    /** A newer block than the one hashed here: hashes stay with their own block until the next Start. */
+    let waiting: HeaderReading | null = null;
     let needed = 0;
     let worker: Worker | null = null;
     let running = false;
@@ -83,11 +86,12 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
         changed: () => push(null),
     });
 
-    const view = attach(
+    const view = attachDrawn(
         stage,
         'miner',
         { needed: 79, best: -1, real: null, tally: null, focus: null, room: 0 },
         { page: true },
+        ({ needed, best }) => ({ id: 'miner', needed, best }),
     );
     function push(tally: readonly number[] | null): void {
         parts.refresh();
@@ -162,13 +166,14 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
             return;
         }
         const newest = tip.blocks[0];
-        if (tip.source !== 'live' || !newest?.hash || newest.hash === reading?.hash || running) return;
+        if (tip.source !== 'live' || !newest?.hash || running) return;
+        if (newest.hash === reading?.hash || newest.hash === waiting?.hash) return;
         fetchHeader((url, init) => window.fetch(url, init), newest.hash, newest.height, Date.now())
             .then((next) => {
-                if (!disposed) {
-                    window.clearTimeout(fallback);
-                    use(next);
-                }
+                if (disposed) return;
+                window.clearTimeout(fallback);
+                if (running || tries > 0) waiting = next;
+                else use(next);
             })
             .catch(() => {
                 if (!disposed && !reading) use(savedHeader());
@@ -199,7 +204,20 @@ export function mountMiner(root: HTMLElement, siteUrl: string): () => void {
         run.setAttribute('aria-pressed', 'false');
     }
 
+    /** Starts over on the newer block, so no hash is ever credited to a block it was not made for. */
+    function moveOn(next: HeaderReading): void {
+        waiting = null;
+        tries = 0;
+        bestZeros = -1;
+        bestUnit.hidden = true;
+        bestHash.hidden = true;
+        rollText(best, EMPTY_FIGURE);
+        use(next);
+        share.refresh();
+    }
+
     function start(): void {
+        if (waiting) moveOn(waiting);
         if (!reading) return;
         worker ??= new Worker(scriptUrl(workerUrl), { type: 'module' });
         worker.onmessage = (event: MessageEvent<HashBatch>) => {

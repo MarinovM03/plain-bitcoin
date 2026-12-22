@@ -6,6 +6,7 @@
 
 /* A component's own display would otherwise beat the hidden attribute and show what the page means to hide. */
 [hidden] {
+    /* biome-ignore lint/complexity/noImportantStyles: it has to win over every component, whatever its specificity */
     display: none !important;
 }
 

@@ -69,6 +69,16 @@ export const CAPTION = {
 } as const;
 
 export const GAUGE = {
+    waiting: 'Waiting for live data',
+    miner: {
+        none: 'No hashes yet',
+        best: (best: string) => `Best: ${best} zero bits`,
+        needed: (needed: string) => `${needed} win a block`,
+    },
+    tx: { next: 'sat/vB to get in, next block first', yours: 'Orange: the block yours is in line for' },
+    halving: { now: (reward: string) => `${reward} a block now`, step: 'Each step is half' },
+    left: { key: 'Orange: still to mine', square: '1 square: 100,000 BTC' },
+    convert: { square: (sats: string) => `1 square: ${sats}` },
     power: {
         cash: 'Kept as cash',
         bitcoin: 'As bitcoin',

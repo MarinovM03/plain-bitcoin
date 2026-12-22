@@ -1,12 +1,13 @@
 import { heightFeed } from '../../data/height.ts';
 import { fetchLine, fetchRecentTxid, fetchTx, minedFills, NotFound } from '../../data/mempool.ts';
-import { attach } from '../../hero/bus.ts';
 import { blocksAway, confirmations, feeRate, isTxid, type TxFacts, type WaitingLine } from '../../model/tx.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { txPostcard } from '../../postcard/words.ts';
 import { TX } from '../../ui/copy.ts';
 import { TX_TEXT } from '../../ui/copy-tx.ts';
+import { attachDrawn } from '../../ui/drawn.ts';
+import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { rollText } from '../../ui/roll.ts';
 import { mountParts } from '../../ui/scene-parts.ts';
 import { TX_ZOOM_STEPS } from '../../ui/tx-view.ts';
@@ -86,11 +87,12 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
         },
         changed: () => push(),
     });
-    const view = attach(
+    const view = attachDrawn(
         stage,
         'queue',
         { ...EMPTY_LINE, mined: minedFills(heights.tip), height: heights.tip.height, focus: null, room: 0 },
         { page: true },
+        ({ floors, fills, slab }) => ({ id: 'tx', floors, fills, slab }),
     );
 
     const slab = () => (tx && line ? blocksAway(feeRate(tx), line.floors) : null);
@@ -192,6 +194,21 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
         sentence.textContent = message;
     }
 
+    /** A new question clears the last answer at once, so its rate, id and postcard never stand under another. */
+    function forget(): void {
+        if (!tx) return;
+        tx = null;
+        unit.hidden = true;
+        rollText(rate, EMPTY_FIGURE);
+        detail.textContent = '';
+        hash.textContent = '';
+        hash.hidden = true;
+        share.setEnabled(false);
+        sayZoom();
+        renderLine();
+        push();
+    }
+
     async function refreshLine(): Promise<void> {
         try {
             const next = await fetchLine(fetcher);
@@ -209,7 +226,10 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
 
     async function follow(txid: string, quiet = false): Promise<void> {
         const ask = ++asking;
-        if (!quiet) say(TX_TEXT.looking);
+        if (!quiet) {
+            forget();
+            say(TX_TEXT.looking);
+        }
         try {
             const next = await fetchTx(fetcher, txid);
             if (disposed || ask !== asking) return;
@@ -221,7 +241,11 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
             push();
         } catch (error) {
             if (disposed || ask !== asking) return;
-            say(error instanceof NotFound ? TX_TEXT.notFound : TX_TEXT.failed);
+            const unknown = error instanceof NotFound;
+            // A background refresh that cannot get through leaves the last answer standing.
+            if (quiet && !unknown) return;
+            forget();
+            say(unknown ? TX_TEXT.notFound : TX_TEXT.failed);
         }
     }
 
@@ -229,6 +253,8 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
         event.preventDefault();
         const text = input.value.trim();
         if (!isTxid(text)) {
+            asking += 1;
+            forget();
             say(TX_TEXT.invalid);
             return;
         }
@@ -236,14 +262,16 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
     });
 
     pick.addEventListener('click', async () => {
+        const ask = ++asking;
+        forget();
         say(TX_TEXT.looking);
         try {
             const txid = await fetchRecentTxid(fetcher);
-            if (disposed) return;
+            if (disposed || ask !== asking) return;
             input.value = txid;
             await follow(txid);
         } catch {
-            if (!disposed) say(TX_TEXT.failed);
+            if (!disposed && ask === asking) say(TX_TEXT.failed);
         }
     });
 

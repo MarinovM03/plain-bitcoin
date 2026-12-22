@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { type Address, type Analysis, analyseAddress, decodeBech32, detectSecret, scriptPubKeyHex } from './address.ts';
+import {
+    type Address,
+    type Analysis,
+    analyseAddress,
+    decodeBech32,
+    decodeSegwit,
+    detectSecret,
+    scriptPubKeyHex,
+} from './address.ts';
 
 function asAddress(analysis: Analysis): Address {
     if (analysis.kind !== 'address') throw new Error(`Expected an address, got ${analysis.kind}`);
@@ -284,6 +292,13 @@ describe('typos', () => {
     });
 });
 
+describe('network prefixes', () => {
+    it('does not take a name every object has for a network', () => {
+        for (const prefix of ['constructor', 'tostring', 'valueof'])
+            expect(decodeSegwit(`${prefix}1qqqqqqqqqqqq`)).toMatchObject({ ok: false, hrpKnown: false });
+    });
+});
+
 describe('Lightning and keys', () => {
     it('recognises a Lightning invoice without decoding it', async () => {
         expect(
@@ -299,6 +314,10 @@ describe('Lightning and keys', () => {
         ['1. made 2. up 3. words 4. for 5. a 6. plain 7. test 8. of 9. the 10. guard 11. only 12. here', 'seed'],
         [`5${'H'.repeat(50)}`, 'wif'],
         [`K${'x'.repeat(51)}`, 'wif'],
+        [`6P${'R'.repeat(56)}`, 'encrypted'],
+        [`my key: 6P${'Y'.repeat(56)}`, 'encrypted'],
+        [`ms1${'0testsxxxxxxxxxxxxxxxxxxxxxxxxxx'.padEnd(45, 'q')}`, 'codex32'],
+        [`MS1${'2NAMEA'.padEnd(45, 'Q')}`, 'codex32'],
         [madeUpExtended('xprv'), 'extended-private'],
         [madeUpExtended('tprv'), 'extended-private'],
         [`wpkh([d34db33f/84h/0h/0h]${madeUpExtended('xprv')}/0/*)`, 'extended-private'],

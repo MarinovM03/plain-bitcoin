@@ -34,21 +34,6 @@ export interface Machine<I> {
 
 export type MachineFactory<I> = (input: I, page: boolean) => Machine<I>;
 
-/** How far back a camera must stand to keep a sphere of this radius inside the box, at any shape of box. */
-export function fitDistance(radius: number, fovDegrees: number, aspect: number): number {
-    const half = Math.tan((fovDegrees * Math.PI) / 360);
-    return radius / half / Math.min(1, aspect);
-}
-
-/**
- * How far back a camera must stand to keep a box of this half width and half height inside the view: wide, flat
- * things are framed by their width, tall ones by their height.
- */
-export function fitBox(halfWidth: number, halfHeight: number, fovDegrees: number, aspect: number): number {
-    const half = Math.tan((fovDegrees * Math.PI) / 360);
-    return Math.max(halfHeight / half, halfWidth / (half * aspect));
-}
-
 const projected = new Vector3();
 
 /**

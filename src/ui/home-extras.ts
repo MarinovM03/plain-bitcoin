@@ -206,7 +206,9 @@ export function mountHomeExtras(
                 difficulty = next;
                 drawDifficulty();
             })
-            .catch(() => {});
+            .catch(() => {
+                difficultyHeight = -1;
+            });
     }
 
     bar.setEnabled(true);

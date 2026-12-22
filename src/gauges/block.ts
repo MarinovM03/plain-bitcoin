@@ -95,12 +95,17 @@ export function blockLayout(data: SceneData, raw: Viewport): Gauge {
     }
 
     const size = labelSize(view);
-    const rowPitch = size * 2.1;
-    const keyRows = data.bands ? data.labels.bands.length : 0;
-    const keyHeight = keyRows > 0 ? size * 2 + keyRows * rowPitch : 0;
-    const rewardHeight = size * 1.6 + BAR + size * 3.4;
-    const gap = size * 2;
-    const column = keyHeight > 0 ? keyHeight + gap + rewardHeight : rewardHeight;
+    const bandRows = data.bands ? data.labels.bands.length : 0;
+    const spread = (pitch: number, under: number, gap: number) => {
+        const key = bandRows > 0 ? size * 2 + bandRows * size * pitch : 0;
+        const reward = size * 1.6 + BAR + size * under;
+        return { rowPitch: size * pitch, gap: size * gap, key, column: key > 0 ? key + size * gap + reward : reward };
+    };
+    const roomy = spread(2.1, 3.4, 2);
+    // A short box, such as a tile on a phone, sets its rows closer and leaves out the two labels under the bar.
+    const tight = roomy.column > h;
+    const { rowPitch, gap, key: keyHeight, column } = tight ? spread(1.5, 0, 1.2) : roomy;
+    const keyRows = keyHeight > 0 ? bandRows : 0;
     const besideWidth = clamp(w * 0.4, 200, 280);
     const besideSide = Math.max(0, Math.min(h, w - besideWidth - gap * 1.5));
     const underSide = Math.max(0, Math.min(w, h - column - gap));
@@ -139,12 +144,14 @@ export function blockLayout(data: SceneData, raw: Viewport): Gauge {
     marks.push(rect('well', kx, barTop, barWidth, BAR, 'g-well'));
     if (reward > 0) marks.push(rect('new', kx, barTop, barWidth - feeWidth, BAR, 'g-fill--btc'));
     if (feeWidth > 0) marks.push(rect('fees', w - feeWidth, barTop, feeWidth, BAR, 'g-fill--cool'));
-    const under = barTop + BAR + size * 1.5;
-    const fits = (data.labels.newCoins.length + data.labels.fees.length + 2) * size * MONO_ADVANCE <= barWidth;
-    marks.push(label('new-label', kx, under, data.labels.newCoins, 'g-label g-label--btc'));
-    marks.push(
-        label('fees-label', w, fits ? under : under + size * 1.5, data.labels.fees, 'g-label g-label--cool', 'end'),
-    );
+    if (!tight) {
+        const under = barTop + BAR + size * 1.5;
+        const fits = (data.labels.newCoins.length + data.labels.fees.length + 2) * size * MONO_ADVANCE <= barWidth;
+        marks.push(label('new-label', kx, under, data.labels.newCoins, 'g-label g-label--btc'));
+        marks.push(
+            label('fees-label', w, fits ? under : under + size * 1.5, data.labels.fees, 'g-label g-label--cool', 'end'),
+        );
+    }
 
     return gauge(view, {
         marks,

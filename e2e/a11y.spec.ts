@@ -36,6 +36,20 @@ const SIZES = [
     [1440, 900],
 ] as const;
 
+/** The tiles fade in on entry and the menu's rows as it opens; contrast is judged once they have settled. */
+async function settled(page: Page) {
+    await page.waitForFunction(() =>
+        document
+            .getAnimations()
+            .every(
+                (animation) =>
+                    !(animation instanceof CSSAnimation) ||
+                    !['rise', 'menu-in', 'menu-item'].includes(animation.animationName) ||
+                    animation.playState === 'finished',
+            ),
+    );
+}
+
 async function open(page: Page, route: string) {
     await page.goto(`/${route}?hero=still`);
     if (route === 'address') await page.locator('#address-input').fill(TAPROOT);
@@ -60,17 +74,7 @@ async function open(page: Page, route: string) {
     if (route === 'left') await expect(page.locator('#left-note')).not.toBeEmpty();
     const live = route === '' || route === 'miner' || route === 'left' || route === 'convert';
     if (live) await expect(page.locator('#status')).toHaveAttribute('data-state', 'live');
-    // The tiles fade in on entry; contrast is judged once they have settled.
-    await page.waitForFunction(() =>
-        document
-            .getAnimations()
-            .every(
-                (animation) =>
-                    !(animation instanceof CSSAnimation) ||
-                    animation.animationName !== 'rise' ||
-                    animation.playState === 'finished',
-            ),
-    );
+    await settled(page);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -95,6 +99,7 @@ test('home passes axe with the Machines menu open', async ({ page }) => {
     await open(page, '');
     await page.getByRole('button', { name: NAV.menu }).click();
     await expect(page.locator('#machines')).toBeVisible();
+    await settled(page);
     const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
         .analyze();

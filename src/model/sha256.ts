@@ -120,16 +120,3 @@ export function leadingZeroBits(digest: Int32Array): number {
     }
     return zeros;
 }
-
-/** The first block's header, as it sits on every node, with room for a nonce in its last four bytes. */
-export function sampleHeader(): Uint8Array {
-    const header = new Uint8Array(HEADER_BYTES);
-    header[0] = 1;
-    const merkle = '3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a';
-    for (let i = 0; i < 32; i += 1) header[36 + i] = Number.parseInt(merkle.slice(i * 2, i * 2 + 2), 16);
-    header.set([0x29, 0xab, 0x5f, 0x49, 0xff, 0xff, 0x00, 0x1d], 68);
-    return header;
-}
-
-export const SAMPLE_NONCE = 2_083_236_893;
-export const SAMPLE_HASH = '000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f';

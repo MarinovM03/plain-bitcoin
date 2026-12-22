@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isImmutable, keepable, pageAddresses, pageKey, precacheFiles, staleCaches } from './plan.ts';
+import { isAsset, isImmutable, keepable, pageAddresses, pageKey, precacheFiles, staleCaches } from './plan.ts';
 
 describe('precacheFiles', () => {
     it('keeps the app, fonts and icons and leaves out the 3D, link previews, the worker and host files', () => {
@@ -66,6 +66,17 @@ describe('isImmutable and staleCaches', () => {
         expect(staleCaches(['plain-bitcoin-a', 'plain-bitcoin-b', 'other-app'], 'plain-bitcoin-b')).toEqual([
             'plain-bitcoin-a',
         ]);
+    });
+});
+
+describe('isAsset', () => {
+    const answer = (type: string, status = 200) => new Response('', { status, headers: { 'content-type': type } });
+
+    it('refuses the home page a host sends in place of a file it no longer has', () => {
+        expect(isAsset(answer('text/html; charset=utf-8'))).toBe(false);
+        expect(isAsset(answer('text/javascript', 404))).toBe(false);
+        expect(isAsset(answer('text/javascript'))).toBe(true);
+        expect(isAsset(answer('font/woff2'))).toBe(true);
     });
 });
 

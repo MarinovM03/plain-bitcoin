@@ -1,12 +1,12 @@
 import { nextHalving } from '../../data/halvings.ts';
 import { HEIGHT_ANCHOR, heightFeed, type Tip } from '../../data/height.ts';
-import { attach } from '../../hero/bus.ts';
 import { MAX_SUPPLY, supplyAt, TARGET_BLOCK_SECONDS } from '../../model/supply.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
 import { leftPostcard } from '../../postcard/words.ts';
 import { LEFT_PAGE } from '../../ui/copy.ts';
 import { LEFT_TEXT } from '../../ui/copy-left.ts';
+import { attachDrawn } from '../../ui/drawn.ts';
 import { ZOOM_STEPS } from '../../ui/left-view.ts';
 import { mountParts } from '../../ui/scene-parts.ts';
 import { afterFirstPaint, find, link } from '../../util/dom.ts';
@@ -50,11 +50,12 @@ export function mountLeft(root: HTMLElement, siteUrl: string): () => void {
         },
         changed: () => showWall(),
     });
-    const wall = attach(
+    const wall = attachDrawn(
         stage,
         'wall',
         { issued: supplyAt(tip.height).issued / MAX_SUPPLY, zoom: null, focus: null, room: 0 },
         { page: true },
+        ({ issued }) => ({ id: 'left', issued }),
     );
     function showWall(): void {
         parts.refresh();

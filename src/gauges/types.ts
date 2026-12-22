@@ -1,6 +1,21 @@
 import type { Fiat } from '../util/format.ts';
 
-export type SceneId = 'power' | 'dca' | 'stack' | 'address' | 'fees' | 'block' | 'difficulty' | 'quantum' | 'road';
+export type SceneId =
+    | 'power'
+    | 'dca'
+    | 'stack'
+    | 'address'
+    | 'fees'
+    | 'block'
+    | 'difficulty'
+    | 'quantum'
+    | 'road'
+    | 'miner'
+    | 'tx'
+    | 'halving'
+    | 'left'
+    | 'convert'
+    | 'waiting';
 
 export type CharRole = 'hrp' | 'separator' | 'version' | 'program' | 'checksum' | 'prefix' | 'body' | 'unknown';
 
@@ -13,6 +28,16 @@ export interface DcaMarks {
 }
 
 export type SceneData =
+    /** Zero bits a block needs, and the most any hash here has reached; -1 before the first hash. */
+    | { id: 'miner'; needed: number; best: number }
+    /** The projected blocks, next first: the lowest fee rate in each, how full it is, and which one is yours, from 1. */
+    | { id: 'tx'; floors: readonly number[]; fills: readonly number[]; slab: number | null }
+    | { id: 'halving'; height: number }
+    /** Share of all 21 million mined so far, 0 to 1. */
+    | { id: 'left'; issued: number }
+    | { id: 'convert'; sats: number }
+    /** Nothing to draw before the first live answer. */
+    | { id: 'waiting' }
     | {
           id: 'power';
           cash: number;

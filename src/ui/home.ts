@@ -1,5 +1,4 @@
 import { hrefFor } from '../app/routes.ts';
-import { savedHeader } from '../data/header.ts';
 import { heightFeed, type Tip } from '../data/height.ts';
 import { fetchFees, fetchLine, minedFills } from '../data/mempool.ts';
 import { priceFeed } from '../data/price.ts';
@@ -15,15 +14,11 @@ import {
 } from '../hero/bus.ts';
 import { difficultyClock } from '../model/difficulty.ts';
 import { type FeeRates, feeCosts, paymentSize } from '../model/fees.ts';
-import { targetZeroBits } from '../model/header.ts';
-import { createMiner, leadingZeroBits } from '../model/sha256.ts';
 import { MAX_SUPPLY, SATS_PER_BTC, supplyAt } from '../model/supply.ts';
 import type { WaitingLine } from '../model/tx.ts';
 import type { GroupId, ToolId } from '../tools/index.ts';
-import { DEPTHS } from '../tools/miner/protocol.ts';
 import { afterFirstPaint } from '../util/dom.ts';
 import { formatAmount, formatDay, formatMinutes, formatMoney, formatWhole, isoDayMs } from '../util/format.ts';
-import { prefersReducedMotion } from '../util/motion.ts';
 import { HOME, NAV, SHARE, TOOLS } from './copy.ts';
 import type { HomeExtras } from './home-extras.ts';
 import type { Yours } from './home-yours.ts';
@@ -42,20 +37,20 @@ const GALLERY: readonly { group: GroupId; tiles: readonly Tile[] }[] = [
     {
         group: 'now',
         tiles: [
-            { id: 'miner', machine: 'miner', size: 'hero' },
+            { id: 'miner', machine: 'miner', chart: 'miner', size: 'hero' },
             { id: 'fees', machine: 'parcel', chart: 'fees', size: 'small' },
-            { id: 'tx', machine: 'queue', size: 'small' },
-            { id: 'halving', machine: 'halving', size: 'small' },
+            { id: 'tx', machine: 'queue', chart: 'tx', size: 'small' },
+            { id: 'halving', machine: 'halving', chart: 'halving', size: 'small' },
             { id: 'difficulty', machine: 'scale', chart: 'difficulty', size: 'pair' },
             { id: 'block', machine: 'crate', chart: 'block', size: 'small' },
-            { id: 'left', machine: 'wall', size: 'pair' },
+            { id: 'left', machine: 'wall', chart: 'left', size: 'pair' },
         ],
     },
     {
         group: 'yours',
         tiles: [
             { id: 'stack', machine: 'safe', chart: 'stack', size: 'wide' },
-            { id: 'convert', machine: 'sats', size: 'small' },
+            { id: 'convert', machine: 'sats', chart: 'convert', size: 'small' },
             { id: 'dca', machine: 'columns', chart: 'dca', size: 'small' },
             { id: 'power', machine: 'shelf', chart: 'power', size: 'small' },
             { id: 'address', machine: 'tray', chart: 'address', size: 'small' },
@@ -92,8 +87,6 @@ const STATIC_FIGURES: Partial<Record<ToolId, string>> = {
     road: HOME.facts.road.figure,
 };
 const NO_LABELS = { found: '', gap: '', left: '', pace: '', average: '', target: '' };
-const HASH_TICK_MS = 150;
-const HASHES_PER_TICK = 400;
 
 function renderTile(tile: Tile): SafeHtml {
     const { id, size } = tile;
@@ -188,44 +181,14 @@ function blockAge(tip: Tip): string {
     return HOME.now.block.unit(formatMinutes(Date.now() / 1000 - tip.time));
 }
 
-/**
- * The miner tile hashes for real while it is on screen: the saved header, a few thousand nonces at a time, so the
- * sparks in its well are this browser's own work.
- */
-function hashOnTile(slot: HTMLElement, view: View<'miner'>, onCount: (count: number) => void): () => void {
-    const reading = savedHeader();
-    const miner = createMiner(reading.header.bytes);
-    const needed = targetZeroBits(reading.header.bits);
-    let nonce = 0;
-    let count = 0;
-    let best = -1;
-    let visible = false;
-    const observer = new IntersectionObserver(([entry]) => {
-        visible = entry?.isIntersecting === true;
-    });
-    observer.observe(slot);
-    const timer = window.setInterval(() => {
-        if (!visible || document.hidden || prefersReducedMotion()) return;
-        const tally = new Array<number>(DEPTHS).fill(0);
-        for (let i = 0; i < HASHES_PER_TICK; i += 1) {
-            const zeros = Math.min(DEPTHS - 1, leadingZeroBits(miner.hash(nonce)));
-            tally[zeros] = (tally[zeros] ?? 0) + 1;
-            if (zeros > best) best = zeros;
-            nonce = (nonce + 1) >>> 0;
-        }
-        count += HASHES_PER_TICK;
-        view.set({ needed, best, real: null, tally, focus: null, room: 0 });
-        onCount(count);
-    }, HASH_TICK_MS);
-    view.set({ needed, best, real: null, tally: null, focus: null, room: 0 });
-    return () => {
-        observer.disconnect();
-        window.clearInterval(timer);
-    };
-}
+const WAITING: SceneData = { id: 'waiting' };
+/** The tiles with nothing true to draw before a live answer; the others draw from the page's own code and data. */
+const NEEDS_LIVE: readonly SceneId[] = ['fees', 'tx', 'block'];
 
 interface TileCharts {
     set(data: SceneData): void;
+    /** Drops a chart whose numbers are no longer current. */
+    clear(id: SceneId): void;
     stop(): void;
 }
 
@@ -240,14 +203,22 @@ function tileCharts(root: HTMLElement): TileCharts {
     let stopped = false;
     const ready = Promise.all([import('../gauges/paint.ts'), import('../gauges/index.ts')]);
     const paint = (box: HTMLElement) => {
-        const data = charts[box.dataset.chart as SceneId];
-        if (box.dataset.machine && page.dataset.scene !== 'still') return;
+        const id = box.dataset.chart as SceneId;
+        const current = () => charts[id] ?? (NEEDS_LIVE.includes(id) ? WAITING : undefined);
+        const data = current();
+        // The scene has this box, unless none can run or this one failed to load.
+        if (box.dataset.machine && page.dataset.scene !== 'still' && box.dataset.scene !== 'still') {
+            box.classList.remove('tile__chart');
+            box.querySelector('.gauge-svg')?.remove();
+            return;
+        }
         box.classList.add('tile__chart');
         if (!data || box.clientWidth <= 0 || box.clientHeight <= 0) return;
         ready
             .then(async ([{ paintGauge }, { loadLayout }]) => {
                 const layout = await loadLayout(data.id);
-                if (stopped) return;
+                // Each drawing's code loads on its own, so an older one can be ready last.
+                if (stopped || current() !== data) return;
                 paintGauge(box, layout(data, { width: box.clientWidth, height: box.clientHeight, mini: false }), true);
             })
             .catch(() => {});
@@ -257,11 +228,15 @@ function tileCharts(root: HTMLElement): TileCharts {
     });
     for (const box of boxes) resizes.observe(box);
     const scenes = new MutationObserver(() => boxes.forEach(paint));
-    scenes.observe(page, { attributeFilter: ['data-scene'] });
+    for (const target of [page, ...boxes]) scenes.observe(target, { attributeFilter: ['data-scene'] });
     return {
         set(data) {
             charts[data.id] = data;
             for (const box of boxes) if (box.dataset.chart === data.id) paint(box);
+        },
+        clear(id) {
+            delete charts[id];
+            for (const box of boxes) if (box.dataset.chart === id) paint(box);
         },
         stop() {
             stopped = true;
@@ -277,7 +252,9 @@ export function mountHome(root: HTMLElement, site: string): () => void {
     const fact = (id: ToolId) => root.querySelector<HTMLElement>(`[data-fact="${id}"]`);
     const charts = tileCharts(root);
     let rates: FeeRates | null = null;
+    let ratesAt = 0;
     let ratesHeight = -1;
+    let lineHeight = -1;
     let feeFigure: string | null = null;
     let extras: HomeExtras | null = null;
     let yours: Yours | null = null;
@@ -313,9 +290,9 @@ export function mountHome(root: HTMLElement, site: string): () => void {
                     vbytes,
                     costs,
                     height: heights.tip.height,
-                    readAt: Date.now(),
+                    readAt: ratesAt,
                 });
-                if (!text) return;
+                if (!text || current !== rates) return;
                 feeFigure = text.figure;
                 setNow('fees', text.figure);
                 setFact('fees', text.figure);
@@ -333,11 +310,45 @@ export function mountHome(root: HTMLElement, site: string): () => void {
             .then((next) => {
                 if (disposed) return;
                 rates = next;
+                ratesAt = Date.now();
                 showFees();
             })
             .catch(() => {
                 ratesHeight = -1;
+                if (disposed || !rates) return;
+                // Rates from an earlier block are not the cost right now, so they go until a read gets through.
+                rates = null;
+                feeFigure = null;
+                setNow('fees', HOME.pending);
+                setFact('fees', HOME.pending);
+                charts.clear('fees');
+                parcel?.set({ vbytes: 0, sats: [] });
+                extras?.update();
             });
+    }
+
+    /** The waiting line, read again with each block. */
+    function readLine(): void {
+        if (lineHeight === heights.tip.height) return;
+        lineHeight = heights.tip.height;
+        fetchLine((url, init) => window.fetch(url, init))
+            .then((line) => {
+                if (disposed) return;
+                showLine(line);
+            })
+            .catch(() => {
+                lineHeight = -1;
+                if (!disposed && waiting.floors.length > 0) showLine({ floors: [], fills: [], counts: [] });
+            });
+    }
+
+    function showLine(line: WaitingLine): void {
+        waiting = line;
+        queue?.set(queueInput());
+        const floor = line.floors[0];
+        if (line.floors.length > 0) charts.set({ id: 'tx', floors: line.floors, fills: line.fills, slab: null });
+        else charts.clear('tx');
+        setFact('tx', floor === undefined ? HOME.pending : floor.toLocaleString('en-GB', { maximumFractionDigits: 1 }));
     }
 
     function slot(machine: MachineId): HTMLElement | null {
@@ -372,22 +383,15 @@ export function mountHome(root: HTMLElement, site: string): () => void {
     const minerSlot = slot('miner');
     const miner = scene('miner', { needed: 79, best: -1, real: null, tally: null, focus: null, room: 0 });
 
-    if (minerSlot && miner) {
-        stops.push(
-            hashOnTile(minerSlot, miner, (count) => {
-                setFact('miner', formatWhole(count));
-                const target = unit('miner');
-                if (target) target.textContent = HOME.hashed;
-            }),
-        );
-    }
-
     function onTip(tip: Tip): void {
         const supply = supplyAt(tip.height);
         setNow('block', formatWhole(tip.height), blockAge(tip));
         setNow('halving', formatWhole(supply.blocksToHalving));
         setNow('left', formatWhole(Math.floor(supply.left / SATS_PER_BTC)));
-        if (started) readFees();
+        if (started) {
+            readFees();
+            readLine();
+        }
         extras?.update();
         setFact('left', formatWhole(Math.floor(supply.left / SATS_PER_BTC)));
         const newest = tip.blocks[0];
@@ -395,6 +399,8 @@ export function mountHome(root: HTMLElement, site: string): () => void {
             setFact('block', formatWhole(newest.txCount));
         wall?.set({ issued: supply.issued / MAX_SUPPLY });
         halving?.set({ height: tip.height });
+        charts.set({ id: 'left', issued: supply.issued / MAX_SUPPLY });
+        charts.set({ id: 'halving', height: tip.height });
         queue?.set(queueInput());
         setFact('halving', formatWhole(supply.blocksToHalving));
         const period = difficultyClock(tip.height, Date.now(), null);
@@ -414,6 +420,7 @@ export function mountHome(root: HTMLElement, site: string): () => void {
         setFact('convert', formatWhole(satsFor(1)));
         setFact('dca', formatWhole(satsFor(HOME.facts.dca.amount)));
         sats?.set({ sats: satsFor(1), money: 1, symbol: '$' });
+        charts.set({ id: 'convert', sats: satsFor(1) });
         setNow('price', formatMoney(usd, 'USD'));
         showFees();
         extras?.update();
@@ -447,13 +454,17 @@ export function mountHome(root: HTMLElement, site: string): () => void {
                 );
             })
             .catch(() => {});
-        fetchLine((url, init) => window.fetch(url, init))
-            .then((line) => {
-                if (disposed) return;
-                waiting = line;
-                queue?.set(queueInput());
-                const floor = line.floors[0];
-                if (floor !== undefined) setFact('tx', floor.toLocaleString('en-GB', { maximumFractionDigits: 1 }));
+        readLine();
+        import('./home-miner.ts')
+            .then(({ hashOnTile }) => {
+                if (disposed || !minerSlot || !miner) return;
+                stops.push(
+                    hashOnTile(minerSlot, miner, charts.set, (count) => {
+                        setFact('miner', formatWhole(count));
+                        const target = unit('miner');
+                        if (target) target.textContent = HOME.hashed;
+                    }),
+                );
             })
             .catch(() => {});
         import('./home-yours.ts')

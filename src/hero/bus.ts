@@ -1,3 +1,5 @@
+import { detectMode } from './tier.ts';
+
 /** Scenes are handed plain numbers, and the tray the characters of a checked address; never anything secret. */
 export interface MinerInput {
     /** Zero bits a hash needs to win a block today. */
@@ -229,6 +231,11 @@ export function startStage(after: (task: () => void) => void): void {
 }
 
 function loadStage(): Promise<Stage | null> {
+    // Asked before the import, so a visit that only gets the drawings never downloads the 3D library.
+    if (!stage && detectMode() === 'still') {
+        document.documentElement.dataset.scene = 'still';
+        stage = Promise.resolve(null);
+    }
     stage ??= new Promise<void>((resolve) => (deferred ?? ((task) => task()))(resolve))
         .then(() => import('./stage.ts'))
         .then(({ runStage }) => runStage())
