@@ -1,5 +1,5 @@
 import { LAST_CLOSE_SOURCE, type PriceQuote, priceFeed } from '../../data/price.ts';
-import { attach, type SatsInput } from '../../hero/bus.ts';
+import type { SatsInput } from '../../hero/bus.ts';
 import {
     convert,
     type FiatUnit,
@@ -25,6 +25,7 @@ import {
 } from '../../ui/convert-view.ts';
 import { CONVERT, TOOL_PAGE } from '../../ui/copy.ts';
 import { CONVERT_TEXT } from '../../ui/copy-convert.ts';
+import { attachDrawn } from '../../ui/drawn.ts';
 import { EMPTY_FIGURE } from '../../ui/output.ts';
 import { rollText } from '../../ui/roll.ts';
 import { mountParts } from '../../ui/scene-parts.ts';
@@ -115,7 +116,7 @@ export function mountConvert(root: HTMLElement, siteUrl: string): () => void {
         },
         changed: pushWorld,
     });
-    const counter = attach(stage, 'sats', shown, { page: true });
+    const counter = attachDrawn(stage, 'sats', shown, { page: true }, ({ sats }) => ({ id: 'convert', sats }));
     function pushWorld(): void {
         parts.offer('coins', shown.sats > 0);
         parts.offer('money', shown.sats > 0 && shown.money !== null);
@@ -193,7 +194,9 @@ export function mountConvert(root: HTMLElement, siteUrl: string): () => void {
         const parsed = parseToSats(unit, inputs[slot].value, quote.value);
         const noEuro = currency === 'eur' && quote.value.eur === null;
         label.textContent = `${TOOL_PAGE.resultLabel} · ${
-            quote.source === 'last close' ? priceLabel(quote) : CONVERT_TEXT.labelLive(formatUtcClock(quote.asOf))
+            quote.source === 'last close' || quote.stale
+                ? priceLabel(quote)
+                : CONVERT_TEXT.labelLive(formatUtcClock(quote.asOf))
         }`;
         renderSource();
         if (!parsed.ok) {
