@@ -9,6 +9,9 @@ updates:
               dependency-type: development
       ignore:
           - dependency-name: "@playwright/test"
+          # Matches the Node version in engines, so a new major waits for that.
+          - dependency-name: "@types/node"
+            update-types: ["version-update:semver-major"]
     - package-ecosystem: github-actions
       directory: /
       schedule:
