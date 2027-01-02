@@ -392,8 +392,9 @@ export function runStage(): Stage | null {
                     });
             // A scene is built when its box first comes near the screen, so a long page never builds them all at once.
             const near = new IntersectionObserver(
-                ([entry]) => {
-                    if (!entry?.isIntersecting) return;
+                (entries) => {
+                    // One call can carry several changes, oldest first: hidden at first, then on screen.
+                    if (!entries.some((entry) => entry.isIntersecting)) return;
                     near.disconnect();
                     queue = queue.then(build);
                 },
