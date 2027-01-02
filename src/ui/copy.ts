@@ -109,7 +109,7 @@ export const HOME = {
     facts: {
         left: { unit: 'BTC still to mine' },
         halving: { unit: 'blocks to the next halving' },
-        tx: { unit: 'sat/vB gets you into the next block' },
+        tx: { unit: 'sat/vB is the lowest in the next block' },
         fees: { unit: 'to send a payment in the next block' },
         block: { unit: 'transactions in the newest block' },
         difficulty: { unit: 'blocks to the next difficulty change' },
@@ -592,6 +592,7 @@ export const TX = {
     empty: 'Paste an id, or pick a live one.',
     field: 'Transaction id',
     placeholder: '64 letters and numbers',
+    warning: 'Never paste a private key. One can look just like a transaction id.',
     follow: 'Follow',
     pick: 'Pick a live one',
     consent: 'Following asks mempool.space for this one transaction. Nothing else is sent.',

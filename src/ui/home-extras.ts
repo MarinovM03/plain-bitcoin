@@ -1,4 +1,4 @@
-import { type BlockExtras, fetchBlockExtras } from '../data/block.ts';
+import { type BlockExtras, fetchRecentExtras } from '../data/block.ts';
 import { type DifficultyReading, fetchDifficulty } from '../data/difficulty.ts';
 import type { Tip } from '../data/height.ts';
 import type { PriceQuote } from '../data/price.ts';
@@ -181,9 +181,10 @@ export function mountHomeExtras(
         const hash = newest.hash;
         if (!hash || tip.api !== 'mempool.space' || hash === blockHash) return;
         blockHash = hash;
-        fetchBlockExtras((url, init) => window.fetch(url, init), hash)
-            .then((next) => {
-                if (disposed || blockHash !== hash) return;
+        fetchRecentExtras((url, init) => window.fetch(url, init), newest.height)
+            .then((list) => {
+                const next = list.find((entry) => entry.hash === hash);
+                if (disposed || blockHash !== hash || !next) return;
                 blockExtras = next;
                 drawBlock();
             })

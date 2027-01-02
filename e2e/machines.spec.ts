@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { halvingClock } from '../src/model/halving.ts';
 import { FEES, LEFT_PAGE, TOOL_PAGE, TOOLS, TX } from '../src/ui/copy.ts';
 import { ADDRESS_TEXT } from '../src/ui/copy-address.ts';
@@ -64,6 +64,24 @@ test('a transaction mempool.space does not know says so plainly', async ({ page 
     await page.locator('#tx-id').fill('f'.repeat(64));
     await page.getByRole('button', { name: TX.follow }).click();
     await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.notFound);
+});
+
+test('a private key or seed pasted as a transaction id is cleared and never sent', async ({ page }) => {
+    const asked: string[] = [];
+    page.on('request', (request) => asked.push(request.url()));
+    await page.goto('/tx?hero=still');
+    await expect(page.locator('main')).toHaveAttribute('data-ready', 'tx');
+    await expect(page.locator('#tx-warning')).toHaveText(TX.warning);
+    const field = page.locator('#tx-id');
+    for (const secret of [`K${'x'.repeat(51)}`, `xprv${'a'.repeat(107)}`, `${'abandon '.repeat(11)}about`]) {
+        await field.fill('');
+        await field.fill(secret);
+        await expect(field).toHaveValue('');
+        await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.secret);
+    }
+    await page.getByRole('button', { name: TX.follow }).click();
+    await expect(page.locator('#tx-sentence')).toHaveText(TX_TEXT.invalid);
+    expect(asked.some((url) => url.includes('/api/tx/'))).toBe(false);
 });
 
 test('asking about another transaction clears the last answer, and a refresh does not bring it back', async ({
@@ -367,6 +385,41 @@ test('the columns read the plan the chart draws', async ({ page }, info) => {
     await expect(now).toHaveText(DCA_TEXT.columns.worth((await page.locator('#dca-worth').textContent()) ?? ''));
     await stage.getByRole('button', { name: DCA_TEXT.columns.parts.cash.label }).click();
     await expect(now).toHaveText(DCA_TEXT.columns.cash((await page.locator('#dca-invested').textContent()) ?? ''));
+});
+
+/** A busy browser can report a box as hidden and then shown in a single call. */
+async function reportInOneGo(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        const Native = window.IntersectionObserver;
+        window.IntersectionObserver = class extends Native {
+            constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+                super((entries, observer) => {
+                    const [first] = entries;
+                    if (!first) return;
+                    const hidden = { isIntersecting: false, target: first.target } as IntersectionObserverEntry;
+                    callback([hidden, ...entries], observer);
+                }, options);
+            }
+        };
+    });
+}
+
+test('a scene still loads when its box is reported hidden and shown in one go', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same code runs at every size');
+    test.slow(true, 'a live scene starts slowly on a software renderer');
+    await reportInOneGo(page);
+    await page.goto('/dca?hero=scene');
+    await expect(page.locator('main')).toHaveAttribute('data-ready', 'dca');
+    await page.getByRole('button', { name: TOOL_PAGE.views.scene }).click();
+    await expect(page.locator('.views .machine__stage')).toHaveAttribute('data-scene', 'live', { timeout: 30_000 });
+});
+
+test('the miner tile still hashes when it is reported hidden and shown in one go', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same code runs at every size');
+    await reportInOneGo(page);
+    await page.goto('/?hero=still');
+    await page.locator('[data-machine="miner"]').scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-fact="miner"]')).toHaveAttribute('data-roll', /^\d[\d,]*$/);
 });
 
 test('the chart shows first, and the switch puts the scene in its box until Chart is picked again', async ({

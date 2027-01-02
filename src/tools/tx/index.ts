@@ -1,5 +1,6 @@
 import { heightFeed } from '../../data/height.ts';
 import { fetchLine, fetchRecentTxid, fetchTx, minedFills, NotFound } from '../../data/mempool.ts';
+import { detectSecret } from '../../model/address.ts';
 import { blocksAway, confirmations, feeRate, isTxid, type TxFacts, type WaitingLine } from '../../model/tx.ts';
 import { bindShareBar } from '../../postcard/bar.ts';
 import { siteAddress } from '../../postcard/site.ts';
@@ -248,6 +249,14 @@ export function mountTx(root: HTMLElement, siteUrl: string): () => void {
             say(unknown ? TX_TEXT.notFound : TX_TEXT.failed);
         }
     }
+
+    input.addEventListener('input', () => {
+        if (!detectSecret(input.value)) return;
+        input.value = '';
+        asking += 1;
+        forget();
+        say(TX_TEXT.secret);
+    });
 
     form.addEventListener('submit', (event) => {
         event.preventDefault();

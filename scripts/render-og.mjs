@@ -58,7 +58,7 @@ function answer(route) {
     const url = route.request().url();
     const headers = { 'access-control-allow-origin': '*' };
     if (url.endsWith('/mempool-blocks')) return route.fulfill({ json: LINE, headers });
-    if (url.endsWith('/fees/recommended')) return route.fulfill({ json: FEES, headers });
+    if (url.endsWith('/fees/precise')) return route.fulfill({ json: FEES, headers });
     if (url.endsWith('/difficulty-adjustment')) return route.fulfill({ json: period(), headers });
     if (url.endsWith(`/v1/blocks/${tip}`))
         return route.fulfill({ json: blocks.map(({ id, height }) => ({ id, height, extras: EXTRAS })), headers });

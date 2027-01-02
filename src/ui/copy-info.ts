@@ -57,7 +57,7 @@ export const INFO: Record<ToolId, readonly string[]> = {
         "This page reads mempool.space's recommended fee rates, in sats per virtual byte, every 30 seconds and on every new block.",
         'How much you send does not change the fee. The size of the payment in the block does: your wallet type, the pieces you spend and the addresses you pay. Fee = rate × size.',
         'Every payment you received sits in your wallet as its own piece. To send 0.5 BTC out of pieces of 0.2, it spends three. Paying one person is usually 2 addresses: theirs, and yours for the change.',
-        'When the network is busy, waiting longer costs less. When it is quiet, every wait costs the same.',
+        'When the network is busy, waiting longer costs less. When it is quiet, every wait costs about the same.',
     ],
     stack: [
         'Type how much bitcoin you hold to see what it is worth at the live price.',

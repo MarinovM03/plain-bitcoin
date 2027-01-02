@@ -36,7 +36,7 @@ function rate(value: unknown): number | null {
     return typeof value === 'number' && Number.isFinite(value) && value > 0 && value < 100_000 ? value : null;
 }
 
-/** Reads `/api/v1/fees/recommended`; null unless every wait has a sane rate. */
+/** Reads `/api/v1/fees/precise` or `/recommended`; null unless every wait has a sane rate. */
 export function parseFees(json: unknown): FeeRates | null {
     if (typeof json !== 'object' || json === null) return null;
     const body = json as Record<string, unknown>;

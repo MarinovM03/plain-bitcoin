@@ -2,6 +2,7 @@
 export const TX_TEXT = {
     looking: 'Asking mempool.space…',
     invalid: 'A transaction id is 64 letters and numbers, 0 to 9 and a to f.',
+    secret: 'That looks like a private key or seed, so the field was cleared and nothing was sent. This site never needs it.',
     notFound: 'mempool.space does not know this transaction. It may be too new, dropped, or mistyped.',
     failed: "Couldn't reach mempool.space. Try again in a moment.",
     next: 'Pays enough for the very next block.',
