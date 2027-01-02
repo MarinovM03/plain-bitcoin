@@ -18,7 +18,8 @@ export function renderTx(): SafeHtml {
         </header>
         <form id="tx-form" class="tx-form rise" novalidate>
             <label class="field__label" for="tx-id">${TX.field}</label>
-            <div class="field__control"><input id="tx-id" class="field__input tx-form__input" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${TX.placeholder}" maxlength="80" /></div>
+            <div class="field__control"><input id="tx-id" class="field__input tx-form__input" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${TX.placeholder}" maxlength="400" aria-describedby="tx-warning" /></div>
+            <p id="tx-warning" class="machine__note">${TX.warning}</p>
             <div class="tx-form__actions">
                 <button class="button button--primary" type="submit">${TX.follow}</button>
                 <button id="tx-pick" class="button" type="button">${TX.pick}</button>
