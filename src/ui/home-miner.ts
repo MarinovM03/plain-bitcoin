@@ -26,8 +26,8 @@ export function hashOnTile(
     let count = 0;
     let best = -1;
     let visible = false;
-    const observer = new IntersectionObserver(([entry]) => {
-        visible = entry?.isIntersecting === true;
+    const observer = new IntersectionObserver((entries) => {
+        visible = entries.at(-1)?.isIntersecting === true;
     });
     observer.observe(slot);
     const timer = window.setInterval(() => {
