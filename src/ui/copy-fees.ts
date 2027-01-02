@@ -52,7 +52,8 @@ export const FEES_TEXT = {
     howHeading: 'How it is worked out',
     formula:
         'Fee = fee rate × size. Size ≈ fixed part + 68 vB per piece you spend (57.5 Taproot, 148 legacy) + 31 vB per address you pay (43 Taproot, 34 legacy).',
-    caution: 'These are estimates. Blocks come every 10 minutes on average, sometimes much later, and fees can jump.',
+    caution:
+        'These are estimates. Blocks come every 10 minutes on average, sometimes much later, and fees can jump. Some wallets do not let you pay less than 1 sat/vB.',
     source: (clock: string, price: string) =>
         `Fee rates: mempool.space, read at ${clock}, every 30 seconds while this page is open. Price: ${price}.`,
 } as const;

@@ -9,7 +9,7 @@ export const API_HOSTS = ['mempool.space', 'blockstream.info', 'api.coingecko.co
 export interface FakeChain {
     height: number;
     calls: string[];
-    /** Requests for blocks' pools and fees: one block by hash, or the recent ones by height. */
+    /** Requests for the recent blocks' pools and fees, by height. */
     details: string[];
     /** Requests for the difficulty estimate. */
     difficulty: string[];
@@ -63,12 +63,12 @@ export async function fakeMempoolApi(page: Page): Promise<string[]> {
     const calls: string[] = [];
     const headers = { 'access-control-allow-origin': '*' };
     await page.route(
-        /^https:\/\/mempool\.space\/api\/(v1\/fees\/(mempool-blocks|recommended)|mempool\/recent|tx\/\w+)$/,
+        /^https:\/\/mempool\.space\/api\/(v1\/fees\/(mempool-blocks|precise|recommended)|mempool\/recent|tx\/\w+)$/,
         (route) => {
             const url = route.request().url();
             calls.push(url);
             if (url.endsWith('/mempool-blocks')) return route.fulfill({ json: FAKE_LINE, headers });
-            if (url.endsWith('/recommended')) return route.fulfill({ json: FAKE_FEES, headers });
+            if (/\/(precise|recommended)$/.test(url)) return route.fulfill({ json: FAKE_FEES, headers });
             if (url.endsWith('/mempool/recent')) return route.fulfill({ json: [{ txid: FAKE_TXID }], headers });
             if (url.endsWith(`/tx/${FAKE_TXID}`)) {
                 return route.fulfill({
@@ -86,28 +86,6 @@ export async function fakeHeightApi(page: Page, height = FAKE_HEIGHT): Promise<F
     const chain: FakeChain = { height, calls: [], details: [], difficulty: [] };
     await fakeMempoolApi(page);
     await fakeHeaderApi(page);
-    await page.route(/^https:\/\/mempool\.space\/api\/v1\/block\/[0-9a-f]{64}$/, (route) => {
-        const url = route.request().url();
-        chain.details.push(url);
-        const hash = url.split('/').at(-1) ?? '';
-        const at = Array.from({ length: 20 }, (_, back) => chain.height - back).find((h) => fakeHash(h) === hash);
-        const headers = { 'access-control-allow-origin': '*' };
-        if (at === undefined) return route.fulfill({ status: 404, body: 'Block not found', headers });
-        return route.fulfill({
-            json: {
-                id: hash,
-                height: at,
-                extras: {
-                    reward: subsidy(at) + FAKE_BLOCK_FEES,
-                    totalFees: FAKE_BLOCK_FEES,
-                    medianFee: 3,
-                    feeRange: FAKE_FEE_RANGE,
-                    pool: { id: 1, name: FAKE_POOL, slug: 'example' },
-                },
-            },
-            headers,
-        });
-    });
     await page.route(/^https:\/\/mempool\.space\/api\/v1\/difficulty-adjustment$/, (route) => {
         chain.difficulty.push(route.request().url());
         const next = (Math.floor(chain.height / 2016) + 1) * 2016;

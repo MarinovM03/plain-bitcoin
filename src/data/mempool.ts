@@ -35,9 +35,16 @@ export async function fetchLine(fetchImpl: Fetch): Promise<WaitingLine> {
     return line;
 }
 
-/** The fee rates mempool.space recommends right now for the next block, about half an hour, an hour and no rush. */
+/**
+ * The fee rates mempool.space recommends right now for the next block, about half an hour, an hour and no rush. The
+ * precise ones keep rates below 1 sat/vB, which the recommended ones round up; those stand in if it stops serving them.
+ */
 export async function fetchFees(fetchImpl: Fetch): Promise<FeeRates> {
-    const rates = parseFees(await get(fetchImpl, '/api/v1/fees/recommended'));
+    const precise = await get(fetchImpl, '/api/v1/fees/precise').catch((error: unknown) => {
+        if (error instanceof NotFound) return null;
+        throw error;
+    });
+    const rates = parseFees(precise) ?? parseFees(await get(fetchImpl, '/api/v1/fees/recommended'));
     if (!rates) throw new Error('Malformed fee rates');
     return rates;
 }

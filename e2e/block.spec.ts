@@ -195,9 +195,10 @@ test('the recent blocks open one by one from the same answer, by tap or keyboard
 test('home: the tile counts the transactions and draws the reward, and the top bar and strip open the page', async ({
     page,
 }) => {
-    await fakeHeightApi(page);
+    const chain = await fakeHeightApi(page);
     await page.goto('/?hero=still');
     await expect(page.locator('[data-fact="block"]')).toHaveAttribute('data-roll', formatWhole(txs(FAKE_HEIGHT)));
+    await expect.poll(() => chain.details).toEqual([RECENT(FAKE_HEIGHT)]);
     await expect(page.locator('[data-chart="block"] .gauge-block')).toBeVisible();
     await expect(page.locator('.now__item').first()).toHaveAttribute('href', '/block');
     await page.locator('#status-block').click();

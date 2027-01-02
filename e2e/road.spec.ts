@@ -4,7 +4,7 @@ import { ROAD_STEPS, ROAD_TEXT } from '../src/ui/copy-road.ts';
 import { formatWhole } from '../src/util/format.ts';
 import { realProblems } from './console.ts';
 import { BLOCK_POOL, BLOCK_WORDS, dayHeight, dayTime, fakeDayBlockApi } from './day-block-api.ts';
-import { fakeHeightApi, isStatusFeed } from './height-api.ts';
+import { FAKE_HEIGHT, fakeHeightApi, isStatusFeed } from './height-api.ts';
 import { fakePriceApi } from './price-api.ts';
 
 const ENTRIES = ROAD_STEPS;
@@ -271,10 +271,11 @@ test('every step sits folded in one list; a line opens its story with the source
     }
 });
 
-test('home: the tile draws the road from the timeline alone and asks for no block', async ({ page }) => {
+test('home: the tile draws the road from the timeline alone and asks for no day', async ({ page }) => {
     const calls = await fakeDayBlockApi(page);
     await page.goto('/?hero=still');
     await expect(page.locator('[data-chart="road"] .gauge-road')).toBeVisible();
     await expect(page.locator('[data-fact="road"]')).toHaveText('1976');
-    expect(calls).toEqual([]);
+    const newest = `https://mempool.space/api/v1/blocks/${FAKE_HEIGHT}`;
+    await expect.poll(() => calls).toEqual([newest]);
 });

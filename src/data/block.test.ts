@@ -1,12 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-    BLOCK_API,
-    BLOCKS_API,
-    fetchBlockExtras,
-    fetchRecentExtras,
-    parseBlockExtras,
-    parseRecentExtras,
-} from './block.ts';
+import { BLOCKS_API, fetchRecentExtras, parseBlockExtras, parseRecentExtras } from './block.ts';
 
 const HASH = '000000000000000000014dafb2e415b03a91b8d814f84fc876cf8ec164bc25fd';
 
@@ -53,28 +46,6 @@ describe('parseBlockExtras', () => {
         expect(parseBlockExtras({ ...ANSWER, extras: { ...ANSWER.extras, pool: 'x'.repeat(80) } }, HASH)?.pool).toBe(
             null,
         );
-    });
-});
-
-describe('fetchBlockExtras', () => {
-    it('asks mempool.space for one block by its hash, without cookies or referrer', async () => {
-        const fetch = vi.fn(async () => new Response(JSON.stringify(ANSWER)));
-        await expect(fetchBlockExtras(fetch, HASH)).resolves.toMatchObject({ pool: 'F2Pool' });
-        expect(fetch).toHaveBeenCalledWith(
-            `${BLOCK_API}/${HASH}`,
-            expect.objectContaining({ credentials: 'omit', referrerPolicy: 'no-referrer' }),
-        );
-    });
-
-    it('never sends anything that is not a block hash', async () => {
-        const fetch = vi.fn();
-        await expect(fetchBlockExtras(fetch, '../address/bc1q')).rejects.toThrow();
-        expect(fetch).not.toHaveBeenCalled();
-    });
-
-    it('fails on an error status or an answer it cannot read', async () => {
-        await expect(fetchBlockExtras(async () => new Response('', { status: 503 }), HASH)).rejects.toThrow();
-        await expect(fetchBlockExtras(async () => new Response('{}'), HASH)).rejects.toThrow();
     });
 });
 

@@ -37,7 +37,7 @@ test('prices a usual SegWit payment at every wait from the live rates, asking on
     await expect(page.locator('.share-bar [data-share="print"]')).toBeEnabled();
     await expect(page.locator('#tool-source')).toContainText('Fee rates: mempool.space');
     expect(external.every((host) => host.startsWith('mempool.space/'))).toBe(true);
-    expect(external).toContain('mempool.space/api/v1/fees/recommended');
+    expect(external).toContain('mempool.space/api/v1/fees/precise');
     expect(realProblems(problems)).toEqual([]);
 });
 
@@ -82,10 +82,26 @@ test('the count buttons step by one, stop at 1, and tidy what is typed', async (
     await expect(pieces).toHaveValue('1');
 });
 
+test('a quiet network shows the lower rates for waiting, below 1 sat/vB', async ({ page }) => {
+    await fakeHeightApi(page);
+    await fakePriceApi(page);
+    await page.route(/\/api\/v1\/fees\/precise$/, (route) =>
+        route.fulfill({
+            json: { fastestFee: 1, halfHourFee: 0.5, hourFee: 0.21, economyFee: 0.2, minimumFee: 0.1 },
+            headers: { 'access-control-allow-origin': '*' },
+        }),
+    );
+    await page.goto('/fees?hero=still');
+    await expect(page.locator('#fees-next')).toContainText('1 sat/vB');
+    await expect(page.locator('#fees-halfHour')).toHaveText(`0.5 sat/vB · ${dollars(71)} · 71 sats`);
+    await expect(page.locator('#fees-hour')).toHaveText(`0.21 sat/vB · ${dollars(30)} · 30 sats`);
+    await expect(page.locator('#fees-noRush')).toHaveText(`0.2 sat/vB · ${dollars(29)} · 29 sats`);
+});
+
 test('says so plainly when mempool.space cannot be reached, and shares nothing', async ({ page }) => {
     await fakeHeightApi(page);
     await fakePriceApi(page);
-    await page.route(/\/api\/v1\/fees\/recommended$/, (route) => route.abort('internetdisconnected'));
+    await page.route(/\/api\/v1\/fees\/(precise|recommended)$/, (route) => route.abort('internetdisconnected'));
     await page.goto('/fees?hero=still');
     await expect(page.locator('#tool-result')).toHaveText(FEES_TEXT.failed);
     await expect(page.locator('#tool-result-figure')).toHaveText('—');
